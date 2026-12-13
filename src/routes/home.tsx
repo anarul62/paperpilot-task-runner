@@ -20,6 +20,8 @@ import { GameRecommendations } from "@/components/home/GameRecommendations";
 import { PrizeArtwork } from "@/components/home/PrizeArtwork";
 import { SiteFooter } from "@/components/home/SiteFooter";
 import { HomeSlider } from "@/components/home/HomeSlider";
+import { HomeSpecials } from "@/components/home/HomeSpecials";
+import { autoCategory, normalizeVendor, splitSpecials } from "@/lib/home-specials";
 
 import { resolveBranding, useBranding } from "@/lib/branding";
 import { useLanguage } from "@/lib/i18n/context";
@@ -98,12 +100,12 @@ function HomePage() {
   const brand = useBranding();
   const { t } = useLanguage();
   const { games: initialGames } = Route.useLoaderData();
-  const dbGames: GameItem[] = initialGames.map(r => ({ id: r.id, name: r.name, img: r.image_url, hot: r.hot, cat: r.category, locked: r.locked, gameId: r.game_id, vendor: r.vendor_code.toLowerCase() }));
+  const dbGames: GameItem[] = initialGames.map(r => ({ id: r.id, name: r.name, img: r.image_url, hot: r.hot, cat: autoCategory(r.category, r.name, r.vendor_code), locked: r.locked, gameId: r.game_id, vendor: normalizeVendor(r.vendor_code) }));
   const categories = resolveHomeCategories(brand.categories);
   const [catPick, setCat] = useState<string>("hot");
   // A disabled category can't stay selected; fall back to the first active one.
   const cat = categories.some((c) => c.key === catPick) ? catPick : (categories[0]?.key ?? "hot");
-  const [vendor, setVendor] = useState("jili");
+  const [vendor, setVendor] = useState<string | null>(null);
   const vendorRowRef = useRef<HTMLDivElement>(null);
   
   const [locked, setLocked] = useState<string | null>(null);
@@ -135,19 +137,37 @@ function HomePage() {
 
 
   const loadingGames = dbGames === null;
-  const allGames: GameItem[] = dbGames ?? [];
+  const special = splitSpecials(dbGames);
+  const allGames: GameItem[] = special.games;
   // Vendor tabs in Slot mode: fixed list first, then any new vendor found in slot games.
   const slotVendorsAll = (() => {
     const extra: { key: string; label: string; img?: string; codes: string[] }[] = [];
-    const known = new Set(slotVendors.flatMap((v) => v.codes));
+    const known = new Set(slotVendors.flatMap((v) => v.codes.map(normalizeVendor)));
     for (const g of allGames) {
-      const vc = (g.vendor ?? "").toLowerCase();
+      const vc = normalizeVendor(g.vendor);
       if (!vc || vc === "manual" || g.cat !== "jili" || known.has(vc)) continue;
       known.add(vc);
       extra.push({ key: vc, label: vc.toUpperCase(), codes: [vc] });
     }
     return [...slotVendors, ...extra];
   })();
+  const providerTiles = (() => {
+    const providers = new Map<string, { key: string; label: string; img?: string; codes: string[]; names: Set<string> }>();
+    for (const game of allGames) {
+      if (game.cat !== cat || !game.vendor || game.vendor === "manual") continue;
+      const code = normalizeVendor(game.vendor);
+      const known = slotVendorsAll.find((item) => item.codes.some((value) => normalizeVendor(value) === code));
+      const key = known?.key ?? code;
+      const logo = special.providers.get(code) ?? special.providers.get(key);
+      const image = logo?.img || known?.img;
+      const item = providers.get(key) ?? { key, label: logo?.label || known?.label || code.toUpperCase(), ...(image ? { img: image } : {}), codes: (known?.codes ?? [code]).map(normalizeVendor), names: new Set<string>() };
+      item.names.add(game.name);
+      providers.set(key, item);
+    }
+    return [...providers.values()];
+  })();
+  const showProviders = cat !== "hot" && vendor === null && providerTiles.length > 0;
+  const selectCategory = (key: string) => { setCat(key); setVendor(null); setSearchQ(""); };
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQ, setSearchQ] = useState("");
 
@@ -157,14 +177,14 @@ function HomePage() {
       ? [...allGames]
           .filter((g) => g.cat !== "live_casino")
           .toSorted((a, b) => Number(b.hot || b.cat === "hot" || isManual(b)) - Number(a.hot || a.cat === "hot" || isManual(a)))
-      : cat === "jili"
+      : vendor !== null
         ? (() => {
-            const codes = slotVendorsAll.find((v) => v.key === vendor)?.codes ?? [];
+            const codes = providerTiles.find((v) => v.key === vendor)?.codes ?? [];
             const seen = new Set<string>();
             return allGames.filter((g) => {
-              if (g.cat === "live_casino" || seen.has(g.name)) return false;
-              const manual = isManual(g) && g.cat === "jili";
-              if (!manual && !codes.includes(g.vendor ?? "")) return false;
+              if (g.cat !== cat || seen.has(g.name)) return false;
+              const manual = isManual(g);
+              if (!manual && !codes.includes(normalizeVendor(g.vendor))) return false;
               seen.add(g.name);
               return true;
             });
@@ -204,8 +224,7 @@ function HomePage() {
           live casino platform in Bangladesh)
         </h1>
         <HomeSlider banners={brand.banners.map((url, i) => ({ url, alt: `${brand.siteName} ${BANNER_ALTS[i] ?? "প্রোমো ব্যানার"}` }))} />
-
-
+        <HomeSpecials matches={special.matches} events={special.events} games={allGames} onPlay={(game) => void openGame(game)} />
 
         <div className="mt-3 flex items-center gap-2">
           <div className="flex min-w-0 flex-1 items-center gap-2 neon-pill rounded-full px-3 py-2">
@@ -243,7 +262,7 @@ function HomePage() {
                 <Button
                   variant="ghost"
                   type="button"
-                  onClick={() => setCat(key)}
+                  onClick={() => selectCategory(key)}
                   aria-pressed={cat === key}
                   aria-label={label}
                   className="flex h-auto w-full flex-col items-center gap-1.5 rounded-none p-0 hover:bg-transparent"
@@ -286,9 +305,9 @@ function HomePage() {
 
 
 
-        {cat === "hot" ? <GameRecommendations games={allGames} categories={categories} onCategory={setCat} onPlay={(game) => void openGame(game)} /> : null}
+        {cat === "hot" ? <GameRecommendations games={allGames} categories={categories} onCategory={selectCategory} onPlay={(game) => void openGame(game)} /> : null}
 
-        {cat === "jili" ? (
+        {cat === "jili" && vendor !== null ? (
           <div className="relative mt-4 flex items-center rounded-lg bg-home-bg px-1.5 py-1.5">
             <button
               type="button"
@@ -332,6 +351,8 @@ function HomePage() {
             </button>
           </div>
         ) : null}
+
+        {vendor !== null && cat !== "hot" ? <button type="button" onClick={() => setVendor(null)} className="mt-4 flex items-center gap-1 rounded-full border border-home-gold/50 bg-home-surface px-3 py-1.5 text-xs font-bold text-home-gold"><ChevronLeft className="h-3.5 w-3.5" /> {t("সব প্রোভাইডার")}</button> : null}
 
         <h2 className="mt-5 flex items-center gap-2 font-display text-base italic tracking-wider text-foreground">
           <span className="h-4 w-1 rounded-full bg-home-neon shadow-[0_0_8px_var(--home-neon)]" />
@@ -378,7 +399,15 @@ function HomePage() {
           </div>
         ) : null}
 
-        <ul className="mt-2.5 grid grid-cols-3 gap-2">
+        {showProviders ? <ul aria-label="Game providers" className="mt-2.5 grid grid-cols-3 gap-2">
+          {providerTiles.filter((item) => !q || item.label.toLowerCase().includes(q)).map((item) => <li key={item.key}>
+            <button type="button" aria-label={`${item.label} games`} onClick={() => { setVendor(item.key); setSearchQ(""); }} className="neon-tile provider-tile flex h-24 w-full flex-col items-center justify-center gap-1.5 rounded-xl p-2 active:scale-95">
+              {item.img ? <img src={item.img} alt={item.label} width={100} height={40} loading="lazy" className="max-h-10 w-auto max-w-full object-contain" /> : <span className="font-display text-base text-foreground">{item.label}</span>}
+              <span className="text-[10px] font-bold text-home-gold">{item.names.size} Games</span>
+            </button>
+          </li>)}
+          {providerTiles.every((item) => q && !item.label.toLowerCase().includes(q)) ? <li className="col-span-3 py-8 text-center text-sm text-muted-foreground">{t("কোনো গেম পাওয়া যায়নি")}</li> : null}
+        </ul> : <ul className="mt-2.5 grid grid-cols-3 gap-2">
           {loadingGames
             ? Array.from({ length: 6 }).map((_, i) => (
                 <li key={`skeleton-${i}`} className="min-w-0">
@@ -425,7 +454,7 @@ function HomePage() {
               </button>
             </li>
           ))}
-        </ul>
+        </ul>}
 
         {cat === "jili" || cat === "hot" ? <PrizeArtwork /> : null}
 

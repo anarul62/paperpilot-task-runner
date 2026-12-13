@@ -117,5 +117,12 @@
     "outcome": "preserve safely",
     "status": "blocked",
     "next_action": "Source generates simulated winners and client-side reward credits. Do not enable as real balances or real winnings; requires verified reward/payment records and server-authorized settlement."
+  },
+  {
+    "capability": "cPanel v8.1 source",
+    "source": "bd777-cpanel-v8.1.zip",
+    "outcome": "migrate",
+    "status": "partial_verified",
+    "next_action": "Seven original category pictures verified in desktop/mobile browser. Archive special-code parser and category classification pass tests. Provider-first browsing and match/event sections are implemented but require actual records for live verification; current game list is empty. Daily reward/prize behavior, private screens and cPanel runtime deployment remain unverified; full parity is not complete."
   }
 ]

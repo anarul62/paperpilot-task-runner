@@ -14,6 +14,11 @@
 # Supplied v8 refresh
 - [x] Transfer supplied colors, neon surfaces, and navigation; desktop/mobile preview and signed-out account redirect checked.
 - [x] Continue v8 home layout: sticky header/categories, original notice/download icons, recommendation rows, and prize artwork; desktop/mobile and banner controls checked.
-- [ ] cPanel deployment output: waiting for the user's mentioned output code and hosting runtime details; no cPanel deployment verified.
+- [ ] cPanel deployment: bd777-cpanel-v8.1.zip includes source and output; deployment on the user's hosting still awaits runtime details and access.
 - [ ] Existing v8 player records: supplied JSON and bundled SQL contain initial configuration only; waiting for the actual player and transaction export.
 - [ ] Prize/reward features: waiting for verified records and authorized server settlement; simulated winnings and browser-controlled balance credits must not be presented as real.
+
+# cPanel v8.1 continuation
+- [x] Restore and verify all seven original category images on desktop/mobile; verify archive MATCH/EVENT/PROVIDER parsing and category classification with tests.
+- [ ] Provider-first browsing and live/event presentation: implemented, but live verification waits for actual game, provider and match/event records; the current preview contains no games.
+- [ ] Full v8.1 feature parity remains incomplete: daily rewards and prize behavior need authoritative reward configuration and settlement; private member/admin verification needs signed-in accounts. Source visual features must not be reported as fully matched yet.

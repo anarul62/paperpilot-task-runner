@@ -1,11 +1,11 @@
 import catHot from "@/assets/em-cat-hot.png.asset.json";
-import catJili from "@/assets/em-cat-slot.png.asset.json";
-import catPg from "@/assets/em-cat-fish.png.asset.json";
-import catCrash from "@/assets/em-cat-crash.png.asset.json";
-import catSports from "@/assets/em-cat-slot.png.asset.json";
-import catLive from "@/assets/em-cat-slot.png.asset.json";
-import catPvc from "@/assets/em-cat-slot.png.asset.json";
-import catJackpot from "@/assets/em-cat-hot.png.asset.json";
+import catJili from "@/assets/v81-slots-category.png.asset.json";
+import catPg from "@/assets/v81-fishing-category.png.asset.json";
+import catCrash from "@/assets/v81-crash-category.png.asset.json";
+import catSports from "@/assets/v81-sports-category.png.asset.json";
+import catLive from "@/assets/v81-live_casino-category.png.asset.json";
+import catPvc from "@/assets/v81-PVC-category.png.asset.json";
+import catJackpot from "@/assets/v81-superjackpot-category.png.asset.json";
 
 export const HOME_CATEGORY_KEYS = ["hot", "jili", "pg", "crash", "pvc", "sports", "live_casino", "superjackpot"] as const;
 export type HomeCategoryKey = (typeof HOME_CATEGORY_KEYS)[number];

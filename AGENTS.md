@@ -45,7 +45,8 @@ use the editor.
 - Prompt input helpers, contexts, form, controls and primitives use direct module dependencies, with the original entry point as a compatibility barrel.
 - Payment diagnostics receive narrow dependencies from their caller, preventing runtime import cycles with payment operations.
 - Member profile writes use an explicit field allowlist and column-level database grants; owner-scoped RLS alone must never permit balance edits.
-- Home recommendation views receive games and actions from the home page, keeping layout independent of account and payment authority.
+- Home recommendation and special-event views receive records and actions from the home page, keeping layout independent of account and payment authority.
+- Parse archive MATCH/EVENT/PROVIDER records separately from playable games, so display metadata never launches as a game.
 - Prize artwork must not generate winner identities or amounts; display pending status until authoritative records exist.
 
 The `lint` script runs Oxlint with the rules in `oxlint.config.ts`.
