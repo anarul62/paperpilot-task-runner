@@ -22,3 +22,12 @@
 - [x] Restore and verify all seven original category images on desktop/mobile; verify archive MATCH/EVENT/PROVIDER parsing and category classification with tests.
 - [ ] Provider-first browsing and live/event presentation: implemented, but live verification waits for actual game, provider and match/event records; the current preview contains no games.
 - [ ] Full v8.1 feature parity remains incomplete: daily rewards and prize behavior need authoritative reward configuration and settlement; private member/admin verification needs signed-in accounts. Source visual features must not be reported as fully matched yet.
+
+# Main-flow verification and v8.1 screens
+- [x] Restore original egg/wheel/envelope screens, featured/event launcher, footer pictures and promotion banner; public desktop/mobile actions checked.
+- [x] Restore archive account/reward-center styling and original account icons without altering identity or profile writes.
+- [x] Replace generated winner displays, browser-generated claims and invented voucher deadlines on related reward/promotion paths with pending status; settlement and match-action tests pass.
+- [x] Check signed-out account redirect, registration password mismatch, recovery navigation, voucher descriptions and support entry; no customer message or real email sent. Shared avatar restored after a browser-detected missing image.
+- [ ] Signed-in account, profile edits, deposit/withdrawal records and admin flows: temporary test-member approval is unavailable; requires a verified member and owner/admin access.
+- [ ] Provider/game/match/event verification: live query confirms zero catalog rows; requires real catalog and event records. No sample games or scores inserted.
+- [ ] Reward/coupon settlement and real email delivery: require verified provider/reward configuration, an expected recipient/event, and publication; previews must not simulate real payouts.

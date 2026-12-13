@@ -8,10 +8,11 @@ import appDownloadIcon from "@/assets/v8-download-icon.png.asset.json";
 import { DownloadAppBar, HomeHeader } from "@/components/home/TopBars";
 import { showAccountCreated } from "@/lib/auth-toast";
 import { BottomNav } from "@/components/home/BottomNav";
-import { FloatingSideIcons } from "@/components/home/FloatingSideIcons";
 import { SupportButton } from "@/components/SupportButton";
 import { InstallAppSheet } from "@/components/home/InstallAppSheet";
-import { RewardPopup } from "@/components/home/RewardPopup";
+import { DailyRewards } from "@/components/home/DailyRewards";
+import { DailyRewardsLauncher } from "@/components/home/DailyRewardsLauncher";
+import type { DailyGame } from "@/components/home/daily-reward-art";
 import { listSiteGames } from "@/lib/site.functions";
 import { gameSlug } from "@/lib/game-slug";
 import { getCurrentAccount } from "@/lib/user-data";
@@ -109,7 +110,7 @@ function HomePage() {
   const vendorRowRef = useRef<HTMLDivElement>(null);
   
   const [locked, setLocked] = useState<string | null>(null);
-  const [rewardRequest, setRewardRequest] = useState(0);
+  const [dailyGame, setDailyGame] = useState<DailyGame | null>(null);
   const headRef = useRef<HTMLDivElement>(null);
   const [headH, setHeadH] = useState(56);
   useEffect(() => {
@@ -212,7 +213,7 @@ function HomePage() {
   return (
     <div className="neon-page min-h-screen bg-home-bg pb-32 font-body">
       <InstallAppSheet />
-      <RewardPopup openRequest={rewardRequest} />
+      {dailyGame ? <DailyRewards key={dailyGame} start={dailyGame} onClose={() => setDailyGame(null)} /> : null}
       <DownloadAppBar />
       <div ref={headRef} className="sticky top-0 z-[60]">
         <HomeHeader />
@@ -484,7 +485,7 @@ function HomePage() {
         />
       ) : null}
 
-      <FloatingSideIcons onCardClick={() => setRewardRequest((v) => v + 1)} />
+      <DailyRewardsLauncher featured={allGames.filter((game) => game.hot).slice(0, 9)} events={special.events} onOpen={setDailyGame} onPlay={(game) => void openGame(game)} />
       <SupportButton />
       <BottomNav />
     </div>

@@ -17,15 +17,15 @@ import { getSiteConfig } from "@/lib/site.functions";
 import { BottomNav } from "@/components/home/BottomNav";
 import { SupportButton } from "@/components/SupportButton";
 import avatar from "@/assets/profile-picture.webp.asset.json";
-import rewardCenter from "@/assets/em-nav-reward.png.asset.json";
+import rewardCenter from "@/assets/v81-day7Bg-ada1d750.png.asset.json";
 import bettingRecord from "@/assets/betting-record.svg.asset.json";
 import profitLoss from "@/assets/profit-loss.svg.asset.json";
 import depositRecord from "@/assets/deposit-record.svg.asset.json";
 import withdrawalRecord from "@/assets/withdrawal-record.svg.asset.json";
-import accountRecord from "@/assets/em-nav-account.png.asset.json";
-import myAccount from "@/assets/em-profile.png.asset.json";
+import accountRecord from "@/assets/v81-lottyWallet-qYG3PQeg.svg.asset.json";
+import myAccount from "@/assets/v81-gif_profile_style1.webp.asset.json";
 import securityCenter from "@/assets/security-center.svg.asset.json";
-import inviteFriend from "@/assets/em-nav-promo.png.asset.json";
+import inviteFriend from "@/assets/v81-icon_05-CWtBSiiz.svg.asset.json";
 import internalMessage from "@/assets/internal-message.svg.asset.json";
 import logoutIcon from "@/assets/logout.svg.asset.json";
 import downloadApp from "@/assets/icon_download-VlzZNvdm.svg.asset.json";
@@ -221,8 +221,8 @@ function AccountPage() {
 
 
   return (
-    <div className="min-h-screen bg-dep-card pb-24">
-      <header className="relative bg-home-bg px-3 pb-16 pt-3">
+    <div className="neon-page min-h-screen pb-32 text-foreground">
+      <header className="neon-header relative px-3 pb-16 pt-3">
         <button
           type="button"
           aria-label="পিছনে যান"
@@ -235,7 +235,7 @@ function AccountPage() {
       </header>
 
       <div className="mx-auto -mt-14 w-full max-w-md px-3">
-        <section className="relative overflow-hidden rounded-2xl bg-gradient-to-b from-[oklch(0.97_0.006_255)] to-[oklch(0.85_0.014_255)] p-3 shadow-[inset_0_2px_0_rgba(255,255,255,0.9),inset_0_-3px_6px_rgba(0,0,0,0.12),0_6px_0_oklch(0.72_0.015_255),0_14px_24px_-8px_rgba(0,0,0,0.5)]">
+        <section className="player-profile-panel relative overflow-hidden rounded-2xl p-3">
           {verified ? (
             <span className="absolute -right-1 top-2 flex items-center gap-1 rounded-l-md bg-dep-red px-3 py-1.5 text-[13px] font-bold text-dep-card">
               <ShieldCheck className="h-4 w-4" /> Verified
@@ -270,7 +270,7 @@ function AccountPage() {
               className="h-16 w-16 shrink-0 rounded-full border-2 border-dep-card object-cover"
             />
             <div className="min-w-0 flex-1">
-              <span className="inline-flex items-center gap-1 rounded-full bg-[oklch(0.5_0.01_260)] px-2 py-0.5 text-[11px] font-bold text-dep-card">
+              <span className="inline-flex items-center gap-1 rounded-full bg-home-blue px-2 py-0.5 text-[11px] font-bold text-dep-card">
                 <img src={vipBadge.url} alt="" aria-hidden="true" className="h-3.5 w-3.5 object-contain" /> VIP0
               </span>
               <p className="mt-1 flex items-center gap-1.5 text-[15px] font-extrabold text-dep-text">
@@ -313,7 +313,7 @@ function AccountPage() {
                 key={b.label}
                 type="button"
                 onClick={() => navigate({ to: b.to })}
-                className="rounded-full bg-gradient-to-b from-dep-card to-[oklch(0.9_0.01_255)] py-2 text-[13px] font-bold text-dep-text shadow-[inset_0_1px_1px_rgba(255,255,255,1),0_3px_0_oklch(0.72_0.015_255),0_6px_8px_-2px_rgba(0,0,0,0.3)] transition-transform active:translate-y-[3px] active:shadow-[0_0_0_oklch(0.72_0.015_255)]"
+                className="neon-gold-btn rounded-full py-2 text-[13px] font-bold text-home-gold transition-transform active:translate-y-[3px]"
               >
                 {b.label}
               </button>
@@ -321,7 +321,7 @@ function AccountPage() {
           </div>
         </section>
 
-        <span className="mt-4 inline-block rounded-full bg-[oklch(0.94_0.004_255)] px-3 py-1.5 text-[14px] font-bold text-dep-text">
+        <span className="mt-4 inline-block rounded-full bg-home-surface-2 px-3 py-1.5 text-[14px] font-bold text-dep-text">
           Member Center
         </span>
 
@@ -335,9 +335,9 @@ function AccountPage() {
                   onClick={() => onItem(item)}
                   className="flex w-full flex-col items-center gap-1.5 active:scale-95"
                 >
-                  <span className="relative grid h-14 w-14 place-items-center rounded-full bg-gradient-to-b from-[oklch(0.96_0.05_80)] to-[oklch(0.84_0.07_70)] shadow-[inset_0_2px_2px_rgba(255,255,255,0.9),inset_0_-3px_4px_rgba(120,80,20,0.35),0_4px_0_oklch(0.7_0.08_65),0_7px_10px_-2px_rgba(0,0,0,0.35)] transition-transform active:translate-y-1 active:shadow-[inset_0_2px_2px_rgba(255,255,255,0.9),0_1px_0_oklch(0.7_0.08_65)]">
+                  <span className="player-icon-panel relative grid h-14 w-14 place-items-center rounded-full transition-transform active:translate-y-1">
                     {item.img ? (
-                      <img src={item.img} alt="" aria-hidden="true" width={40} height={40} className="h-7 w-7 object-contain drop-shadow-[0_2px_2px_rgba(0,0,0,0.35)]" />
+                      <img src={item.img} alt="" aria-hidden="true" width={40} height={40} className={`h-7 w-7 object-contain ${["Betting Record", "Profit And Loss", "Deposit Record", "Withdrawal Record", "Live Withdrawal", "Security Center", "Rebate", "Internal Message", "Download APP", "Customer Service", "Logout"].includes(item.label) ? "player-line-icon" : ""}`} />
                     ) : item.Icon ? (
                       <item.Icon className="h-7 w-7 text-dep-text" strokeWidth={1.6} />
                     ) : null}

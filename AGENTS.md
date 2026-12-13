@@ -47,7 +47,8 @@ use the editor.
 - Member profile writes use an explicit field allowlist and column-level database grants; owner-scoped RLS alone must never permit balance edits.
 - Home recommendation and special-event views receive records and actions from the home page, keeping layout independent of account and payment authority.
 - Parse archive MATCH/EVENT/PROVIDER records separately from playable games, so display metadata never launches as a game.
-- Prize artwork must not generate winner identities or amounts; display pending status until authoritative records exist.
+- Prize artwork and voucher screens must not generate winner identities, amounts or deadlines; display pending status until authoritative records exist.
+- Daily reward views and the floating launcher use the supplied CDN artwork with manual controls; never authorize claims or wallet credits from browser deposits, demo flags or random draws.
 
 The `lint` script runs Oxlint with the rules in `oxlint.config.ts`.
 Run it after changing code and fix each finding in the code: do not disable a

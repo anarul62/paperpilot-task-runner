@@ -40,25 +40,25 @@ const cards: {
     icon: giftIcon.url,
     badge: 2,
     to: "/claim-offer",
-    className: "bg-gradient-to-br from-[oklch(0.78_0.17_150)] to-[oklch(0.66_0.16_155)]",
+    className: "reward-original-bonus",
   },
   {
     label: "Rescue fund",
     icon: coinsIcon.url,
     to: "/rescue-fund",
-    className: "bg-gradient-to-br from-[oklch(0.85_0.16_85)] to-[oklch(0.74_0.19_60)]",
+    className: "reward-original-rescue",
   },
   {
     label: "Invite Friends",
     icon: inviteIcon.url,
     to: "/invite-friends",
-    className: "bg-gradient-to-br from-[oklch(0.75_0.15_25)] to-[oklch(0.62_0.19_5)]",
+    className: "reward-original-invite",
   },
   {
     label: "Temu Coupon",
     icon: temuIcon.url,
     to: "/temu-coupon",
-    className: "bg-gradient-to-br from-[oklch(0.74_0.18_45)] to-[oklch(0.66_0.2_30)]",
+    className: "reward-original-coupon",
   },
 ];
 
@@ -84,18 +84,18 @@ function RewardCenterPage() {
   };
 
   return (
-    <div className="min-h-screen bg-dep-bg pb-24 text-dep-text">
-      <div className="bg-gradient-to-b from-[oklch(0.78_0.17_55)] to-[oklch(0.72_0.19_45)] px-3 pb-24 pt-3">
+    <div className="neon-page min-h-screen pb-32 text-dep-text">
+      <div className="reward-original-header px-3 pb-32 pt-3">
         <div className="mx-auto flex w-full max-w-md items-center gap-2">
           <button
             type="button"
             aria-label="ব্যাক"
             onClick={() => navigate({ to: "/account" })}
-            className="text-dep-card active:scale-90"
+            className="active:scale-90"
           >
             <ChevronLeft className="h-6 w-6" strokeWidth={3} />
           </button>
-          <h1 className="flex-1 text-center text-[17px] font-bold text-dep-card">
+          <h1 className="flex-1 text-center text-[17px] font-bold">
             Reward Center
           </h1>
           <span className="h-6 w-6" />
@@ -103,7 +103,7 @@ function RewardCenterPage() {
       </div>
 
       <div className="mx-auto -mt-20 w-full max-w-md px-3">
-        <section className="rounded-2xl bg-gradient-to-b from-[oklch(0.94_0.008_255)] to-[oklch(0.88_0.012_255)] p-3 shadow-[0_6px_18px_-8px_rgba(0,0,0,0.35)]">
+        <section className="player-profile-panel relative rounded-2xl p-3">
           <div className="flex items-start gap-3">
             <img
               src={avatar.url}
@@ -196,14 +196,14 @@ function RewardCenterPage() {
               className={`relative flex h-32 flex-col items-center justify-center gap-2 overflow-hidden rounded-xl ${c.className} active:scale-95`}
             >
               <span className="relative grid h-14 w-14 place-items-center rounded-full bg-dep-card">
-                <img src={c.icon} alt="" aria-hidden="true" className="h-8 w-8 object-contain" />
+                <img src={c.icon} alt="" aria-hidden="true" className={`h-8 w-8 object-contain ${c.label === "Rescue fund" ? "player-line-icon" : ""}`} />
                 {c.badge ? (
-                  <span className="absolute -right-1 -top-1 grid h-6 w-6 place-items-center rounded-full bg-dep-red text-[12px] font-bold text-dep-card">
+                  <span className="reward-original-badge absolute -right-1 -top-1 grid h-6 w-6 place-items-center rounded-full text-[12px] font-bold">
                     {c.badge}
                   </span>
                 ) : null}
               </span>
-              <span className="text-[15px] font-bold text-dep-card">{c.label}</span>
+              <span className="reward-original-label text-[15px] font-bold">{c.label}</span>
             </button>
           ))}
         </div>

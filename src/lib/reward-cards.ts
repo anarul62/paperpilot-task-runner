@@ -1,4 +1,4 @@
-import { adjustBalance, getCurrentAccount, getDeposits, getWallet, isDemoAccount } from "./user-data";
+import { getCurrentAccount, getDeposits, getWallet, isDemoAccount } from "./user-data";
 
 const KEY = "rdx_reward_claims";
 export const CLAIM_LIMIT = 5;
@@ -81,27 +81,13 @@ export function hasWithdrawalNumber() {
 }
 
 export function canClaim() {
-  if (!getCurrentAccount()) return false;
-  // Demo accounts skip the deposit / wallet tasks entirely.
-  if (isDemoAccount()) return true;
-  return hasDeposit() && hasWithdrawalNumber();
+  // Browser deposits and demo flags cannot authorize a real reward.
+  return false;
 }
 
 /** Credits a random 100–10000 BDT reward and records it in the 24h cycle. */
 export function claimCard(): { ok: boolean; amount?: number } {
-  if (!canClaim()) return { ok: false };
-  // Wins stay between 508.01 and 1586.99 BDT.
-  const amount = Math.round((508.01 + Math.random() * (1586.99 - 508.01)) * 100) / 100;
-  if (isDemoAccount()) {
-    // Unlimited claims, nothing recorded against the daily cycle.
-    adjustBalance(amount);
-    return { ok: true, amount };
-  }
-  const cycle = getCycle();
-  if (cycle.amounts.length >= CLAIM_LIMIT) return { ok: false };
-  write({ ...cycle, amounts: [...cycle.amounts, amount] });
-  adjustBalance(amount);
-  return { ok: true, amount };
+  return { ok: false };
 }
 
 export function formatCountdown(ms: number) {

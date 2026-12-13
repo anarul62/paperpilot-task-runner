@@ -4,10 +4,10 @@ import { activeLanguages, type Language } from "@/lib/i18n/translate";
 import logoAsset from "@/assets/raxclub1-logo.png.asset.json";
 import iconAsset from "@/assets/em-profile.png.asset.json";
 
-import footPay from "@/assets/payment-methods.png.asset.json";
-import footProv from "@/assets/game-providers.png.asset.json";
+import footPay from "@/assets/v81-payment-methods.png.asset.json";
+import footProv from "@/assets/v81-game-providers.png.asset.json";
 import footCert from "@/assets/certificates.png.asset.json";
-import promoDefault from "@/assets/em-banner-welcome.jpg.asset.json";
+import promoDefault from "@/assets/v81-promo-banner.webp.asset.json";
 import splashDefault from "@/assets/raxclub1-splash.png.asset.json";
 import banner1 from "@/assets/em-banner-welcome.jpg.asset.json";
 import banner2 from "@/assets/em-banner-livecasino.jpg.asset.json";

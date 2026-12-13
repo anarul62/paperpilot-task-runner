@@ -95,7 +95,7 @@
     "source": "uploaded code archive",
     "outcome": "preserve safely",
     "status": "partial",
-    "next_action": "59 tests pass; lint/typecheck pass; public pages and protected email preview checked. No signed-in account was available for private account/admin checks."
+    "next_action": "73 tests pass; public desktop/mobile reward tabs, launcher panels, promotion claims, footer images, account redirect, registration mismatch, recovery navigation, voucher descriptions and support entry checked. Email preview returns 401; disabled payment/finance endpoints return 503. Signed-in member/admin flows could not be exercised because temporary test-user approval is unavailable."
   },
   {
     "capability": "app emails",
@@ -109,7 +109,7 @@
     "source": "full_ok_script_v8.zip",
     "outcome": "migrate",
     "status": "partial_verified",
-    "next_action": "Original home icons and prize artwork restored; sticky header/categories and recommendation layout adopted. Desktop/mobile artwork, banner pause/play and account protection verified. Exact live rewards/winner display awaits authoritative records; cPanel output not supplied."
+    "next_action": "Original home icons, prize artwork, sticky categories and recommendation layout adopted; latest cPanel v8.1 source and output have now been supplied and inspected. Exact live rewards/winner display awaits authoritative records."
   },
   {
     "capability": "v8 rewards and prize displays",
@@ -124,5 +124,12 @@
     "outcome": "migrate",
     "status": "partial_verified",
     "next_action": "Seven original category pictures verified in desktop/mobile browser. Archive special-code parser and category classification pass tests. Provider-first browsing and match/event sections are implemented but require actual records for live verification; current game list is empty. Daily reward/prize behavior, private screens and cPanel runtime deployment remain unverified; full parity is not complete."
+  },
+  {
+    "capability": "v8.1 reward and member presentation",
+    "source": "bd777-cpanel-v8.1.zip",
+    "outcome": "preserve safely",
+    "status": "partial_verified",
+    "next_action": "Original egg/wheel/envelope artwork, featured/event launcher, footer pictures and promotion banner restored and public desktop/mobile actions checked. Account/reward-center archive styles and account icons restored without changing identity or profile writes. Shared missing avatar fixed. Random winner feeds and client reward claims removed from reachable related paths. Catalog query confirms zero rows. Signed-in record writes/admin flows, coupon settlement, real delivery and hosting deployment remain unverified."
   }
 ]
