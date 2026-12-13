@@ -1,0 +1,60 @@
+<!-- LOVABLE:BEGIN -->
+> [!IMPORTANT]
+> This project is connected to [Lovable](https://lovable.dev). Avoid rewriting
+> published git history — force pushing, or rebasing/amending/squashing commits
+> that are already pushed — as it rewrites history on Lovable's side and the
+> user will likely lose their project history.
+>
+> Commits you push to the connected branch sync back to Lovable and show up in
+> the editor, so keep the branch in a working state.
+
+## What Lovable manages
+
+Rules outside this block are the project's own. Change the pieces below in
+Lovable, not by hand. With the [Lovable MCP](https://mcp.lovable.dev)
+connected, `send_message` asks Lovable to do it; otherwise ask the user to
+use the editor.
+
+- **Database.** Do not add or edit `supabase/migrations/` or `drizzle/`.
+  Ask Lovable to change the schema.
+- **Generated files.** Do not edit a file whose header says it is automatically
+  generated.
+- **AI gateway.** Keep model calls on Lovable's gateway, and keep
+  `LOVABLE_API_KEY` out of browser code.
+- **Connectors.** Lovable provides native connectors. `list_connectors` shows
+  which are enabled; `get_connector_setup_url` only returns the dashboard link. When a
+  connector is enabled, calls go through the connector gateway and need
+  `LOVABLE_API_KEY`. When Lovable does not provide one, users can bring their
+  own key and store it in Secrets.
+- **Secrets.** Lovable manages them. Do not put secret values in the repo.
+<!-- LOVABLE:END -->
+
+## Linting
+
+## App email architecture
+- App emails use the managed server-only template helper; never add queues or generic sending endpoints, because delivery is managed by Lovable.
+- Keep `/lovable/*` outside app redirects and CSRF checks; each email endpoint verifies its own caller.
+- Load unprefixed environment variables only into server process state, never into client defines, to keep email credentials private.
+
+## Migration access
+- Imported member actions must verify Cloud identity and account ownership; administrator actions require a server-verified admin role.
+- Keep live money movement disabled until retained payment and game providers are configured and verified; legacy credentials cannot authorize access.
+- Large admin screens separate state-owning hooks from views with inferred props, so their existing actions and types stay consistent.
+- Prompt input helpers, contexts, form, controls and primitives use direct module dependencies, with the original entry point as a compatibility barrel.
+- Payment diagnostics receive narrow dependencies from their caller, preventing runtime import cycles with payment operations.
+- Member profile writes use an explicit field allowlist and column-level database grants; owner-scoped RLS alone must never permit balance edits.
+
+The `lint` script runs Oxlint with the rules in `oxlint.config.ts`.
+Run it after changing code and fix each finding in the code: do not disable a
+rule, add an ignore or add a cast. Fix type errors first.
+
+Common findings:
+
+- Unhandled promise: `await` it, return it or give it a `.catch()`. Use `void`
+  only when a failure needs no handling.
+- `as` cast: check the value instead.
+- `sort()` or `reverse()`: use `toSorted()` or `toReversed()`.
+- Impure render: read the clock, random values and refs in an effect or a
+  handler.
+- Component defined inside a component: move it to module level.
+- File over 600 lines: move a component, hook or helper into its own file.

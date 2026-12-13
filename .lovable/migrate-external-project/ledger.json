@@ -1,0 +1,107 @@
+[
+  {
+    "capability": "code",
+    "source": "uploaded code archive",
+    "outcome": "migrate",
+    "status": "migrated",
+    "next_action": "Original pages imported; home, login, registration, recovery and promotion checked in desktop/mobile preview; lint and typecheck pass."
+  },
+  {
+    "capability": "schema",
+    "source": "uploaded code archive",
+    "outcome": "migrate",
+    "status": "verified",
+    "next_action": "Fresh Cloud tables verified with RLS; member profile edits restricted to nickname and wallets, never balances."
+  },
+  {
+    "capability": "records",
+    "source": "uploaded code archive",
+    "outcome": "migrate",
+    "status": "pending",
+    "next_action": "No existing customer records supplied; export required"
+  },
+  {
+    "capability": "auth identities",
+    "source": "uploaded code archive",
+    "outcome": "migrate",
+    "status": "pending",
+    "next_action": "Email/Google flows wired and Google provider confirmed enabled. Existing user export and verified member sign-in are still needed to verify records access."
+  },
+  {
+    "capability": "authorization",
+    "source": "uploaded code archive",
+    "outcome": "preserve safely",
+    "status": "implemented",
+    "next_action": "Owner checks tested; privileged actions require Cloud admin role. Signed-in browser checks wait for a verified member account; administrator activation waits for owner email."
+  },
+  {
+    "capability": "uploaded file bytes",
+    "source": "uploaded code archive",
+    "outcome": "preserve safely",
+    "status": "partial",
+    "next_action": "Bundled media hosted; checked home and promotion use supplied artwork. Original external-only media not present in archive remain pending for untested screens."
+  },
+  {
+    "capability": "external providers",
+    "source": "uploaded code archive",
+    "outcome": "preserve safely",
+    "status": "blocked",
+    "next_action": "Retained provider code stays disabled until provider settings, keys, signature verification and live tests are complete."
+  },
+  {
+    "capability": "public endpoints",
+    "source": "uploaded code archive",
+    "outcome": "preserve safely",
+    "status": "verified_disabled",
+    "next_action": "Original callback URLs retained; representative payment and finance endpoints return 503 while unconfigured."
+  },
+  {
+    "capability": "callbacks",
+    "source": "uploaded code archive",
+    "outcome": "preserve safely",
+    "status": "blocked",
+    "next_action": "Live callback verification waits for provider configuration and credentials."
+  },
+  {
+    "capability": "webhooks",
+    "source": "uploaded code archive",
+    "outcome": "preserve safely",
+    "status": "blocked",
+    "next_action": "Preserved but intentionally disabled until external-provider verification."
+  },
+  {
+    "capability": "schedules",
+    "source": "uploaded code archive",
+    "outcome": "preserve safely",
+    "status": "blocked",
+    "next_action": "Finance bot processing remains off pending its secure configuration."
+  },
+  {
+    "capability": "secrets",
+    "source": "uploaded code archive",
+    "outcome": "preserve safely",
+    "status": "partial",
+    "next_action": "Embedded payment/admin defaults removed; provider secrets and owner identity still required. No credentials were copied into client code."
+  },
+  {
+    "capability": "cutover",
+    "source": "uploaded code archive",
+    "outcome": "preserve safely",
+    "status": "pending",
+    "next_action": "Publishing and live provider callback configuration still required."
+  },
+  {
+    "capability": "verification",
+    "source": "uploaded code archive",
+    "outcome": "preserve safely",
+    "status": "partial",
+    "next_action": "59 tests pass; lint/typecheck pass; public pages and protected email preview checked. No signed-in account was available for private account/admin checks."
+  },
+  {
+    "capability": "app emails",
+    "source": "user-selected notify.lz07604054.lastzone.games",
+    "outcome": "managed sending",
+    "status": "awaiting_dns",
+    "next_action": "Sending helper and authorized preview verified; no specific event templates requested. DNS verification and publish are required before live email delivery."
+  }
+]

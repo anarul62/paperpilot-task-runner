@@ -1,0 +1,15 @@
+export const depositTranslations: Record<string, { en: string; bn: string; ur: string }> = {
+  "বাংলাদেশ সেটিংস": { en: "Bangladesh settings", bn: "বাংলাদেশ সেটিংস", ur: "بنگلہ دیش کی ترتیبات" },
+  "পাকিস্তান সেটিংস": { en: "Pakistan settings", bn: "পাকিস্তান সেটিংস", ur: "پاکستان کی ترتیبات" },
+  "চ্যানেল ও অ্যামাউন্ট": { en: "Channels & amounts", bn: "চ্যানেল ও অ্যামাউন্ট", ur: "چینلز اور رقوم" },
+  "সব সেটিংস": { en: "All settings", bn: "সব সেটিংস", ur: "تمام ترتیبات" },
+  "বাংলাদেশ গেটওয়ে": { en: "Bangladesh gateways", bn: "বাংলাদেশ গেটওয়ে", ur: "بنگلہ دیش گیٹ ویز" },
+  "Default Gateway": { en: "Default Gateway", bn: "ডিফল্ট গেটওয়ে", ur: "ڈیفالٹ گیٹ وے" },
+  "Gateway Active": { en: "Gateway Active", bn: "গেটওয়ে চালু", ur: "گیٹ وے فعال" },
+  "Payment Method": { en: "Payment Method", bn: "পেমেন্ট মেথড", ur: "ادائیگی کا طریقہ" },
+  "Add channel": { en: "Add channel", bn: "চ্যানেল যোগ করুন", ur: "چینل شامل کریں" },
+  "Default": { en: "Default", bn: "ডিফল্ট", ur: "ڈیفالٹ" },
+  "Channel 1": { en: "Channel 1", bn: "চ্যানেল ১", ur: "چینل ۱" },
+  "Channel 2": { en: "Channel 2", bn: "চ্যানেল ২", ur: "چینل ۲" },
+  "Channel 3": { en: "Channel 3", bn: "চ্যানেল ৩", ur: "چینل ۳" },
+};
