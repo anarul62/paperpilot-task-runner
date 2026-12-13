@@ -112,7 +112,7 @@ export function HomeHeader() {
 
 
   return (
-    <header className="relative grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 border-b border-home-blue/20 bg-gradient-to-b from-home-surface to-home-bg px-3 py-2">
+    <header className="relative z-[60] grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 neon-header px-3 py-2">
       <SideMenu open={menuOpen} onClose={() => setMenuOpen(false)} />
       <button
         type="button"
@@ -135,7 +135,7 @@ export function HomeHeader() {
         <LanguageSelector />
         {loggedIn ? (
           <>
-            <div className="flex items-center gap-1.5 rounded-full border border-home-gold/25 bg-[oklch(0.12_0.03_163)] px-3 py-1.5">
+            <div className="flex items-center gap-1.5 rounded-full border border-home-gold/25 bg-home-bg px-3 py-1.5">
               <span className="text-[13px] font-bold tracking-tight text-foreground">
                 ৳ {balance.toFixed(2)}
               </span>
@@ -153,7 +153,7 @@ export function HomeHeader() {
               type="button"
               aria-label="প্রোফাইল মেনু"
               onClick={() => setProfileOpen((v) => !v)}
-              className="flex items-center gap-0.5 rounded-full border border-home-gold/40 bg-[oklch(0.12_0.03_163)] p-0.5 pr-1 shadow-[0_0_12px_-4px_var(--home-gold)] active:scale-95"
+              className="flex items-center gap-0.5 rounded-full border border-home-gold/40 bg-home-bg p-0.5 pr-1 shadow-[0_0_12px_-4px_var(--home-gold)] active:scale-95"
             >
               <img
                 src={photo}

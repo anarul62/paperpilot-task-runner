@@ -99,9 +99,23 @@
   },
   {
     "capability": "app emails",
-    "source": "user-selected notify.lz07604054.lastzone.games",
+    "source": "user-selected notify.lz6d2c62e7.lastzone.games",
     "outcome": "managed sending",
     "status": "awaiting_dns",
     "next_action": "Sending helper and authorized preview verified; no specific event templates requested. DNS verification and publish are required before live email delivery."
+  },
+  {
+    "capability": "v8 visual refresh",
+    "source": "full_ok_script_v8.zip",
+    "outcome": "migrate",
+    "status": "verified",
+    "next_action": "Supplied palette and arcade navigation verified in desktop/mobile browser; account link retains signed-out redirect. Full reward-feature migration remains blocked separately."
+  },
+  {
+    "capability": "v8 rewards and prize displays",
+    "source": "full_ok_script_v8.zip",
+    "outcome": "preserve safely",
+    "status": "blocked",
+    "next_action": "Source generates simulated winners and client-side reward credits. Do not enable as real balances or real winnings; requires verified reward/payment records and server-authorized settlement."
   }
 ]

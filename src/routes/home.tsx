@@ -180,7 +180,7 @@ function HomePage() {
 
 
   return (
-    <div className="min-h-screen bg-home-bg pb-24 font-body">
+    <div className="neon-page min-h-screen bg-home-bg pb-32 font-body">
       <InstallAppSheet />
       <RewardPopup openRequest={rewardRequest} />
       <DownloadAppBar />
@@ -196,7 +196,7 @@ function HomePage() {
 
 
         <div className="mt-3 flex items-center gap-2">
-          <div className="flex min-w-0 flex-1 items-center gap-2 rounded-xl border border-home-neon/40 bg-home-surface px-2.5 py-2">
+          <div className="flex min-w-0 flex-1 items-center gap-2 neon-pill rounded-full px-3 py-2">
             <img src={noticeIcon.url} alt="" aria-hidden="true" className="h-5 w-5 shrink-0 object-contain" />
             <div className="min-w-0 flex-1 overflow-hidden text-[12px] text-foreground">
               <p className="flex w-max animate-notice-marquee whitespace-nowrap">
@@ -217,7 +217,7 @@ function HomePage() {
                 toast.info("ব্রাউজার মেনু থেকে \"Add to Home Screen\" চাপুন");
               })();
             }}
-            className="app-dl-btn relative grid h-10 w-12 shrink-0 place-items-center overflow-hidden rounded-xl border border-home-gold/50 bg-home-surface active:scale-95"
+            className="app-dl-btn relative grid h-10 w-12 shrink-0 place-items-center overflow-hidden neon-gold-btn rounded-xl active:scale-95"
           >
             <img src={appDownloadIcon.url} alt="APP" className="app-dl-icon h-8 w-8 object-contain" />
           </button>
@@ -241,11 +241,11 @@ function HomePage() {
                       key === "hot"
                         ? `w-16 rounded-3xl border ${
                             cat === key
-                              ? "scale-105 border-home-gold/70 bg-gradient-to-b from-home-blue/35 to-home-surface-2"
-                              : "border-home-blue/20 bg-home-surface/70"
+                              ? "scale-105 neon-hot-active"
+                              : "neon-tile"
                           }`
                         : "w-full rounded-2xl"
-                    } ${cat === key ? "ring-run z-10" : ""}`}
+                    } ${key !== "hot" ? "neon-tile" : ""} ${cat === key ? "ring-run z-10 neon-tile-active" : ""}`}
                   >
 
                     <img
@@ -387,7 +387,7 @@ function HomePage() {
                 }}
                 className="w-full text-left"
               >
-                <div className="relative overflow-hidden rounded-xl border border-home-blue/25 bg-home-surface shadow-[0_0_14px_-6px_var(--home-blue)]">
+                <div className="game-card-gold relative overflow-hidden rounded-xl">
                   <img
                     src={game.img}
                     alt={`${game.name} game tile`}

@@ -6,6 +6,7 @@ import promoIcon from "@/assets/em-nav-promo.png.asset.json";
 import centerIcon from "@/assets/em-nav-deposit.png.asset.json";
 import rewardIcon from "@/assets/em-nav-reward.png.asset.json";
 import memberIcon from "@/assets/em-nav-account.png.asset.json";
+
 import { useBranding } from "@/lib/branding";
 
 const items = [
@@ -27,14 +28,11 @@ export function BottomNav() {
   }, [pathname]);
 
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-30">
-      {brand.navBar && <img
-        src={brand.navBar}
-        alt=""
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 h-full w-full object-fill"
-      />}
-      <ul className="relative mx-auto grid max-w-md grid-cols-5 items-end px-2 pb-3.5 pt-1.5">
+    <nav className="arcade-nav fixed inset-x-0 bottom-0 z-30" aria-label="প্রধান মেনু">
+      <div className="arcade-nav-shell">
+      <div aria-hidden="true" className="arcade-nav-frame" />
+      {brand.navBar && <img src={brand.navBar} alt="" aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full object-fill" />}
+      <ul className="arcade-nav-items">
         {items.map((item) => {
           const isActive =
             pathname === item.match || (item.match === "/home" && pathname === "/");
@@ -42,7 +40,7 @@ export function BottomNav() {
             <li key={item.label} className="min-w-0">
               <Link
                 to={item.to}
-                className="group flex w-full flex-col items-center gap-1 transition-transform duration-150 active:scale-90"
+                className={`arcade-nav-link ${item.center ? "arcade-nav-deposit" : ""} ${isActive ? "arcade-nav-active" : ""}`}
                 aria-label={item.label}
                 aria-current={isActive ? "page" : undefined}
                 onClick={(e) => {
@@ -52,54 +50,25 @@ export function BottomNav() {
                   }
                 }}
               >
-                <span
-                  className={`relative flex items-center justify-center rounded-full ${
-                    item.center ? "-mt-9 h-16 w-16" : "h-11 w-11"
-                  }`}
-                >
-                  {isActive && (
-                    <span
-                      aria-hidden="true"
-                      className="absolute inset-0 animate-pulse rounded-full bg-[radial-gradient(circle,oklch(0.85_0.17_85/0.55),transparent_70%)]"
-                    />
-                  )}
+                <span className="arcade-nav-icon">
                   <img
                     src={item.icon}
                     alt=""
                     aria-hidden="true"
                     width={64}
                     height={64}
-                    className={`relative object-contain transition duration-200 ${
-                      item.center ? "h-16 w-16" : "h-10 w-10"
-                    } ${
-                      isActive
-                        ? "-translate-y-1 scale-115 drop-shadow-[0_0_12px_oklch(0.85_0.17_85/0.9)]"
-                        : item.center
-                          ? "drop-shadow-[0_4px_14px_oklch(0.64_0.17_150/0.65)]"
-                          : "opacity-75 grayscale-[30%]"
-                    }`}
+                    className={`arcade-nav-image ${item.match === "/home" ? "arcade-nav-home-image" : ""}`}
                   />
                 </span>
-                <span
-                  className={`truncate text-[11px] transition-colors ${
-                    isActive
-                      ? "font-bold text-home-gold [text-shadow:0_0_8px_oklch(0.85_0.17_85/0.8)]"
-                      : "text-home-muted"
-                  }`}
-                >
+                <span className="arcade-nav-label">
                   {item.label}
                 </span>
-                <span
-                  aria-hidden="true"
-                  className={`h-0.5 rounded-full bg-home-gold shadow-[0_0_8px_oklch(0.85_0.17_85)] transition-all duration-300 ${
-                    isActive ? "w-6 opacity-100" : "w-0 opacity-0"
-                  }`}
-                />
               </Link>
             </li>
           );
         })}
       </ul>
+      </div>
     </nav>
   );
 }
