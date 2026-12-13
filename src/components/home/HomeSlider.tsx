@@ -9,12 +9,16 @@ export type HomeBanner = { url: string; alt: string };
 export function HomeSlider({ banners }: { banners: HomeBanner[] }) {
   const [index, setIndex] = useState(0);
   const [animate, setAnimate] = useState(true);
-  const [paused, setPaused] = useState(false);
+  const [paused, setPaused] = useState(true);
   const startX = useRef<number | null>(null);
   const dragX = useRef(0);
   const [drag, setDrag] = useState(0);
 
   const count = banners.length;
+
+  useEffect(() => {
+    setPaused(window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  }, []);
 
   useEffect(() => {
     if (paused || count < 2) return;
@@ -42,7 +46,7 @@ export function HomeSlider({ banners }: { banners: HomeBanner[] }) {
     startX.current = null;
     dragX.current = 0;
     setDrag(0);
-    setPaused(false);
+    setPaused(true);
     if (Math.abs(dx) < 45) return;
     setAnimate(true);
     setIndex((i) => {
@@ -50,6 +54,8 @@ export function HomeSlider({ banners }: { banners: HomeBanner[] }) {
       return i === 0 ? count - 1 : i - 1;
     });
   };
+
+  if (count === 0) return null;
 
   return (
     <section className="mt-3">
@@ -79,6 +85,7 @@ export function HomeSlider({ banners }: { banners: HomeBanner[] }) {
               width={1200}
               height={608}
               loading={i === 0 ? "eager" : "lazy"}
+              fetchPriority={i === 0 ? "high" : "low"}
               className="h-auto w-full shrink-0 object-cover"
             />
           ))}
@@ -115,6 +122,7 @@ export function HomeSlider({ banners }: { banners: HomeBanner[] }) {
             onClick={() => {
               setAnimate(true);
               setIndex(i);
+              setPaused(true);
             }}
             className={`h-1.5 rounded-full transition-all ${
               i === active
@@ -123,6 +131,9 @@ export function HomeSlider({ banners }: { banners: HomeBanner[] }) {
             }`}
           />
         ))}
+        <button type="button" onClick={() => setPaused((value) => !value)} className="ml-2 rounded-full border border-home-gold/40 px-2 py-0.5 text-[10px] font-bold text-home-gold">
+          {paused ? "Play banners" : "Pause banners"}
+        </button>
       </div>
     </section>
   );

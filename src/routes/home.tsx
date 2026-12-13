@@ -3,8 +3,8 @@ import { seoHead } from "@/lib/seo";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { Flame, ChevronLeft, ChevronRight, Flame as FlameSmall, Search, X } from "lucide-react";
-import noticeIcon from "@/assets/em-support.png.asset.json";
-import appDownloadIcon from "@/assets/em-nav-deposit.png.asset.json";
+import noticeIcon from "@/assets/v8-notice-speaker.png.asset.json";
+import appDownloadIcon from "@/assets/v8-download-icon.png.asset.json";
 import { DownloadAppBar, HomeHeader } from "@/components/home/TopBars";
 import { showAccountCreated } from "@/lib/auth-toast";
 import { BottomNav } from "@/components/home/BottomNav";
@@ -16,7 +16,8 @@ import { listSiteGames } from "@/lib/site.functions";
 import { gameSlug } from "@/lib/game-slug";
 import { getCurrentAccount } from "@/lib/user-data";
 import { DepositRequiredModal } from "@/components/DepositRequiredModal";
-import { WinnersBoard } from "@/components/home/WinnersBoard";
+import { GameRecommendations } from "@/components/home/GameRecommendations";
+import { PrizeArtwork } from "@/components/home/PrizeArtwork";
 import { SiteFooter } from "@/components/home/SiteFooter";
 import { HomeSlider } from "@/components/home/HomeSlider";
 
@@ -107,6 +108,15 @@ function HomePage() {
   
   const [locked, setLocked] = useState<string | null>(null);
   const [rewardRequest, setRewardRequest] = useState(0);
+  const headRef = useRef<HTMLDivElement>(null);
+  const [headH, setHeadH] = useState(56);
+  useEffect(() => {
+    const header = headRef.current;
+    if (!header) return;
+    const observer = new ResizeObserver(() => setHeadH(header.offsetHeight));
+    observer.observe(header);
+    return () => observer.disconnect();
+  }, []);
 
 
 
@@ -184,7 +194,9 @@ function HomePage() {
       <InstallAppSheet />
       <RewardPopup openRequest={rewardRequest} />
       <DownloadAppBar />
-      <HomeHeader />
+      <div ref={headRef} className="sticky top-0 z-[60]">
+        <HomeHeader />
+      </div>
 
       <main className="mx-auto w-full max-w-md px-3">
         <h1 className="sr-only">
@@ -223,7 +235,7 @@ function HomePage() {
           </button>
         </div>
 
-        <div className="mt-4">
+        <div style={{ top: headH }} className="home-cat-sticky sticky z-30 -mx-3 mt-4 px-3 py-1">
           <ul className="flex gap-2 overflow-x-auto px-1.5 pt-1.5 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {categories.map(({ key, label, img }) => (
               <li key={key} className="w-[76px] shrink-0">
@@ -273,6 +285,8 @@ function HomePage() {
         </div>
 
 
+
+        {cat === "hot" ? <GameRecommendations games={allGames} categories={categories} onCategory={setCat} onPlay={(game) => void openGame(game)} /> : null}
 
         {cat === "jili" ? (
           <div className="relative mt-4 flex items-center rounded-lg bg-home-bg px-1.5 py-1.5">
@@ -341,7 +355,7 @@ function HomePage() {
           </button>
         </h2>
         {searchOpen ? (
-          <div className="mt-2.5 flex h-9 items-center gap-2 rounded-lg border border-home-gold/40 bg-home-surface px-3">
+          <div className="mt-2.5 flex h-10 items-center gap-2 rounded-full border border-home-gold/50 bg-home-surface px-4 shadow-[0_0_12px_-6px_var(--home-gold)]">
             <Search className="h-4 w-4 shrink-0 text-home-gold" />
             <input
               type="text"
@@ -413,7 +427,7 @@ function HomePage() {
           ))}
         </ul>
 
-        <WinnersBoard games={allGames} onPlay={(g) => void openGame(parseMigrationValue0(g))} />
+        {cat === "jili" || cat === "hot" ? <PrizeArtwork /> : null}
 
         <section className="mt-6 rounded-2xl border border-home-blue/20 bg-home-surface-2/40 p-4 text-[13px] leading-relaxed text-muted-foreground">
           <h2 className="mb-2 font-display text-sm tracking-wider text-foreground">
@@ -447,13 +461,3 @@ function HomePage() {
     </div>
   );
 }
-
-function parseMigrationValue0(input: unknown): GameItem {
-  
-  if (!migrationScoped41(input)) throw new Error("Invalid imported data");
-  return input;
-}
-
-function migrationRecord(value: unknown): value is Record<string, unknown> { return value !== null && typeof value === "object" && !Array.isArray(value); }
-
-function migrationScoped41(value: unknown): value is GameItem { return (migrationRecord(value) && (value["id"] === undefined || typeof value["id"] === "string") && typeof value["name"] === "string" && typeof value["img"] === "string" && typeof value["hot"] === "boolean" && typeof value["cat"] === "string" && (value["locked"] === undefined || (value["locked"] === undefined || value["locked"] === false || value["locked"] === true)) && (value["gameId"] === undefined || typeof value["gameId"] === "string") && (value["vendor"] === undefined || typeof value["vendor"] === "string")); }

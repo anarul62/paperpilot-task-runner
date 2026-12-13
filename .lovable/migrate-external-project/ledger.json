@@ -101,15 +101,15 @@
     "capability": "app emails",
     "source": "user-selected notify.lz6d2c62e7.lastzone.games",
     "outcome": "managed sending",
-    "status": "awaiting_dns",
-    "next_action": "Sending helper and authorized preview verified; no specific event templates requested. DNS verification and publish are required before live email delivery."
+    "status": "domain_verified",
+    "next_action": "Sender is active; managed helper exists. Publication and an event-specific delivery check remain pending."
   },
   {
     "capability": "v8 visual refresh",
     "source": "full_ok_script_v8.zip",
     "outcome": "migrate",
-    "status": "verified",
-    "next_action": "Supplied palette and arcade navigation verified in desktop/mobile browser; account link retains signed-out redirect. Full reward-feature migration remains blocked separately."
+    "status": "partial_verified",
+    "next_action": "Original home icons and prize artwork restored; sticky header/categories and recommendation layout adopted. Desktop/mobile artwork, banner pause/play and account protection verified. Exact live rewards/winner display awaits authoritative records; cPanel output not supplied."
   },
   {
     "capability": "v8 rewards and prize displays",

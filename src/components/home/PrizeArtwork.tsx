@@ -1,0 +1,17 @@
+import prizeDisplay from "@/assets/v8-prize-display.avif.asset.json";
+import recordHeading from "@/assets/v8-record-heading.avif.asset.json";
+
+export function PrizeArtwork() {
+  return (
+    <section aria-label="Jackpot" className="mt-3">
+      <div className="relative w-full">
+        <img src={prizeDisplay.url} alt="Jackpot" width={1140} height={270} loading="lazy" className="h-auto w-full" />
+        <p className="absolute left-[16%] right-[18%] top-[59%] -translate-y-1/2 text-center text-xs font-bold text-home-gold">যাচাইকৃত তথ্য অপেক্ষমাণ</p>
+      </div>
+      <h2 className="mx-auto mt-6 aspect-[710/52] w-full max-w-[420px] overflow-hidden">
+        <img src={recordHeading.url} alt="গ্র্যান্ড প্রাইজ রেকর্ড" width={710} height={281} loading="lazy" className="h-auto w-full" />
+      </h2>
+      <p className="mt-2 text-center text-xs text-home-muted">যাচাইকৃত পুরস্কারের রেকর্ড পাওয়া গেলে এখানে দেখানো হবে।</p>
+    </section>
+  );
+}

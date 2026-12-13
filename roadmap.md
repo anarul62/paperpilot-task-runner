@@ -13,5 +13,7 @@
 
 # Supplied v8 refresh
 - [x] Transfer supplied colors, neon surfaces, and navigation; desktop/mobile preview and signed-out account redirect checked.
+- [x] Continue v8 home layout: sticky header/categories, original notice/download icons, recommendation rows, and prize artwork; desktop/mobile and banner controls checked.
+- [ ] cPanel deployment output: waiting for the user's mentioned output code and hosting runtime details; no cPanel deployment verified.
 - [ ] Existing v8 player records: supplied JSON and bundled SQL contain initial configuration only; waiting for the actual player and transaction export.
 - [ ] Prize/reward features: waiting for verified records and authorized server settlement; simulated winnings and browser-controlled balance credits must not be presented as real.
