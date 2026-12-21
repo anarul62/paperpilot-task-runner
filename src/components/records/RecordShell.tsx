@@ -3,7 +3,7 @@ import { ChevronDown, ChevronLeft, ClipboardList, Calendar } from "lucide-react"
 import { useNavigate } from "@tanstack/react-router";
 import { BottomNav } from "@/components/home/BottomNav";
 import { SupportButton } from "@/components/SupportButton";
-import noData from "@/assets/no-data-Dd1z0Pfm.svg.asset.json";
+import noData from "@/assets/v81-restored-no-data-Dd1z0Pfm.svg.asset.json";
 import type { RangeTab } from "@/lib/user-data";
 import { rangeLabel } from "@/lib/user-data";
 

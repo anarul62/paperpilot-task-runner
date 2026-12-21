@@ -1,6 +1,6 @@
 import { useNavigate } from "@tanstack/react-router";
-import cardIcon from "@/assets/public/promo-icons/gift-box.webp.asset.json";
-import trophyIcon from "@/assets/public/promo-icons/trophy.png.asset.json";
+import cardIcon from "@/assets/v81-restored-public-promo-icons-gift-box.webp.asset.json";
+import trophyIcon from "@/assets/v81-restored-public-promo-icons-trophy.png.asset.json";
 
 type Item = { label: string; img: string; to: string | null; delay: string };
 

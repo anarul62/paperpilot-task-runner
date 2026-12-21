@@ -1,8 +1,8 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { ChevronLeft, Check, ContactRound, CreditCard } from "lucide-react";
-import bkashLogo from "@/assets/bkash-logo.png.asset.json";
-import nagadLogo from "@/assets/nagad-logo.png.asset.json";
+import bkashLogo from "@/assets/v81-restored-bkash-logo.png.asset.json";
+import nagadLogo from "@/assets/v81-restored-nagad-logo.png.asset.json";
 import { getCurrentAccount, getPhone, getWallet, setWallet } from "@/lib/user-data";
 import { saveMyWallet } from "@/lib/wallets.functions";
 import { syncMyWallets } from "@/lib/wallet-sync";

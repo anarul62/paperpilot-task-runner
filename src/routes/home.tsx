@@ -12,6 +12,7 @@ import { SupportButton } from "@/components/SupportButton";
 import { InstallAppSheet } from "@/components/home/InstallAppSheet";
 import { DailyRewards } from "@/components/home/DailyRewards";
 import { DailyRewardsLauncher } from "@/components/home/DailyRewardsLauncher";
+import { PromoPopups } from "@/components/home/PromoPopups";
 import type { DailyGame } from "@/components/home/daily-reward-art";
 import { listSiteGames } from "@/lib/site.functions";
 import { gameSlug } from "@/lib/game-slug";
@@ -225,6 +226,7 @@ function HomePage() {
           live casino platform in Bangladesh)
         </h1>
         <HomeSlider banners={brand.banners.map((url, i) => ({ url, alt: `${brand.siteName} ${BANNER_ALTS[i] ?? "প্রোমো ব্যানার"}` }))} />
+        <PromoPopups />
         <HomeSpecials matches={special.matches} events={special.events} games={allGames} onPlay={(game) => void openGame(game)} />
 
         <div className="mt-3 flex items-center gap-2">

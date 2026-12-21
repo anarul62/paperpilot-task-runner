@@ -4,7 +4,7 @@ import { ChevronLeft, Copy } from "lucide-react";
 import { toast } from "sonner";
 import { SupportButton } from "@/components/SupportButton";
 import { getAgentRecords } from "@/lib/user-data";
-import noData from "@/assets/no-data-Dd1z0Pfm.svg.asset.json";
+import noData from "@/assets/v81-restored-no-data-Dd1z0Pfm.svg.asset.json";
 
 export const Route = createFileRoute("/agent-record")({
   component: AgentRecordPage,

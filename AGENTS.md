@@ -37,6 +37,7 @@ use the editor.
 - Load unprefixed environment variables only into server process state, never into client defines, to keep email credentials private.
 
 ## Migration access
+- Keep the archive's i18n JSX runtime configured in TypeScript and the React compiler, so language changes reach literal page text as well as explicit translation calls.
 - Preserve Cloud access controls when adopting archive UI updates; source-side balances and simulated prizes are not authoritative.
 - Render the supplied arcade navigation with existing CDN image pointers and retain owner-configured artwork, so styling imports do not replace media hosting or branding.
 - Imported member actions must verify Cloud identity and account ownership; administrator actions require a server-verified admin role.

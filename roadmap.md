@@ -8,7 +8,7 @@
 - [ ] Private member flows: waiting for a verified user to sign in; temporary test-account approval was unavailable.
 - [ ] Administrator activation: waiting for the owner email and verified ownership; legacy administrator sign-in remains disabled.
 - [ ] Existing records/user import: supplied database_schema.json and database_data.json inspected; data contains only one initial site_config row, with no member or transaction records. Waiting for an export containing the old records; preserve current branding and access controls.
-- [ ] External-only media on untested screens: waiting for original image files missing from the archive.
+- [ ] Private-screen media verification: bundled images have been rehosted; viewing signed-in member/admin screens still requires verified account access.
 - [ ] Live payments, games and finance bot: waiting for provider configuration, secrets and live verification.
 
 # Supplied v8 refresh
@@ -31,3 +31,8 @@
 - [ ] Signed-in account, profile edits, deposit/withdrawal records and admin flows: temporary test-member approval is unavailable; requires a verified member and owner/admin access.
 - [ ] Provider/game/match/event verification: live query confirms zero catalog rows; requires real catalog and event records. No sample games or scores inserted.
 - [ ] Reward/coupon settlement and real email delivery: require verified provider/reward configuration, an expected recipient/event, and publication; previews must not simulate real payouts.
+
+# Missing images, language and remaining ZIP features
+- [x] Restore archive translation compiler settings; verify Bangla/English/Urdu changes immediately and survives reload.
+- [x] Rehost 96 original images plus the menu gift and four offer images; image decoding passed across main public screens and reward/offer dialogs on desktop/mobile. Original side-menu artwork restored.
+- [x] Restore archive invitation/envelope/coupon presentation with original artwork and working voucher navigation; public controls, empty-catalog favorites tab and disabled unverified claims checked on desktop/mobile.

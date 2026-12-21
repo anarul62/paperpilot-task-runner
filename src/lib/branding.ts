@@ -1,18 +1,18 @@
 import { getRouteApi } from "@tanstack/react-router";
 import type { CategorySettings } from "@/lib/home-categories";
 import { activeLanguages, type Language } from "@/lib/i18n/translate";
-import logoAsset from "@/assets/raxclub1-logo.png.asset.json";
-import iconAsset from "@/assets/em-profile.png.asset.json";
+import logoAsset from "@/assets/v81-restored-raxclub1-logo.png.asset.json";
+import iconAsset from "@/assets/v81-restored-em-profile.png.asset.json";
 
 import footPay from "@/assets/v81-payment-methods.png.asset.json";
 import footProv from "@/assets/v81-game-providers.png.asset.json";
-import footCert from "@/assets/certificates.png.asset.json";
+import footCert from "@/assets/v81-restored-certificates.png.asset.json";
 import promoDefault from "@/assets/v81-promo-banner.webp.asset.json";
-import splashDefault from "@/assets/raxclub1-splash.png.asset.json";
-import banner1 from "@/assets/em-banner-welcome.jpg.asset.json";
-import banner2 from "@/assets/em-banner-livecasino.jpg.asset.json";
-import banner3 from "@/assets/em-banner-slots.jpg.asset.json";
-import banner4 from "@/assets/em-banner-crash.jpg.asset.json";
+import splashDefault from "@/assets/v81-restored-raxclub1-splash.png.asset.json";
+import banner1 from "@/assets/v81-restored-em-banner-welcome.jpg.asset.json";
+import banner2 from "@/assets/v81-restored-em-banner-livecasino.jpg.asset.json";
+import banner3 from "@/assets/v81-restored-em-banner-slots.jpg.asset.json";
+import banner4 from "@/assets/v81-restored-em-banner-crash.jpg.asset.json";
 
 export const DEFAULT_CURRENCY = "৳";
 export const DEFAULT_SITE_NAME = "raxclub1.world";

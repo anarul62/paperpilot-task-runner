@@ -5798,5 +5798,285 @@
     "bn": "মেসেজ লিখতে উপরের একটি অপশন নির্বাচন করুন",
     "en": "Select an option above to start typing",
     "ur": "لکھنے کے لیے اوپر سے ایک آپشن منتخب کریں"
+  },
+  "Rewards & coupons": {
+    "en": "Rewards & coupons",
+    "bn": "পুরস্কার ও কুপন",
+    "ur": "انعامات اور کوپن"
+  },
+  "Invitation rewards": {
+    "en": "Invitation rewards",
+    "bn": "আমন্ত্রণের পুরস্কার",
+    "ur": "دعوت کے انعامات"
+  },
+  "Surprise envelopes": {
+    "en": "Surprise envelopes",
+    "bn": "সারপ্রাইজ খাম",
+    "ur": "سرپرائز لفافے"
+  },
+  "Discount coupons": {
+    "en": "Discount coupons",
+    "bn": "ডিসকাউন্ট কুপন",
+    "ur": "رعایتی کوپن"
+  },
+  "Close offers": {
+    "en": "Close offers",
+    "bn": "অফার বন্ধ করুন",
+    "ur": "آفرز بند کریں"
+  },
+  "Offer terms and rewards await verification.": {
+    "en": "Offer terms and rewards await verification.",
+    "bn": "অফারের শর্ত ও পুরস্কার যাচাইয়ের অপেক্ষায় রয়েছে।",
+    "ur": "آفر کی شرائط اور انعامات تصدیق کے منتظر ہیں۔"
+  },
+  "Exclusive reward for invited players": {
+    "en": "Exclusive reward for invited players",
+    "bn": "আমন্ত্রিত খেলোয়াড়দের বিশেষ পুরস্কার",
+    "ur": "مدعو کھلاڑیوں کے لیے خصوصی انعام"
+  },
+  "Invite friends": {
+    "en": "Invite friends",
+    "bn": "বন্ধুদের আমন্ত্রণ করুন",
+    "ur": "دوستوں کو مدعو کریں"
+  },
+  "View vouchers": {
+    "en": "View vouchers",
+    "bn": "ভাউচার দেখুন",
+    "ur": "واؤچر دیکھیں"
+  },
+  "Verified coupon records pending": {
+    "en": "Verified coupon records pending",
+    "bn": "যাচাইকৃত কুপনের রেকর্ড অপেক্ষমাণ",
+    "ur": "تصدیق شدہ کوپن ریکارڈ زیر التوا ہیں"
+  },
+  "Verified prize records pending": {
+    "en": "Verified prize records pending",
+    "bn": "যাচাইকৃত পুরস্কারের রেকর্ড অপেক্ষমাণ",
+    "ur": "تصدیق شدہ انعامی ریکارڈ زیر التوا ہیں"
+  },
+  "Golden eggs": {
+    "en": "Golden eggs",
+    "bn": "সোনার ডিম",
+    "ur": "سنہری انڈے"
+  },
+  "Golden egg": {
+    "en": "Golden egg",
+    "bn": "সোনার ডিম",
+    "ur": "سنہری انڈا"
+  },
+  "Prize wheel": {
+    "en": "Prize wheel",
+    "bn": "পুরস্কারের চাকা",
+    "ur": "انعامی پہیہ"
+  },
+  "Red envelope": {
+    "en": "Red envelope",
+    "bn": "লাল খাম",
+    "ur": "سرخ لفافہ"
+  },
+  "Claim unavailable": {
+    "en": "Claim unavailable",
+    "bn": "পুরস্কার দাবি আপাতত বন্ধ",
+    "ur": "انعام کا دعویٰ فی الحال دستیاب نہیں"
+  },
+  "Log in daily to smash golden eggs": {
+    "en": "Log in daily to smash golden eggs",
+    "bn": "প্রতিদিন লগইন করে সোনার ডিম ভাঙুন",
+    "ur": "سنہری انڈے توڑنے کے لیے روزانہ لاگ ان کریں"
+  },
+  "Spin the prize wheel every day": {
+    "en": "Spin the prize wheel every day",
+    "bn": "প্রতিদিন পুরস্কারের চাকা ঘোরান",
+    "ur": "ہر روز انعامی پہیہ گھمائیں"
+  },
+  "Daily login red envelope": {
+    "en": "Daily login red envelope",
+    "bn": "প্রতিদিন লগইনের লাল খাম",
+    "ur": "روزانہ لاگ ان کا سرخ لفافہ"
+  },
+  "Rewards are awaiting verified settlement. No prize can be claimed or added to your balance yet.": {
+    "en": "Rewards are awaiting verified settlement. No prize can be claimed or added to your balance yet.",
+    "bn": "পুরস্কার যাচাইকৃত নিষ্পত্তির অপেক্ষায় রয়েছে। এখনো কোনো পুরস্কার দাবি বা ব্যালেন্সে যোগ করা যাবে না।",
+    "ur": "انعامات تصدیق شدہ ادائیگی کے منتظر ہیں۔ ابھی کوئی انعام حاصل یا بیلنس میں شامل نہیں کیا جا سکتا۔"
+  },
+  "Close rewards": {
+    "en": "Close rewards",
+    "bn": "পুরস্কার বন্ধ করুন",
+    "ur": "انعامات بند کریں"
+  },
+  "Daily reward games": {
+    "en": "Daily reward games",
+    "bn": "দৈনিক পুরস্কারের গেম",
+    "ur": "روزانہ انعامی گیمز"
+  },
+  "Previous reward": {
+    "en": "Previous reward",
+    "bn": "আগের পুরস্কার",
+    "ur": "پچھلا انعام"
+  },
+  "Next reward": {
+    "en": "Next reward",
+    "bn": "পরের পুরস্কার",
+    "ur": "اگلا انعام"
+  },
+  "Spin": {
+    "en": "Spin",
+    "bn": "চাকা ঘোরান",
+    "ur": "پہیہ گھمائیں"
+  },
+  "Featured games": {
+    "en": "Featured games",
+    "bn": "বিশেষ গেম",
+    "ur": "نمایاں گیمز"
+  },
+  "Featured Games": {
+    "en": "Featured Games",
+    "bn": "বিশেষ গেম",
+    "ur": "نمایاں گیمز"
+  },
+  "Events": {
+    "en": "Events",
+    "bn": "ইভেন্ট",
+    "ur": "تقریبات"
+  },
+  "No games yet": {
+    "en": "No games yet",
+    "bn": "এখনো কোনো গেম নেই",
+    "ur": "ابھی کوئی گیم نہیں"
+  },
+  "Reward shortcuts": {
+    "en": "Reward shortcuts",
+    "bn": "পুরস্কারের শর্টকাট",
+    "ur": "انعامات کے شارٹ کٹس"
+  },
+  "Show all rewards": {
+    "en": "Show all rewards",
+    "bn": "সব পুরস্কার দেখুন",
+    "ur": "تمام انعامات دیکھیں"
+  },
+  "Collapse rewards": {
+    "en": "Collapse rewards",
+    "bn": "পুরস্কার গুটিয়ে নিন",
+    "ur": "انعامات سمیٹیں"
+  },
+  "Hide rewards": {
+    "en": "Hide rewards",
+    "bn": "পুরস্কার লুকান",
+    "ur": "انعامات چھپائیں"
+  },
+  "Previous shortcut": {
+    "en": "Previous shortcut",
+    "bn": "আগের শর্টকাট",
+    "ur": "پچھلا شارٹ کٹ"
+  },
+  "Next shortcut": {
+    "en": "Next shortcut",
+    "bn": "পরের শর্টকাট",
+    "ur": "اگلا شارٹ کٹ"
+  },
+  "Close shortcuts": {
+    "en": "Close shortcuts",
+    "bn": "শর্টকাট বন্ধ করুন",
+    "ur": "شارٹ کٹس بند کریں"
+  },
+  "Games and events from the site owner’s catalog.": {
+    "en": "Games and events from the site owner’s catalog.",
+    "bn": "সাইটের মালিকের তালিকা থেকে গেম ও ইভেন্ট।",
+    "ur": "سائٹ کے مالک کی فہرست سے گیمز اور تقریبات۔"
+  },
+  "Live payments and game providers are awaiting setup and verification.": {
+    "en": "Live payments and game providers are awaiting setup and verification.",
+    "bn": "লাইভ পেমেন্ট ও গেম প্রোভাইডার চালু করার প্রস্তুতি ও যাচাই অপেক্ষমাণ।",
+    "ur": "لائیو ادائیگیاں اور گیم فراہم کنندگان تیاری اور تصدیق کے منتظر ہیں۔"
+  },
+  "আমাদের কন্টাক্ট": {
+    "bn": "আমাদের কন্টাক্ট",
+    "en": "Contact us",
+    "ur": "ہم سے رابطہ کریں"
+  },
+  "অনলাইন পরিষেবা ও সাহায্য কেন্দ্র ›": {
+    "bn": "অনলাইন পরিষেবা ও সাহায্য কেন্দ্র ›",
+    "en": "Online service & help center ›",
+    "ur": "آن لائن سروس اور مدد مرکز ›"
+  },
+"প্রধান মেনু": {
+    "bn": "প্রধান মেনু",
+    "en": "Main menu",
+    "ur": "مرکزی مینو"
+  },
+  "ক্যাসিনো": {
+    "bn": "ক্যাসিনো",
+    "en": "Casino",
+    "ur": "کیسینو"
+  },
+  "গেমস": {
+    "bn": "গেমস",
+    "en": "Games",
+    "ur": "گیمز"
+  },
+  "সেরা": {
+    "bn": "সেরা",
+    "en": "Top",
+    "ur": "بہترین"
+  },
+  "মিনি গেমস": {
+    "bn": "মিনি গেমস",
+    "en": "Mini games",
+    "ur": "منی گیمز"
+  },
+  "লাইভ": {
+    "bn": "লাইভ",
+    "en": "Live",
+    "ur": "لائیو"
+  },
+  "মাছ ধরা": {
+    "bn": "মাছ ধরা",
+    "en": "Fishing",
+    "ur": "فشنگ"
+  },
+  "খেলাধুলা": {
+    "bn": "খেলাধুলা",
+    "en": "Sports",
+    "ur": "کھیل"
+  },
+  "তাস": {
+    "bn": "তাস",
+    "en": "Cards",
+    "ur": "تاش"
+  },
+  "প্রচার": {
+    "bn": "প্রচার",
+    "en": "Promotions",
+    "ur": "پروموشنز"
+  },
+  "মিশন": {
+    "bn": "মিশন",
+    "en": "Missions",
+    "ur": "مشنز"
+  },
+  "ইভেন্ট": {
+    "bn": "ইভেন্ট",
+    "en": "Events",
+    "ur": "تقریبات"
+  },
+  "সমর্থন": {
+    "bn": "সমর্থন",
+    "en": "Support",
+    "ur": "مدد"
+  },
+  "যাচাইকৃত তথ্য অপেক্ষমাণ": {
+    "bn": "যাচাইকৃত তথ্য অপেক্ষমাণ",
+    "en": "Verified information pending",
+    "ur": "تصدیق شدہ معلومات زیر التوا ہیں"
+  },
+  "যাচাইকৃত পুরস্কারের রেকর্ড পাওয়া গেলে এখানে দেখানো হবে।": {
+    "bn": "যাচাইকৃত পুরস্কারের রেকর্ড পাওয়া গেলে এখানে দেখানো হবে।",
+    "en": "Verified prize records will appear here when available.",
+    "ur": "تصدیق شدہ انعامی ریکارڈ دستیاب ہونے پر یہاں دکھائے جائیں گے۔"
+  },
+  "যাচাইকৃত বিজয়ীদের রেকর্ড অপেক্ষমাণ": {
+    "bn": "যাচাইকৃত বিজয়ীদের রেকর্ড অপেক্ষমাণ",
+    "en": "Verified winner records pending",
+    "ur": "تصدیق شدہ فاتحین کے ریکارڈ زیر التوا ہیں"
   }
 }

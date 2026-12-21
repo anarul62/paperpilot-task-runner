@@ -4,8 +4,8 @@ import { ChevronLeft, RotateCw, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { BottomNav } from "@/components/home/BottomNav";
 import { SupportButton } from "@/components/SupportButton";
-import rescueBox from "@/assets/rescue-box.png.asset.json";
-import avatar from "@/assets/profile-picture.webp.asset.json";
+import rescueBox from "@/assets/v81-restored-rescue-box.png.asset.json";
+import avatar from "@/assets/v81-restored-profile-picture.webp.asset.json";
 import { claimRescue, getRescue, refreshRescue, rescueRatio } from "@/lib/referral";
 import { getAvatar, getBets, getPhone, inRange } from "@/lib/user-data";
 

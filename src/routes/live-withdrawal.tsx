@@ -5,9 +5,9 @@ import { toast } from "sonner";
 import { SupportButton } from "@/components/SupportButton";
 import { FakeWithdrawalProof, type ProofEntry } from "@/components/records/FakeWithdrawalProof";
 import { listLiveWithdrawals } from "@/lib/withdrawals.functions";
-import avatar from "@/assets/profile-picture.webp.asset.json";
-import avatarDefault from "@/assets/avatar.png.asset.json";
-import liveBanner from "@/assets/live-withdrawal-banner-v2.png.asset.json";
+import avatar from "@/assets/v81-restored-profile-picture.webp.asset.json";
+import avatarDefault from "@/assets/v81-restored-avatar.png.asset.json";
+import liveBanner from "@/assets/v81-restored-live-withdrawal-banner-v2.png.asset.json";
 
 export const Route = createFileRoute("/live-withdrawal")({
   component: LiveWithdrawalPage,

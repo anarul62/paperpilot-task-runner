@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Pencil, RotateCcw, Trash2 } from "lucide-react";
-import bkashLogo from "@/assets/bkash-logo.png.asset.json";
-import nagadLogo from "@/assets/nagad-logo.png.asset.json";
-import smBkash from "@/assets/send-money-bkash.png.asset.json";
-import smNagad from "@/assets/send-money-nagad.png.asset.json";
+import bkashLogo from "@/assets/v81-restored-bkash-logo.png.asset.json";
+import nagadLogo from "@/assets/v81-restored-nagad-logo.png.asset.json";
+import smBkash from "@/assets/v81-restored-send-money-bkash.png.asset.json";
+import smNagad from "@/assets/v81-restored-send-money-nagad.png.asset.json";
 import { adminPass } from "@/lib/admin-data";
 import { listPaymentTypesAdmin, savePaymentTypeAdmin, type PaymentType } from "@/lib/payment-types.functions";
 import { AdminCard } from "./AdminShell";

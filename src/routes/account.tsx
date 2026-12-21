@@ -16,24 +16,24 @@ import { toast } from "sonner";
 import { getSiteConfig } from "@/lib/site.functions";
 import { BottomNav } from "@/components/home/BottomNav";
 import { SupportButton } from "@/components/SupportButton";
-import avatar from "@/assets/profile-picture.webp.asset.json";
+import avatar from "@/assets/v81-restored-profile-picture.webp.asset.json";
 import rewardCenter from "@/assets/v81-day7Bg-ada1d750.png.asset.json";
-import bettingRecord from "@/assets/betting-record.svg.asset.json";
-import profitLoss from "@/assets/profit-loss.svg.asset.json";
-import depositRecord from "@/assets/deposit-record.svg.asset.json";
-import withdrawalRecord from "@/assets/withdrawal-record.svg.asset.json";
+import bettingRecord from "@/assets/v81-restored-betting-record.svg.asset.json";
+import profitLoss from "@/assets/v81-restored-profit-loss.svg.asset.json";
+import depositRecord from "@/assets/v81-restored-deposit-record.svg.asset.json";
+import withdrawalRecord from "@/assets/v81-restored-withdrawal-record.svg.asset.json";
 import accountRecord from "@/assets/v81-lottyWallet-qYG3PQeg.svg.asset.json";
 import myAccount from "@/assets/v81-gif_profile_style1.webp.asset.json";
-import securityCenter from "@/assets/security-center.svg.asset.json";
+import securityCenter from "@/assets/v81-restored-security-center.svg.asset.json";
 import inviteFriend from "@/assets/v81-icon_05-CWtBSiiz.svg.asset.json";
-import internalMessage from "@/assets/internal-message.svg.asset.json";
-import logoutIcon from "@/assets/logout.svg.asset.json";
-import downloadApp from "@/assets/icon_download-VlzZNvdm.svg.asset.json";
-import missionGift from "@/assets/public/promo-icons/gift-box.webp.asset.json";
-import rebateIcon from "@/assets/rebate.svg.asset.json";
-import helpCenter from "@/assets/help-center.svg.asset.json";
-import vipBadge from "@/assets/badge.png.asset.json";
-import vipMedal from "@/assets/vip-medal.png.asset.json";
+import internalMessage from "@/assets/v81-restored-internal-message.svg.asset.json";
+import logoutIcon from "@/assets/v81-restored-logout.svg.asset.json";
+import downloadApp from "@/assets/v81-restored-icon_download-VlzZNvdm.svg.asset.json";
+import missionGift from "@/assets/v81-restored-public-promo-icons-gift-box.webp.asset.json";
+import rebateIcon from "@/assets/v81-restored-rebate.svg.asset.json";
+import helpCenter from "@/assets/v81-restored-help-center.svg.asset.json";
+import vipBadge from "@/assets/v81-restored-badge.png.asset.json";
+import vipMedal from "@/assets/v81-restored-vip-medal.png.asset.json";
 import {
   getAvatar,
   getAgentRecords,

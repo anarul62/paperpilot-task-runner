@@ -12,6 +12,7 @@ import { loadEnv } from "vite";
 import path from "node:path";
 
 export default defineConfig({
+  react: { jsxImportSource: "@/lib/i18n" },
   vite: {
     plugins: [{
       name: "app-email-server-env",

@@ -2,7 +2,6 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@tanstack/react-router", () => ({ useNavigate: () => vi.fn() }));
-vi.mock("@/lib/i18n/context", () => ({ useLanguage: () => ({ t: (text: string) => text }) }));
 
 import { HomeSpecials } from "./HomeSpecials";
 import { splitSpecials } from "@/lib/home-specials";

@@ -1,4 +1,4 @@
-import catHot from "@/assets/em-cat-hot.png.asset.json";
+import catHot from "@/assets/v81-restored-em-cat-hot.png.asset.json";
 import catJili from "@/assets/v81-slots-category.png.asset.json";
 import catPg from "@/assets/v81-fishing-category.png.asset.json";
 import catCrash from "@/assets/v81-crash-category.png.asset.json";

@@ -2,7 +2,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { ChevronLeft } from "lucide-react";
 import { BottomNav } from "@/components/home/BottomNav";
 import { SupportButton } from "@/components/SupportButton";
-import chest from "@/assets/history-box.gif.asset.json";
+import chest from "@/assets/v81-restored-history-box.gif.asset.json";
 
 export const Route = createFileRoute("/temu-coupon")({
   component: TemuCouponPage,

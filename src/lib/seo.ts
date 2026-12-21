@@ -1,7 +1,7 @@
 /** Client-safe SEO helpers: page registry + head() meta builder. */
 
-import ogAsset from "@/assets/raxclub1-logo.png.asset.json";
-import roundLogoAsset from "@/assets/em-profile.png.asset.json";
+import ogAsset from "@/assets/v81-restored-raxclub1-logo.png.asset.json";
+import roundLogoAsset from "@/assets/v81-restored-em-profile.png.asset.json";
 
 export const SITE_ORIGIN = "https://id-preview--de73163f-6860-4fa3-aad7-98efa80ea101.lovable.app";
 

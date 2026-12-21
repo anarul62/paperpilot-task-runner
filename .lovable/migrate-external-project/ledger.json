@@ -131,5 +131,12 @@
     "outcome": "preserve safely",
     "status": "partial_verified",
     "next_action": "Original egg/wheel/envelope artwork, featured/event launcher, footer pictures and promotion banner restored and public desktop/mobile actions checked. Account/reward-center archive styles and account icons restored without changing identity or profile writes. Shared missing avatar fixed. Random winner feeds and client reward claims removed from reachable related paths. Catalog query confirms zero rows. Signed-in record writes/admin flows, coupon settlement, real delivery and hosting deployment remain unverified."
+  },
+  {
+    "capability": "v8.1 language and remaining media",
+    "source": "bd777-cpanel-v8.1.zip",
+    "outcome": "preserve safely",
+    "status": "partial_verified",
+    "next_action": "Archive translation settings restored in TypeScript and React compiler. Bangla/English/Urdu literal text switching and reload persistence checked. 101 original ZIP images rehosted; main public screen and reward/offer dialog images decoded on desktop/mobile. Original menu artwork and invitation/envelope/coupon presentation restored; claims remain disabled until verified records. Private screens and real catalog/provider data remain pending."
   }
 ]

@@ -1,19 +1,19 @@
 import { useEffect, useRef, useState } from "react";
 import { logSendMoneyEvent, logSendMoneyOpen } from "@/lib/send-money-log.functions";
 import { ChevronLeft, X } from "lucide-react";
-import copyIcon from "@/assets/copy-icon.png.asset.json";
+import copyIcon from "@/assets/v81-restored-copy-icon.png.asset.json";
 import { toast } from "sonner";
 import { addDeposit, getPhone, getUid } from "@/lib/user-data";
 import { createManualDeposit, getGatewayStatus } from "@/lib/lgpay.functions";
-import bkashRing from "@/assets/bkash-circle-v2.png.asset.json";
-import nagadRing from "@/assets/nagad-circle-v2.png.asset.json";
-import smBkashIcon from "@/assets/sm-bkash-icon.jpg.asset.json";
-import smNagadIcon from "@/assets/sm-nagad-icon.jpg.asset.json";
-import bkashCashoutCross from "@/assets/cashout-cross.png.asset.json";
-import nagadCashoutCross from "@/assets/nagad-cashout-disable.jpg.asset.json";
-import bkashTrxSteps from "@/assets/bkash-trx-steps.jpg.asset.json";
-import nagadTrxSteps from "@/assets/nagad-trx-steps.png.asset.json";
-import linkExpired from "@/assets/link-expired.webp.asset.json";
+import bkashRing from "@/assets/v81-restored-bkash-circle-v2.png.asset.json";
+import nagadRing from "@/assets/v81-restored-nagad-circle-v2.png.asset.json";
+import smBkashIcon from "@/assets/v81-restored-sm-bkash-icon.jpg.asset.json";
+import smNagadIcon from "@/assets/v81-restored-sm-nagad-icon.jpg.asset.json";
+import bkashCashoutCross from "@/assets/v81-restored-cashout-cross.png.asset.json";
+import nagadCashoutCross from "@/assets/v81-restored-nagad-cashout-disable.jpg.asset.json";
+import bkashTrxSteps from "@/assets/v81-restored-bkash-trx-steps.jpg.asset.json";
+import nagadTrxSteps from "@/assets/v81-restored-nagad-trx-steps.png.asset.json";
+import linkExpired from "@/assets/v81-restored-link-expired.webp.asset.json";
 
 export type MethodKey = "bkash" | "nagad";
 

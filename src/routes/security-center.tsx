@@ -3,10 +3,10 @@ import { useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight, Check, Zap } from "lucide-react";
 import { SupportButton } from "@/components/SupportButton";
 import { getSecurityScore, getWallet, isNicknameChanged, logout } from "@/lib/user-data";
-import profileIcon from "@/assets/download_5.svg.asset.json";
-import walletIcon from "@/assets/download_10.svg.asset.json";
-import lockIcon from "@/assets/download_7.svg.asset.json";
-import logoutIcon from "@/assets/download_9.svg.asset.json";
+import profileIcon from "@/assets/v81-restored-download_5.svg.asset.json";
+import walletIcon from "@/assets/v81-restored-download_10.svg.asset.json";
+import lockIcon from "@/assets/v81-restored-download_7.svg.asset.json";
+import logoutIcon from "@/assets/v81-restored-download_9.svg.asset.json";
 
 type Search = { focus?: string | undefined };
 

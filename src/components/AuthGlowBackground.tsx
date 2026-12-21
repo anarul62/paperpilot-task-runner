@@ -1,4 +1,4 @@
-import authBg from "@/assets/em-auth-bg.jpg.asset.json";
+import authBg from "@/assets/v81-restored-em-auth-bg.jpg.asset.json";
 
 /**
  * Emerald/gold backdrop used by the login and register pages:

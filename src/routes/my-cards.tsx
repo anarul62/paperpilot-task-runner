@@ -1,8 +1,8 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { ChevronLeft, Plus, X } from "lucide-react";
-import bkashLogo from "@/assets/bkash-logo.png.asset.json";
-import nagadLogo from "@/assets/nagad-logo.png.asset.json";
+import bkashLogo from "@/assets/v81-restored-bkash-logo.png.asset.json";
+import nagadLogo from "@/assets/v81-restored-nagad-logo.png.asset.json";
 import { getWallet } from "@/lib/user-data";
 
 export const Route = createFileRoute("/my-cards")({

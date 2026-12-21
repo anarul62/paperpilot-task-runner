@@ -18,8 +18,8 @@ import { createWithdrawalRequest } from "@/lib/withdrawals.functions";
 import { getCashoutCharge, getManualDepositBlocked } from "@/lib/accounts.functions";
 import { createPayOrder, getGatewayStatus } from "@/lib/lgpay.functions";
 import { SupportButton } from "@/components/SupportButton";
-import smBkash from "@/assets/send-money-bkash.png.asset.json";
-import smNagad from "@/assets/send-money-nagad.png.asset.json";
+import smBkash from "@/assets/v81-restored-send-money-bkash.png.asset.json";
+import smNagad from "@/assets/v81-restored-send-money-nagad.png.asset.json";
 
 
 const PAY_ICONS = {

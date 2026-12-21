@@ -17,20 +17,21 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { useBranding } from "@/lib/branding";
-import earnIcon from "@/assets/em-nav-promo.png.asset.json";
-import depositIcon from "@/assets/em-nav-deposit.png.asset.json";
+import earnIcon from "@/assets/v81-restored-menu-megaphone.png.asset.json";
+import depositIcon from "@/assets/v81-restored-menu-deposit.png.asset.json";
 import { getBalance, getCurrentAccount, logout, refreshBalanceFromDb } from "@/lib/user-data";
 import { getSiteConfig } from "@/lib/site.functions";
 import { Button } from "@/components/ui/button";
-import profileIcon from "@/assets/em-profile.png.asset.json";
-import giftImage from "@/assets/public/promo-icons/gift-box.webp.asset.json";
-import rewardImage from "@/assets/em-nav-reward.png.asset.json";
-import shareImage from "@/assets/em-nav-promo.png.asset.json";
+import profileIcon from "@/assets/v81-gif_profile_style1.webp.asset.json";
+import giftImage from "@/assets/v81-menu-gift.png.asset.json";
+import rewardImage from "@/assets/v81-day7Bg-ada1d750.png.asset.json";
+import shareImage from "@/assets/v81-icon_05-CWtBSiiz.svg.asset.json";
+import downloadImage from "@/assets/v81-restored-icon_download-VlzZNvdm.svg.asset.json";
 
-import gameImage from "@/assets/em-cat-hot.png.asset.json";
-import serviceImage from "@/assets/em-support.png.asset.json";
-import tipImage from "@/assets/em-support.png.asset.json";
-import walletImage from "@/assets/em-nav-account.png.asset.json";
+import gameImage from "@/assets/v81-restored-menu-gamecenter.png.asset.json";
+import serviceImage from "@/assets/v81-restored-menu-service.png.asset.json";
+import tipImage from "@/assets/v81-restored-menu-tip.png.asset.json";
+import walletImage from "@/assets/v81-lottyWallet-qYG3PQeg.svg.asset.json";
 
 
 type Target =
@@ -53,7 +54,7 @@ const rows: Row[] = [
   { label: "Reward Center", Icon: Trophy, img: rewardImage.url, to: "/reward-center" },
   { label: "Game Center", Icon: LayoutGrid, img: gameImage.url, to: "/game-center" },
   { label: "Account", Icon: User, img: profileIcon.url, to: "/account", chevron: true },
-  { label: "Download APP", Icon: Download, lightBackdrop: true },
+  { label: "Download APP", Icon: Download, img: downloadImage.url, lightBackdrop: true },
   { label: "Customer Service", Icon: Headset, img: serviceImage.url },
   { label: "Help Center", Icon: Info, img: tipImage.url },
   { label: "Logout", Icon: LogOut, to: "/" },

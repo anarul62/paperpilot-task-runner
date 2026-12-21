@@ -1,8 +1,8 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { CalendarDays, ChevronLeft, ClipboardList } from "lucide-react";
-import bkashLogo from "@/assets/bkash-circle-v2.png.asset.json";
-import nagadLogo from "@/assets/nagad-circle-v2.png.asset.json";
+import bkashLogo from "@/assets/v81-restored-bkash-circle-v2.png.asset.json";
+import nagadLogo from "@/assets/v81-restored-nagad-circle-v2.png.asset.json";
 import type { MoneyRecord, RangeTab } from "@/lib/user-data";
 import {
   displayOrderId,

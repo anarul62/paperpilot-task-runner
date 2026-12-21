@@ -4,11 +4,11 @@ import { ChevronLeft, ChevronRight, Copy, Crown, Pencil, RotateCw } from "lucide
 import { toast } from "sonner";
 import { BottomNav } from "@/components/home/BottomNav";
 import { SupportButton } from "@/components/SupportButton";
-import avatar from "@/assets/profile-picture.webp.asset.json";
-import giftIcon from "@/assets/gift-icon.png.asset.json";
-import inviteIcon from "@/assets/invite-icon.png.asset.json";
-import temuIcon from "@/assets/temu-icon.png.asset.json";
-import coinsIcon from "@/assets/rebate.svg.asset.json";
+import avatar from "@/assets/v81-restored-profile-picture.webp.asset.json";
+import giftIcon from "@/assets/v81-restored-gift-icon.png.asset.json";
+import inviteIcon from "@/assets/v81-restored-invite-icon.png.asset.json";
+import temuIcon from "@/assets/v81-restored-temu-icon.png.asset.json";
+import coinsIcon from "@/assets/v81-restored-rebate.svg.asset.json";
 import { getJoined, getNickname, getUid, setNickname as saveNickname } from "@/lib/user-data";
 
 export const Route = createFileRoute("/reward-center")({

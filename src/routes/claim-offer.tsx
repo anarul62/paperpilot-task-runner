@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { ChevronLeft, Info } from "lucide-react";
 import { BottomNav } from "@/components/home/BottomNav";
 import { SupportButton } from "@/components/SupportButton";
-import avatar from "@/assets/profile-picture.webp.asset.json";
+import avatar from "@/assets/v81-restored-profile-picture.webp.asset.json";
 import { getAvatar, getPhone } from "@/lib/user-data";
 
 export const Route = createFileRoute("/claim-offer")({

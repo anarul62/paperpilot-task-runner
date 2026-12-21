@@ -1,10 +1,10 @@
-import crown1 from "@/assets/public/promo-icons/crown1.webp.asset.json";
-import crown2 from "@/assets/public/promo-icons/crown2.webp.asset.json";
-import crown3 from "@/assets/public/promo-icons/crown3.webp.asset.json";
-import place1 from "@/assets/public/promo-icons/place1.webp.asset.json";
-import place2 from "@/assets/public/promo-icons/place2.webp.asset.json";
-import place3 from "@/assets/public/promo-icons/place3.webp.asset.json";
-import media__promo_icons_rank_stage_webp from "@/assets/public/promo-icons/rank-stage.webp.asset.json";
+import crown1 from "@/assets/v81-restored-public-promo-icons-crown1.webp.asset.json";
+import crown2 from "@/assets/v81-restored-public-promo-icons-crown2.webp.asset.json";
+import crown3 from "@/assets/v81-restored-public-promo-icons-crown3.webp.asset.json";
+import place1 from "@/assets/v81-restored-public-promo-icons-place1.webp.asset.json";
+import place2 from "@/assets/v81-restored-public-promo-icons-place2.webp.asset.json";
+import place3 from "@/assets/v81-restored-public-promo-icons-place3.webp.asset.json";
+import media__promo_icons_rank_stage_webp from "@/assets/v81-restored-public-promo-icons-rank-stage.webp.asset.json";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 export type WinnerGame = {

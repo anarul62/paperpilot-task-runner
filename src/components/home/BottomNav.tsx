@@ -1,13 +1,14 @@
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { getCurrentAccount } from "@/lib/user-data";
-import homeIcon from "@/assets/em-nav-home.png.asset.json";
-import promoIcon from "@/assets/em-nav-promo.png.asset.json";
-import centerIcon from "@/assets/em-nav-deposit.png.asset.json";
-import rewardIcon from "@/assets/em-nav-reward.png.asset.json";
-import memberIcon from "@/assets/em-nav-account.png.asset.json";
+import homeIcon from "@/assets/v81-restored-em-nav-home.png.asset.json";
+import promoIcon from "@/assets/v81-restored-em-nav-promo.png.asset.json";
+import centerIcon from "@/assets/v81-restored-em-nav-deposit.png.asset.json";
+import rewardIcon from "@/assets/v81-restored-em-nav-reward.png.asset.json";
+import memberIcon from "@/assets/v81-restored-em-nav-account.png.asset.json";
 
 import { useBranding } from "@/lib/branding";
+import { useLanguage } from "@/lib/i18n/context";
 
 const items = [
   { label: "হোম", icon: homeIcon.url, to: "/home" as const, match: "/home" },
@@ -21,6 +22,7 @@ export function BottomNav() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const brand = useBranding();
+  const { t } = useLanguage();
   const [loggedIn, setLoggedIn] = useState(true);
 
   useEffect(() => {
@@ -28,7 +30,7 @@ export function BottomNav() {
   }, [pathname]);
 
   return (
-    <nav className="arcade-nav fixed inset-x-0 bottom-0 z-30" aria-label="প্রধান মেনু">
+    <nav className="arcade-nav fixed inset-x-0 bottom-0 z-30" aria-label={t("প্রধান মেনু")}>
       <div className="arcade-nav-shell">
       <div aria-hidden="true" className="arcade-nav-frame" />
       {brand.navBar && <img src={brand.navBar} alt="" aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full object-fill" />}
@@ -41,7 +43,7 @@ export function BottomNav() {
               <Link
                 to={item.to}
                 className={`arcade-nav-link ${item.center ? "arcade-nav-deposit" : ""} ${isActive ? "arcade-nav-active" : ""}`}
-                aria-label={item.label}
+                aria-label={t(item.label)}
                 aria-current={isActive ? "page" : undefined}
                 onClick={(e) => {
                   if (item.match === "/account" && !loggedIn) {

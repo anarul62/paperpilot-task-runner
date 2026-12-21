@@ -2,8 +2,8 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { ChevronLeft, Eye, EyeOff, MessageCircle, NotepadText, Plus, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
-import bkashLogo from "@/assets/bkash-logo.png.asset.json";
-import nagadLogo from "@/assets/nagad-logo.png.asset.json";
+import bkashLogo from "@/assets/v81-restored-bkash-logo.png.asset.json";
+import nagadLogo from "@/assets/v81-restored-nagad-logo.png.asset.json";
 import {
   addWithdrawal,
   adjustBalance,
