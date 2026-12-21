@@ -1,6 +1,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import { loadCloudAccount } from "./cloud-account.functions";
 import { refCodeOf } from "./referral-code";
+import { mobileLoginEmail } from "./phone-auth";
 import { cloudProfilePatch } from './cloud-profile';
 import {
   getAccountState,
@@ -81,7 +82,7 @@ export function syncToDb(account: Account | null | undefined) {
 export function registerAccount() { return { ok: false as const, error: 'Use verified mobile registration.', account: undefined }; }
 export function loginAccount() { return { ok: false as const, error: 'Use verified mobile sign-in.' }; }
 export async function loginAccountRemote(phone: string, password: string) {
-  const { error } = await supabase.auth.signInWithPassword({ phone, password });
+  const { error } = await supabase.auth.signInWithPassword({ email: mobileLoginEmail(phone), password });
   if (error) return { ok: false as const, error: error.message };
   const account = await restoreSessionFromDb();
   return account ? { ok: true as const, account } : { ok: false as const, error: 'Verify your mobile number first.' };
@@ -89,9 +90,9 @@ export async function loginAccountRemote(phone: string, password: string) {
 export async function registerAccountRemote(phone: string, password: string): Promise<
   { ok: false; error: string } | { ok: true; needsVerification: boolean }
 > {
-  const { data, error } = await supabase.auth.signUp({ phone, password });
+  const { data, error } = await supabase.auth.signUp({ email: mobileLoginEmail(phone), password });
   if (error) return { ok: false, error: error.message };
-  if (!data.session) return { ok: true, needsVerification: true };
+  if (!data.session) return { ok: false, error: 'Confirmation required' };
   const account = await restoreSessionFromDb();
   return account
     ? { ok: true, needsVerification: false }

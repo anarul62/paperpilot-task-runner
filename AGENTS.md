@@ -41,7 +41,7 @@ use the editor.
 - Preserve Cloud access controls when adopting archive UI updates; source-side balances and simulated prizes are not authoritative.
 - Render the supplied arcade navigation with existing CDN image pointers and retain owner-configured artwork, so styling imports do not replace media hosting or branding.
 - Imported member actions must verify Cloud identity and account ownership; administrator actions require a server-verified admin role.
-- Mobile accounts use Cloud phone+password sign-in with hosted SMS OTP verification; never restore the archive's plaintext-password login or client-created sessions.
+- Mobile numbers are unverified login names mapped to Cloud password credentials; derive the contact from the authenticated identity, keep ownership keyed to user_id, and never restore plaintext passwords or claim accounts by matching numbers.
 - Keep live money movement disabled until retained payment and game providers are configured and verified; legacy credentials cannot authorize access.
 - Large admin screens separate state-owning hooks from views with inferred props, so their existing actions and types stay consistent.
 - Prompt input helpers, contexts, form, controls and primitives use direct module dependencies, with the original entry point as a compatibility barrel.

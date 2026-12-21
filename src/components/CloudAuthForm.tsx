@@ -143,12 +143,7 @@ export function CloudAuthForm({ register = false, recovery = false }: { register
       } else if (register) {
         const result = await registerAccountRemote(normalized, password);
         if (!result.ok) throw new Error(result.error);
-        if (result.needsVerification) {
-          setStage("verify");
-          setMessage(`${normalized} নম্বরে পাঠানো SMS কোডটি দিন।`);
-        } else {
-          await openAccount();
-        }
+        await openAccount();
       } else {
         const result = await loginAccountRemote(normalized, password);
         if (!result.ok) throw new Error(result.error);
@@ -175,6 +170,7 @@ export function CloudAuthForm({ register = false, recovery = false }: { register
 
   return <>
     <form onSubmit={submit} className="space-y-4">
+      {recovery && stage === "credentials" && <p className="text-sm text-auth-gold">OTP ছাড়া তৈরি নম্বর-অ্যাকাউন্টে SMS দিয়ে পাসওয়ার্ড উদ্ধার করা যায় না। পাসওয়ার্ড ভুলে গেলে সহায়তার জন্য যোগাযোগ করুন।</p>}
       {stage === "credentials" && <>
         <PhoneField value={phoneInput} onChange={setPhoneInput} placeholder="মোবাইল নম্বর" />
         {!recovery && <PasswordField

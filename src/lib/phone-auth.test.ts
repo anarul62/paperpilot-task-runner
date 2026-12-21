@@ -1,7 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { normalizePhone, phoneAuthError } from "./phone-auth";
+import { mobileLoginEmail, mobileLoginNumber, normalizePhone, phoneAuthError } from "./phone-auth";
 
 describe("mobile account authentication", () => {
+  it("uses the same password identity for number formats without requiring SMS", () => {
+    expect(mobileLoginEmail("01712 345 678")).toBe("mobile-8801712345678@app.local");
+    expect(mobileLoginEmail("+8801712345678")).toBe("mobile-8801712345678@app.local");
+    expect(mobileLoginEmail("9986345316")).toBe("mobile-9986345316@app.local");
+  });
+
+  it("reads only the designated number-login identity, not arbitrary email or metadata", () => {
+    expect(mobileLoginNumber("mobile-9986345316@app.local")).toBe("+9986345316");
+    expect(mobileLoginNumber("mobile-9986345316@example.com")).toBeNull();
+    expect(mobileLoginNumber("member@app.local")).toBeNull();
+  });
   it("accepts a Bangladeshi local mobile number and stores it in E.164 format", () => {
     expect(normalizePhone("01712 345 678")).toBe("+8801712345678");
     expect(normalizePhone("8801712345678")).toBe("+8801712345678");
