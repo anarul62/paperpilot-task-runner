@@ -67,7 +67,7 @@ export function PasswordField({
         autoComplete={autoComplete}
         aria-label={placeholder}
         required
-        minLength={8}
+        minLength={6}
         maxLength={80}
         placeholder={placeholder}
         value={value}

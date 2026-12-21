@@ -62,6 +62,21 @@ describe("OTP-free mobile registration", () => {
     expect(calls.otp).not.toHaveBeenCalled();
   });
 
+  it("accepts any password of six or more characters and only rejects shorter ones", async () => {
+    render(<CloudAuthForm register />);
+    fireEvent.change(screen.getByLabelText("মোবাইল নম্বর"), { target: { value: "9986345316" } });
+    fireEvent.change(screen.getByLabelText("পাসওয়ার্ড"), { target: { value: "12345" } });
+    fireEvent.change(screen.getByLabelText("পাসওয়ার্ড নিশ্চিত করুন"), { target: { value: "12345" } });
+    fireEvent.click(screen.getByRole("button", { name: "রেজিস্ট্রেশন" }));
+    expect(screen.getByRole("status")).toHaveTextContent("পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।");
+    expect(calls.register).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByLabelText("পাসওয়ার্ড"), { target: { value: "123456" } });
+    fireEvent.change(screen.getByLabelText("পাসওয়ার্ড নিশ্চিত করুন"), { target: { value: "123456" } });
+    fireEvent.click(screen.getByRole("button", { name: "রেজিস্ট্রেশন" }));
+    await waitFor(() => expect(calls.navigate).toHaveBeenCalledWith({ to: "/home" }));
+    expect(calls.register).toHaveBeenCalledWith("+9986345316", "123456");
+  });
+
   it("explains a rejected weak password, clears the stale error, and allows retry without SMS", async () => {
     calls.register.mockResolvedValueOnce({ ok: false, error: "Password is known to be weak and easy to guess, please choose a different one." });
     render(<CloudAuthForm register />);
@@ -69,7 +84,7 @@ describe("OTP-free mobile registration", () => {
     fireEvent.change(screen.getByLabelText("পাসওয়ার্ড নিশ্চিত করুন"), { target: { value: "1234567Mm" } });
     fireEvent.click(screen.getByRole("button", { name: "রেজিস্ট্রেশন" }));
     await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("অনিরাপদ বা সহজে অনুমানযোগ্য"));
-    expect(screen.getByRole("status")).not.toHaveTextContent("পাসওয়ার্ডটি অন্তত ৮ অক্ষরের হতে হবে।");
+    expect(screen.getByRole("status")).not.toHaveTextContent("অক্ষরের হতে হবে");
     fireEvent.change(screen.getByLabelText("পাসওয়ার্ড"), { target: { value: "Unique-River!492" } });
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
     fireEvent.change(screen.getByLabelText("পাসওয়ার্ড নিশ্চিত করুন"), { target: { value: "Unique-River!492" } });

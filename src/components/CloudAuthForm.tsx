@@ -81,8 +81,8 @@ export function CloudAuthForm({ register = false, recovery = false }: { register
     }
 
     if (stage === "new-password") {
-      if (password.length < 8) {
-        setMessage("পাসওয়ার্ড কমপক্ষে ৮ অক্ষরের হতে হবে।");
+      if (password.length < 6) {
+        setMessage("পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।");
         return;
       }
       if (password !== confirm) {
@@ -107,8 +107,8 @@ export function CloudAuthForm({ register = false, recovery = false }: { register
       setMessage("সঠিক মোবাইল নম্বর দিন।");
       return;
     }
-    if (!recovery && password.length < 8) {
-      setMessage("পাসওয়ার্ড কমপক্ষে ৮ অক্ষরের হতে হবে।");
+    if (!recovery && password.length < 6) {
+      setMessage("পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।");
       return;
     }
     if (register && password !== confirm) {

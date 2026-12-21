@@ -37,12 +37,12 @@ describe("mobile account authentication", () => {
   });
 
   it("does not call a long but compromised password a length error", () => {
-    expect(phoneAuthError(new Error("Password is known to be weak and easy to guess, please choose a different one."))).toBe("এই পাসওয়ার্ডটি অনিরাপদ বা সহজে অনুমানযোগ্য। অন্তত ৮ অক্ষরের একটি নতুন, অনন্য পাসওয়ার্ড দিন।");
-    expect(phoneAuthError(new Error("Password should be at least 6 characters. Password is known to be weak and easy to guess, please choose a different one."))).toBe("এই পাসওয়ার্ডটি অনিরাপদ বা সহজে অনুমানযোগ্য। অন্তত ৮ অক্ষরের একটি নতুন, অনন্য পাসওয়ার্ড দিন।");
+    expect(phoneAuthError(new Error("Password is known to be weak and easy to guess, please choose a different one."))).toBe("এই পাসওয়ার্ডটি অনিরাপদ বা সহজে অনুমানযোগ্য। অন্য একটি পাসওয়ার্ড দিন।");
+    expect(phoneAuthError(new Error("Password should be at least 6 characters. Password is known to be weak and easy to guess, please choose a different one."))).toBe("এই পাসওয়ার্ডটি অনিরাপদ বা সহজে অনুমানযোগ্য। অন্য একটি পাসওয়ার্ড দিন।");
   });
 
   it("distinguishes length, required characters and other password rejections", () => {
-    expect(phoneAuthError(new Error("Password should be at least 6 characters."))).toBe("পাসওয়ার্ডটি অন্তত ৮ অক্ষরের হতে হবে।");
+    expect(phoneAuthError(new Error("Password should be at least 6 characters."))).toBe("পাসওয়ার্ডটি অন্তত ৬ অক্ষরের হতে হবে।");
     expect(phoneAuthError(new Error("Password should contain at least one uppercase character."))).toBe("পাসওয়ার্ডে বড় ও ছোট হাতের ইংরেজি অক্ষর, সংখ্যা এবং বিশেষ চিহ্ন ব্যবহার করুন।");
     expect(phoneAuthError(new Error("Password rejected"))).toBe("এই পাসওয়ার্ডটি গ্রহণ করা যায়নি। একটি নতুন, অনন্য পাসওয়ার্ড দিয়ে চেষ্টা করুন।");
   });
