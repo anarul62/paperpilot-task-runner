@@ -1,4 +1,4 @@
-import { rejectLegacyCredentials, requireMigrationAdmin } from "./migration-access";
+import { requireMigrationAdmin } from "./migration-access";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
@@ -253,11 +253,11 @@ export const adminSignOut = createServerFn({ method: "POST" })
   });
 
 /**
- * Panel login. Empty username = main admin password (full access); otherwise an
+ * Panel login, only for a signed-in account with the admin role. Empty username = main admin password (full access); otherwise an
  * extra admin created in Admin Manager, limited to its permissions.
  */
 export const adminUnlock = createServerFn({ method: "POST" })
-  .middleware([rejectLegacyCredentials])
+  .middleware([requireMigrationAdmin])
   .inputValidator((d: unknown) =>
     z.object({ password: z.string().max(200), username: z.string().max(60).optional() }).parse(d),
   )
