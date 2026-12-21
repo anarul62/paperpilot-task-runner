@@ -1,0 +1,21 @@
+/** Converts a Bangladeshi local number or an international number to E.164. */
+export function normalizePhone(value: string): string | null {
+  const compact = value.trim().replace(/[\s()-]/g, "");
+  if (/^01\d{9}$/.test(compact)) return `+880${compact.slice(1)}`;
+  if (/^8801\d{9}$/.test(compact)) return `+${compact}`;
+  if (/^\+[1-9]\d{7,14}$/.test(compact)) return compact;
+  return null;
+}
+
+/** Keeps provider details out of the UI while explaining the action the member can take. */
+export function phoneAuthError(error: unknown): string {
+  const message = error instanceof Error ? error.message : "";
+  if (/invalid login credentials/i.test(message)) return "মোবাইল নম্বর বা পাসওয়ার্ড ভুল।";
+  if (/phone.*not confirmed|confirm.*phone/i.test(message)) return "প্রথমে আপনার মোবাইল নম্বরটি SMS কোড দিয়ে যাচাই করুন।";
+  if (/unsupported provider|provider.*disabled|phone.*disabled|signups.*disabled/i.test(message)) return "মোবাইল লগইন ও রেজিস্ট্রেশন এখনো চালু করা হয়নি।";
+  if (/token.*expired|token.*invalid|otp.*expired|otp.*invalid/i.test(message)) return "SMS কোডটি ভুল বা এর মেয়াদ শেষ হয়েছে।";
+  if (/user.*already registered|already.*registered/i.test(message)) return "এই মোবাইল নম্বরে ইতিমধ্যে একটি অ্যাকাউন্ট আছে।";
+  if (/password/i.test(message)) return "পাসওয়ার্ডটি অন্তত ৮ অক্ষরের হতে হবে।";
+  if (/sms|message.*send|phone/i.test(message)) return "এই নম্বরে SMS পাঠানো যায়নি। নম্বরটি দেখে আবার চেষ্টা করুন।";
+  return "অ্যাকাউন্টের কাজটি সম্পন্ন করা যায়নি। আবার চেষ্টা করুন।";
+}

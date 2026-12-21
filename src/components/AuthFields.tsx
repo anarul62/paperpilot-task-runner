@@ -28,6 +28,10 @@ export function PhoneField({
         name={id}
         type="tel"
         inputMode="tel"
+        autoComplete="tel"
+        aria-label={placeholder}
+        required
+        maxLength={18}
         placeholder={placeholder}
         value={value}
         onChange={onChange ? (e) => onChange(e.target.value) : undefined}
@@ -43,12 +47,14 @@ export function PasswordField({
   value,
   onChange,
   bengali = false,
+  autoComplete = "current-password",
 }: {
   id: string;
   placeholder: string;
   value?: string;
   onChange?: (v: string) => void;
   bengali?: boolean;
+  autoComplete?: string;
 }) {
   const [visible, setVisible] = useState(false);
   return (
@@ -58,6 +64,11 @@ export function PasswordField({
         id={id}
         name={id}
         type={visible ? "text" : "password"}
+        autoComplete={autoComplete}
+        aria-label={placeholder}
+        required
+        minLength={8}
+        maxLength={80}
         placeholder={placeholder}
         value={value}
         onChange={onChange ? (e) => onChange(e.target.value) : undefined}

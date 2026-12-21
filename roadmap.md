@@ -5,6 +5,7 @@
 - [x] Check public desktop/mobile pages, tests, lint and typecheck.
 - [x] Prepare managed app email sending and verify protected preview access.
 - [ ] Email delivery: sender notify.lz6d2c62e7.lastzone.games is verified and active; waiting for publication and an event-specific template/recipient to exercise delivery.
+- [ ] Mobile account activation: phone+password forms, hosted SMS OTP registration and phone recovery are implemented; actual SMS delivery awaits Phone sign-in and SMS provider configuration under More → Users → Settings → Sign in methods → Phone.
 - [ ] Private member flows: waiting for a verified user to sign in; temporary test-account approval was unavailable.
 - [ ] Administrator activation: waiting for the owner email and verified ownership; legacy administrator sign-in remains disabled.
 - [ ] Existing records/user import: supplied database_schema.json and database_data.json inspected; data contains only one initial site_config row, with no member or transaction records. Waiting for an export containing the old records; preserve current branding and access controls.

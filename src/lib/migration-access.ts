@@ -30,4 +30,4 @@ export const requireProviderSetup = createMiddleware({ type: 'function' })
   .server(() => { throw new Error('Payments and game play are not enabled: provider setup and verification are required.'); });
 
 export const rejectLegacyCredentials = createMiddleware({ type: 'function' })
-  .server(() => { throw new Error('Legacy account access is disabled. Sign in using your verified email or Google account.'); });
+  .server(() => { throw new Error('Legacy account access is disabled. Sign in using your verified mobile number, email or Google account.'); });

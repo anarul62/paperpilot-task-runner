@@ -77,17 +77,24 @@ export function syncToDb(account: Account | null | undefined) {
   if (!account) return;
   supabase.from('app_accounts').update(cloudProfilePatch(account)).eq('user_id',account.uid).then(({ error }) => { if (error) console.error('Could not save profile'); });
 }
-export function registerAccount() { return { ok: false as const, error: 'Use verified email registration.', account: undefined }; }
-export function loginAccount() { return { ok: false as const, error: 'Use verified email sign-in.' }; }
-export async function loginAccountRemote(email: string, password: string) {
-  const { error } = await supabase.auth.signInWithPassword({ email, password });
+export function registerAccount() { return { ok: false as const, error: 'Use verified mobile registration.', account: undefined }; }
+export function loginAccount() { return { ok: false as const, error: 'Use verified mobile sign-in.' }; }
+export async function loginAccountRemote(phone: string, password: string) {
+  const { error } = await supabase.auth.signInWithPassword({ phone, password });
   if (error) return { ok: false as const, error: error.message };
   const account = await restoreSessionFromDb();
-  return account ? { ok: true as const, account } : { ok: false as const, error: 'Verify your email first.' };
+  return account ? { ok: true as const, account } : { ok: false as const, error: 'Verify your mobile number first.' };
 }
-export async function registerAccountRemote(email: string, password: string) {
-  const { error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: window.location.origin + '/login' } });
-  return error ? { ok: false as const, error: error.message } : { ok: true as const };
+export async function registerAccountRemote(phone: string, password: string): Promise<
+  { ok: false; error: string } | { ok: true; needsVerification: boolean }
+> {
+  const { data, error } = await supabase.auth.signUp({ phone, password });
+  if (error) return { ok: false, error: error.message };
+  if (!data.session) return { ok: true, needsVerification: true };
+  const account = await restoreSessionFromDb();
+  return account
+    ? { ok: true, needsVerification: false }
+    : { ok: false, error: 'Verify your mobile number first.' };
 }
 
 /** Remembers the ?ref= code from the invite link until signup finishes. */
