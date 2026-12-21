@@ -105,12 +105,12 @@ export async function fetchConfig() {
   if (error) throw new Error(error.message);
   const row = data as Record<string, unknown> | null;
   return {
-    apkUrl: (parseMigrationValue0(row?.["apk_url"])) ?? "",
-    apkVersion: (parseMigrationValue1(row?.["apk_version"])) ?? "",
-    updatedAt: (parseMigrationValue2(row?.["updated_at"])) ?? "",
+    apkUrl: parseMigrationValue0(row?.["apk_url"] ?? ""),
+    apkVersion: parseMigrationValue1(row?.["apk_version"] ?? ""),
+    updatedAt: parseMigrationValue2(row?.["updated_at"] ?? ""),
     blockEnabled: Boolean(row?.["block_enabled"]),
     blockAmount: Number(row?.["block_amount"] ?? 1000),
-    blockMessage: (parseMigrationValue3(row?.["block_message"])) || DEFAULT_BLOCK_MESSAGE,
+    blockMessage: parseMigrationValue3(row?.["block_message"] ?? "") || DEFAULT_BLOCK_MESSAGE,
   };
 }
 

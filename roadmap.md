@@ -37,3 +37,8 @@
 - [x] Restore archive translation compiler settings; verify Bangla/English/Urdu changes immediately and survives reload.
 - [x] Rehost 96 original images plus the menu gift and four offer images; image decoding passed across main public screens and reward/offer dialogs on desktop/mobile. Original side-menu artwork restored.
 - [x] Restore archive invitation/envelope/coupon presentation with original artwork and working voucher navigation; public controls, empty-catalog favorites tab and disabled unverified claims checked on desktop/mobile.
+
+# Admin panel access
+- [x] Owner's admin password opens the panel for the admin-role account; signed-out and wrong-password attempts are refused, and the panel stays open after reload (checked in the running app).
+- [ ] Password-only access without signing in to the site is not enabled: the panel controls members' money, so it stays tied to the owner's signed-in account unless the owner decides otherwise.
+- [ ] Dashboard totals showed 0 in the check although accounts exist; not investigated yet.
