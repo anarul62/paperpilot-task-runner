@@ -80,7 +80,7 @@ export function CloudAuthForm({ register = false, recovery = false }: { register
 
     const normalized = normalizePhone(phoneInput);
     if (!normalized) {
-      setMessage("সঠিক মোবাইল নম্বর দিন। যেমন: 01712345678");
+      setMessage("সঠিক মোবাইল নম্বর দিন।");
       return;
     }
     if (!recovery && password.length < 8) {
@@ -144,7 +144,6 @@ export function CloudAuthForm({ register = false, recovery = false }: { register
     <form onSubmit={submit} className="space-y-4">
       {stage === "credentials" && <>
         <PhoneField value={phoneInput} onChange={setPhoneInput} placeholder="মোবাইল নম্বর" />
-        <p className="-mt-2 text-xs text-white/70">বাংলাদেশের নম্বর 01XXXXXXXXX ফরম্যাটে দিন।</p>
         {!recovery && <PasswordField
           id="password"
           placeholder="পাসওয়ার্ড"

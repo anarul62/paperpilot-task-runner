@@ -31,7 +31,7 @@ export function PhoneField({
         autoComplete="tel"
         aria-label={placeholder}
         required
-        maxLength={18}
+        maxLength={24}
         placeholder={placeholder}
         value={value}
         onChange={onChange ? (e) => onChange(e.target.value) : undefined}

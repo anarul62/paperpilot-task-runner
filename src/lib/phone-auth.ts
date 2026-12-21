@@ -1,9 +1,10 @@
-/** Converts a Bangladeshi local number or an international number to E.164. */
+/** Converts local Bangladeshi or international numbers, with or without +, to E.164. */
 export function normalizePhone(value: string): string | null {
   const compact = value.trim().replace(/[\s()-]/g, "");
   if (/^01\d{9}$/.test(compact)) return `+880${compact.slice(1)}`;
-  if (/^8801\d{9}$/.test(compact)) return `+${compact}`;
-  if (/^\+[1-9]\d{7,14}$/.test(compact)) return compact;
+  const international = compact.startsWith("00") ? `+${compact.slice(2)}` : compact;
+  const digits = international.startsWith("+") ? international.slice(1) : international;
+  if (/^[1-9]\d{7,14}$/.test(digits)) return `+${digits}`;
   return null;
 }
 
