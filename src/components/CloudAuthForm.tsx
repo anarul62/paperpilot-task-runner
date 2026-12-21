@@ -1,13 +1,17 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
+import { ShieldCheck } from "lucide-react";
+import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import {
   loginAccountRemote,
   registerAccountRemote,
+  rememberRefFromUrl,
   restoreSessionFromDb,
 } from "@/lib/user-data";
+import { linkReferral } from "@/lib/agents.functions";
 import { normalizePhone, phoneAuthError } from "@/lib/phone-auth";
-import { CheckBadge, PasswordField, PhoneField, SubmitButton } from "./AuthFields";
+import { CheckBadge, PasswordField, PhoneField, SubmitButton, TextField } from "./AuthFields";
 import { GoogleAuthButton } from "./GoogleAuthButton";
 
 type Stage = "credentials" | "verify" | "new-password";
@@ -17,6 +21,7 @@ export function CloudAuthForm({ register = false, recovery = false }: { register
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
+  const [refCode, setRefCode] = useState("");
   const [code, setCode] = useState("");
   const [agree, setAgree] = useState(true);
   const [stage, setStage] = useState<Stage>("credentials");
@@ -24,9 +29,28 @@ export function CloudAuthForm({ register = false, recovery = false }: { register
   const [message, setMessage] = useState("");
   const navigate = useNavigate();
 
+  useEffect(() => {
+    if (!register) return;
+    try {
+      rememberRefFromUrl();
+      setRefCode(window.localStorage.getItem("rdx_pending_ref") ?? "");
+    } catch {
+      setRefCode("");
+    }
+  }, [register]);
+
   async function openAccount() {
     const account = await restoreSessionFromDb();
     if (!account) throw new Error("Account could not be restored");
+    const ref = refCode.trim().slice(0, 40);
+    if (register && ref) {
+      try {
+        await linkReferral({ data: { ref } });
+        window.localStorage.removeItem("rdx_pending_ref");
+      } catch {
+        toast.error("রেজিস্ট্রেশন হয়েছে, তবে রেফারেল কোডটি সংযুক্ত করা যায়নি।");
+      }
+    }
     await navigate({ to: "/home" });
   }
 
@@ -95,6 +119,15 @@ export function CloudAuthForm({ register = false, recovery = false }: { register
       setMessage("শর্তাবলী মেনে নিন");
       return;
     }
+    if (register) {
+      try {
+        const ref = refCode.trim().slice(0, 40);
+        if (ref) window.localStorage.setItem("rdx_pending_ref", ref);
+        else window.localStorage.removeItem("rdx_pending_ref");
+      } catch {
+        /* The entered code still remains in this form's state. */
+      }
+    }
 
     setBusy(true);
     setPhone(normalized);
@@ -114,7 +147,7 @@ export function CloudAuthForm({ register = false, recovery = false }: { register
           setStage("verify");
           setMessage(`${normalized} নম্বরে পাঠানো SMS কোডটি দিন।`);
         } else {
-          await navigate({ to: "/home" });
+          await openAccount();
         }
       } else {
         const result = await loginAccountRemote(normalized, password);
@@ -160,6 +193,14 @@ export function CloudAuthForm({ register = false, recovery = false }: { register
             onChange={setConfirm}
             autoComplete="new-password"
             bengali
+          />
+          <TextField
+            id="refcode"
+            placeholder="রেফার কোড (ঐচ্ছিক)"
+            value={refCode}
+            onChange={setRefCode}
+            icon={ShieldCheck}
+            maxLength={40}
           />
           <CheckBadge
             checked={agree}

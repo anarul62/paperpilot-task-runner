@@ -155,12 +155,14 @@ export function TextField({
   value,
   onChange,
   icon: Icon = User,
+  maxLength,
 }: {
   id: string;
   placeholder: string;
   value?: string;
   onChange?: (v: string) => void;
   icon?: typeof User;
+  maxLength?: number;
 }) {
   return (
     <div className={fieldClasses}>
@@ -169,7 +171,9 @@ export function TextField({
         id={id}
         name={id}
         type="text"
+        aria-label={placeholder}
         placeholder={placeholder}
+        maxLength={maxLength}
         value={value}
         onChange={onChange ? (e) => onChange(e.target.value) : undefined}
         className={inputClasses}

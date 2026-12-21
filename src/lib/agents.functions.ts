@@ -1,4 +1,5 @@
-import { requireMigrationAdmin, requireMigrationUser, requireProviderSetup } from "./migration-access";
+import { requireMigrationAdmin, requireMigrationUser } from "./migration-access";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
@@ -19,44 +20,55 @@ async function verifyPlayer(phone: string, password: string) {
   return { db: supabaseAdmin, me: data };
 }
 
-/** Called once after signup: links the new player to the inviter and pays the inviter's bonus. */
+/** Links only the verified caller's new account; registration never moves a balance. */
 export const linkReferral = createServerFn({ method: "POST" })
-  .middleware([requireProviderSetup])
+  .middleware([requireSupabaseAuth])
   .inputValidator((d: unknown) =>
-    z.object({ phone: z.string().min(1).max(40), password: z.string().max(80), ref: z.string().trim().min(1).max(40) }).parse(d),
+    z.object({ ref: z.string().trim().min(1).max(40) }).parse(d),
   )
-  .handler(async ({ data }) => {
-    const { db, me } = await verifyPlayer(data.phone, data.password);
-    if (me.referred_by) return { ok: true, linked: false };
-    const { refCodeOf, getSettings } = await import("./agents.server");
-    const ref = data.ref.toUpperCase();
-    type Inv = { uid: string; phone: string; balance: number; agent_bonus: number | null; referral_earned: number };
-    let inviter = null as Inv | null;
-    const { data: rows } = await db
+  .handler(async ({ context, data }) => {
+    const { data: me, error: accountError } = await context.supabase
       .from("app_accounts")
-      .select("uid, phone, balance, agent_bonus, referral_earned")
-      .limit(20000);
-    for (const r of rows ?? []) {
-      if (!r.uid) continue;
-      if (r.uid === data.ref || refCodeOf(r.uid) === ref) {
-        inviter = r;
-        break;
+      .select("uid, referred_by")
+      .eq("user_id", context.userId)
+      .maybeSingle();
+    if (accountError || !me) throw new Error("Could not load your account.");
+    if (me.referred_by) return { ok: true, linked: false };
+
+    const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
+    const { data: direct, error: directError } = await db
+      .from("app_accounts")
+      .select("uid")
+      .eq("uid", data.ref)
+      .neq("uid", me.uid)
+      .maybeSingle();
+    if (directError) throw new Error("Could not check the referral code.");
+
+    let inviterUid = direct?.uid ?? null;
+    if (!inviterUid) {
+      const { matchesReferralCode } = await import("./referral-code");
+      for (let from = 0; from < 20000 && !inviterUid; from += 1000) {
+        const { data: rows, error } = await db
+          .from("app_accounts")
+          .select("uid")
+          .order("uid")
+          .range(from, from + 999);
+        if (error) throw new Error("Could not check the referral code.");
+        inviterUid = rows?.find((row) => row.uid !== me.uid && matchesReferralCode(row.uid, data.ref))?.uid ?? null;
+        if (!rows || rows.length < 1000) break;
       }
     }
-    if (!inviter || inviter.uid === me.uid) return { ok: true, linked: false };
-    await db.from("app_accounts").update({ referred_by: inviter.uid }).eq("phone", data.phone);
-    const s = await getSettings();
-    const bonus = inviter.agent_bonus ?? s.referral_bonus;
-    if (s.referral_enabled && bonus > 0) {
-      await db
-        .from("app_accounts")
-        .update({
-          balance: inviter.balance + bonus,
-          referral_earned: inviter.referral_earned + bonus,
-        })
-        .eq("phone", inviter.phone);
-    }
-    return { ok: true, linked: true };
+    if (!inviterUid) return { ok: true, linked: false };
+
+    const { data: linked, error: linkError } = await db
+      .from("app_accounts")
+      .update({ referred_by: inviterUid })
+      .eq("user_id", context.userId)
+      .eq("referred_by", "")
+      .select("uid")
+      .maybeSingle();
+    if (linkError) throw new Error("Could not save the referral.");
+    return { ok: true, linked: Boolean(linked) };
   });
 
 export const getMyReferralSummary = createServerFn({ method: "POST" })

@@ -1,5 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 import { loadCloudAccount } from "./cloud-account.functions";
+import { refCodeOf } from "./referral-code";
 import { cloudProfilePatch } from './cloud-profile';
 import {
   getAccountState,
@@ -100,7 +101,8 @@ export async function registerAccountRemote(phone: string, password: string): Pr
 /** Remembers the ?ref= code from the invite link until signup finishes. */
 export function rememberRefFromUrl() {
   if (typeof window === "undefined") return;
-  const ref = new URLSearchParams(window.location.search).get("ref");
+  const params = new URLSearchParams(window.location.search);
+  const ref = params.get("ref") || params.get("referral") || params.get("code");
   if (ref) window.localStorage.setItem("rdx_pending_ref", ref.slice(0, 40));
 }
 
@@ -523,17 +525,7 @@ export function formatTime(iso: string) {
 /** Deterministic per-account referral code — one unique code per account, never reused. */
 export function getRefCode() {
   const uid = getUid();
-  if (!uid) return "REF-000000";
-  // Two independent hashes reduce collision risk, so each account keeps its own code.
-  let h1 = 2166136261;
-  let h2 = 5381;
-  for (let i = 0; i < uid.length; i += 1) {
-    const c = uid.charCodeAt(i);
-    h1 = ((h1 ^ c) * 16777619) >>> 0;
-    h2 = ((h2 * 33 + c) ^ (h2 >>> 5)) >>> 0;
-  }
-  
-  return `REF-${part(h1, 4)}${part(h2, 2)}`;
+  return uid ? refCodeOf(uid) : "REF-000000";
 }
 
 /** Referral base domain (site origin at runtime). */
@@ -654,8 +646,6 @@ export function addAgentRecord(rec: AgentPending) {
   write(AGENT_PENDING_KEY, JSON.stringify(rest));
 }
 
-const part = (n: number, len: number) =>
-    n.toString(36).toUpperCase().padStart(len, "0").slice(-len);
 
 function parseMigrationValue1(input: unknown): AccountMap {
   

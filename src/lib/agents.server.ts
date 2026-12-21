@@ -1,17 +1,6 @@
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 
-/** Same hash as the player-side `getRefCode`, so old shared links still resolve. */
-export function refCodeOf(uid: string) {
-  let h1 = 2166136261;
-  let h2 = 5381;
-  for (let i = 0; i < uid.length; i += 1) {
-    const c = uid.charCodeAt(i);
-    h1 = ((h1 ^ c) * 16777619) >>> 0;
-    h2 = ((h2 * 33 + c) ^ (h2 >>> 5)) >>> 0;
-  }
-  
-  return `REF-${part(h1, 4)}${part(h2, 2)}`;
-}
+export { refCodeOf } from "./referral-code";
 
 export async function getSettings() {
   const { data } = await supabaseAdmin.from("agent_settings").select("*").eq("id", "default").maybeSingle();
@@ -73,5 +62,3 @@ export async function moneyByPhone(phones: string[]) {
   }
   return { dep, wd };
 }
-
-const part = (n: number, len: number) => n.toString(36).toUpperCase().padStart(len, "0").slice(-len);
