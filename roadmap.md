@@ -5,7 +5,7 @@
 - [x] Check public desktop/mobile pages, tests, lint and typecheck.
 - [x] Prepare managed app email sending and verify protected preview access.
 - [ ] Email delivery: sender notify.lz6d2c62e7.lastzone.games is verified and active; waiting for publication and an event-specific template/recipient to exercise delivery.
-- [ ] Mobile account activation: OTP-free number/password registration and login use Cloud password sessions, with optional referral linking. Live signup and signed-in verification still need a real member; entered numbers are login names, not verified phone ownership, and these accounts cannot use SMS/email password recovery.
+- [x] Mobile account activation: live test-account signup and subsequent login succeed without OTP/SMS. Weak-password rejection now shows the actual reason rather than a false length error and clears on editing. Optional referral linking remains; numbers are unverified login names and these accounts cannot use SMS/email password recovery.
 - [ ] Private member flows: waiting for a verified user to sign in; temporary test-account approval was unavailable.
 - [ ] Administrator activation: waiting for the owner email and verified ownership; legacy administrator sign-in remains disabled.
 - [ ] Existing records/user import: supplied database_schema.json and database_data.json inspected; data contains only one initial site_config row, with no member or transaction records. Waiting for an export containing the old records; preserve current branding and access controls.

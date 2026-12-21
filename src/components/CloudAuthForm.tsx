@@ -177,7 +177,7 @@ export function CloudAuthForm({ register = false, recovery = false }: { register
           id="password"
           placeholder="পাসওয়ার্ড"
           value={password}
-          onChange={setPassword}
+          onChange={(value) => { setPassword(value); setMessage(""); }}
           autoComplete={register ? "new-password" : "current-password"}
           bengali
         />}
@@ -186,7 +186,7 @@ export function CloudAuthForm({ register = false, recovery = false }: { register
             id="confirm-password"
             placeholder="পাসওয়ার্ড নিশ্চিত করুন"
             value={confirm}
-            onChange={setConfirm}
+            onChange={(value) => { setConfirm(value); setMessage(""); }}
             autoComplete="new-password"
             bengali
           />

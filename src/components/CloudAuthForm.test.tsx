@@ -61,4 +61,21 @@ describe("OTP-free mobile registration", () => {
     expect(calls.login).toHaveBeenCalledWith("+9986345316", "1234567Mm");
     expect(calls.otp).not.toHaveBeenCalled();
   });
+
+  it("explains a rejected weak password, clears the stale error, and allows retry without SMS", async () => {
+    calls.register.mockResolvedValueOnce({ ok: false, error: "Password is known to be weak and easy to guess, please choose a different one." });
+    render(<CloudAuthForm register />);
+    fillCredentials();
+    fireEvent.change(screen.getByLabelText("পাসওয়ার্ড নিশ্চিত করুন"), { target: { value: "1234567Mm" } });
+    fireEvent.click(screen.getByRole("button", { name: "রেজিস্ট্রেশন" }));
+    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("অনিরাপদ বা সহজে অনুমানযোগ্য"));
+    expect(screen.getByRole("status")).not.toHaveTextContent("পাসওয়ার্ডটি অন্তত ৮ অক্ষরের হতে হবে।");
+    fireEvent.change(screen.getByLabelText("পাসওয়ার্ড"), { target: { value: "Unique-River!492" } });
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("পাসওয়ার্ড নিশ্চিত করুন"), { target: { value: "Unique-River!492" } });
+    fireEvent.click(screen.getByRole("button", { name: "রেজিস্ট্রেশন" }));
+    await waitFor(() => expect(calls.navigate).toHaveBeenCalledWith({ to: "/home" }));
+    expect(calls.register).toHaveBeenLastCalledWith("+9986345316", "Unique-River!492");
+    expect(calls.otp).not.toHaveBeenCalled();
+  });
 });
