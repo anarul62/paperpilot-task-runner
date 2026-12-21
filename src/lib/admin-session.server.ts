@@ -165,7 +165,7 @@ export function createAdminSession(_ip: string, adminId = "") {
 }
 
 function verifyToken(token: string) {
-  const parts = token ?? "".split("-");
+  const parts = (token ?? "").split("-");
   if (parts.length !== 3) return null;
   const [exp = "", nonce = "", sig = ""] = parts;
   const body = `${exp}-${nonce}`;

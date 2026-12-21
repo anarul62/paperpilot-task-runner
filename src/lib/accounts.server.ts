@@ -161,7 +161,7 @@ export async function getGlobalResetAt(): Promise<string | null> {
     .eq("id", "default")
     .maybeSingle();
   if (error) return null;
-  return (parseMigrationValue0((data as Record<string, unknown> | null)?.["global_reset_at"])) ?? null;
+  return parseMigrationValue0((data as Record<string, unknown> | null)?.["global_reset_at"] ?? null);
 }
 
 /** One-click reset: zero every balance and wipe all deposit + withdrawal history. */

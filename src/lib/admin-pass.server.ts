@@ -10,7 +10,7 @@ function constEqual(a: string, b: string) {
 
 /** Checks the main admin password (the changed one if set, otherwise the built-in one). */
 export async function checkAdminPassword(input: string) {
-  const a = input ?? "".trim();
+  const a = (input ?? "").trim();
   const { getMasterHash, verifyPassword } = await import("./admin-users.server");
   const stored = await getMasterHash().catch(() => "");
   if (stored) return verifyPassword(a, stored);
