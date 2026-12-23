@@ -9,7 +9,6 @@ import { DAILY_REWARD_TABS, type DailyGame } from "./daily-reward-art";
 import { RewardGameVisual, type RewardPhase } from "./RewardGameVisual";
 import { RewardTaskDialog } from "./RewardTaskDialog";
 import { RewardResultDialog } from "./RewardResultDialog";
-import { RewardWalletSummary } from "./RewardWalletSummary";
 import { claimMyReward, loadMyRewards, startMyRewardTask, submitMyRewardTask } from "@/lib/rewards.functions";
 import { money, parseRewardClaimResponse, rewardError, type RewardClaim, type RewardTask } from "@/lib/rewards";
 import { refreshBalanceFromDb } from "@/lib/user-data";
@@ -155,9 +154,9 @@ export function DailyRewards({ start, onClose }: { start: DailyGame; onClose: ()
   return (
     <Dialog.Root open onOpenChange={(open) => { if (!open) onClose(); }}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-[85] bg-background/85 backdrop-blur-sm" />
-        <Dialog.Content className="fixed inset-0 z-[90] overflow-y-auto px-3 pb-6 pt-3 text-foreground outline-none">
-          <div className="relative mx-auto w-full max-w-sm">
+        <Dialog.Overlay className="fixed inset-0 z-[85] bg-background/65 backdrop-blur-md" />
+        <Dialog.Content data-testid="daily-reward-dialog" className="fixed inset-0 z-[90] overflow-y-auto px-3 pb-6 pt-3 text-foreground outline-none">
+          <div className="reward-game-panel relative mx-auto w-full max-w-sm rounded-3xl p-3">
             <Dialog.Close aria-label="Close rewards" className="absolute right-0 top-2 z-10 grid h-8 w-8 place-items-center rounded-full border-2 border-home-gold text-home-gold"><X className="h-4 w-4" /></Dialog.Close>
             <div className="relative mx-auto w-64 max-w-[75%]">
               <img src={crown.url} alt="" width={256} height={128} className="mx-auto h-16 w-32 object-contain" />
@@ -169,11 +168,10 @@ export function DailyRewards({ start, onClose }: { start: DailyGame; onClose: ()
               <button type="button" aria-label="Next reward" onClick={() => move(1)} className="h-8 w-6 text-home-gold"><ChevronRight /></button>
             </div>
             <h2 className="mt-2 text-center text-sm font-extrabold text-home-gold">{tab?.title}</h2>
-            <Dialog.Description className="mx-auto mt-3 max-w-xs rounded-xl border border-home-gold/30 bg-home-surface/80 p-2.5 text-center text-xs text-home-muted">
+            <Dialog.Description className="mx-auto mt-2 max-w-xs text-center text-xs text-home-muted">
               {rewards.isPending ? "Loading secure reward settings…" : rewards.isError ? "Sign in to claim server-verified rewards and update your real wallet." : settings?.enabled ? "Reward results come from the server. Your wallet and transaction history update together." : "This reward is currently disabled by the administrator."}
             </Dialog.Description>
             {rewards.isError ? <Link to="/login" onClick={onClose} className="mx-auto mt-3 block w-48 rounded-full bg-home-gold py-2 text-center text-sm font-extrabold text-home-bg">Sign In</Link> : null}
-            {rewards.data ? <RewardWalletSummary summary={rewards.data.summary} /> : null}
             <RewardGameVisual game={game} eggCount={settings?.egg_count ?? 8} selectedEgg={selectedEgg} phase={phase} canSelectEgg={canSelectEgg} rotation={rotation} animated={animated} onEggSelect={requestClaim} />
             <button type="button" disabled={!settings?.enabled || claiming || rewards.isPending || rewards.isError || (game === "egg" && taskVerified)} onClick={() => requestClaim()} className="mx-auto mt-2 block w-56 rounded-full bg-linear-to-b from-home-gold to-home-gold/70 py-2 text-sm font-extrabold text-home-bg disabled:cursor-not-allowed disabled:opacity-60">{claiming ? "Verifying reward…" : primaryLabel}</button>
             {claimError ? <p role="alert" className="mx-auto mt-2 max-w-xs rounded-lg border border-home-gold/30 bg-home-surface p-2 text-center text-xs text-home-gold">{claimError}</p> : null}

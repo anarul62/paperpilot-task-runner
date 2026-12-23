@@ -24,9 +24,9 @@ export function RewardTaskDialog({
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-[105] bg-background/80 backdrop-blur-sm" />
-        <Dialog.Content className="fixed left-1/2 top-1/2 z-[110] max-h-[85dvh] w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-2xl border border-home-gold/40 bg-home-surface p-5 text-foreground outline-none">
-          <Dialog.Close aria-label="Close task" className="absolute right-3 top-3 text-home-muted"><X className="h-5 w-5" /></Dialog.Close>
+        <Dialog.Overlay className="fixed inset-0 z-[105] bg-background/45 backdrop-blur-sm" />
+        <Dialog.Content data-testid="reward-task-dialog" className="reward-light-glass fixed left-1/2 top-1/2 z-[110] max-h-[85dvh] w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-3xl p-5 text-foreground outline-none">
+          <Dialog.Close aria-label="Close task" className="absolute right-3 top-3 grid h-8 w-8 place-items-center rounded-full border border-foreground/25 bg-foreground/10 text-foreground"><X className="h-4 w-4" /></Dialog.Close>
           <ShieldCheck className="h-9 w-9 text-home-gold" />
           <Dialog.Title className="mt-2 pr-6 text-lg font-extrabold text-home-gold">
             {settings.task_title || "Reward verification task"}
@@ -34,7 +34,7 @@ export function RewardTaskDialog({
           <Dialog.Description className="mt-2 text-sm leading-6 text-home-muted">
             {settings.task_description || "Complete the verified requirement before claiming this reward."}
           </Dialog.Description>
-          <div className="mt-4 rounded-xl border border-home-gold/25 bg-home-bg/50 p-3 text-sm">
+          <div className="mt-4 rounded-2xl border border-foreground/20 bg-foreground/10 p-3 text-sm backdrop-blur-md">
             <p className="font-bold">Task instructions</p>
             <p className="mt-1 whitespace-pre-line leading-6 text-home-muted">{settings.task_instructions || "Follow the verification method shown below."}</p>
             {settings.task_url ? (
