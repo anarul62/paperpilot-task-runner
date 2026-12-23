@@ -1,3 +1,7 @@
+import { adminSignOut, adminUnlock } from "./admin-auth.functions";
+import { supabase } from "@/integrations/supabase/client";
+import { adminLoginError, ADMIN_ACCOUNT_LOGIN_REQUIRED } from "./admin-login-error";
+
 // Bumping this key logs out every device that is currently signed in to the panel.
 const ADMIN_SESSION_KEY = "rdx_admin_session_v2";
 const LEGACY_ADMIN_SESSION_KEYS = ["rdx_admin_session"];
@@ -64,16 +68,19 @@ export function adminPass() {
 }
 
 export async function adminLogin(password: string, username = "") {
-  const { adminUnlock } = await import("@/lib/admin-auth.functions");
   try {
-    const res = await adminUnlock({ data: { password, username: username.trim() || undefined } });
-    if (!res?.ok) return { ok: false as const, error: "ভুল পাসওয়ার্ড", locked: false as const };
+    const { data, error } = await supabase.auth.getSession();
+    if (error) throw error;
+    if (!data.session) return { ok: false as const, error: ADMIN_ACCOUNT_LOGIN_REQUIRED, locked: false as const };
+    const name = username.trim();
+    const res = await adminUnlock({ data: { password, ...(name ? { username: name } : {}) } });
+    if (!res?.ok) return { ok: false as const, error: "অ্যাডমিন ব্যবহারকারীর নাম বা পাসওয়ার্ড সঠিক নয়। মূল অ্যাডমিন হলে ব্যবহারকারীর নাম খালি রাখুন।", locked: false as const };
     clearLegacySessions();
     adminCredential = `${res.token}.${res.csrf}`;
     write(ADMIN_SESSION_KEY, adminCredential);
     return { ok: true as const, locked: false as const };
-  } catch {
-    return { ok: false as const, error: "লগইন ব্যর্থ", locked: false as const };
+  } catch (error) {
+    return { ok: false as const, error: adminLoginError(error), locked: false as const };
   }
 }
 
@@ -91,8 +98,7 @@ export function adminLogout() {
   const credential = adminCredential;
   adminCredential = "";
   if (credential) {
-    void import("@/lib/admin-auth.functions")
-      .then(({ adminSignOut }) => adminSignOut({ data: { credential } }))
+    void adminSignOut({ data: { credential } })
       .catch(() => undefined);
   }
   if (typeof window === "undefined") return;

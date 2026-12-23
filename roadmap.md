@@ -4,7 +4,7 @@
 - [x] Disable unsafe legacy sign-in and unverified payment entry points.
 - [x] Check public desktop/mobile pages, tests, lint and typecheck.
 - [x] Prepare managed app email sending and verify protected preview access.
-- [ ] Email delivery: latest platform-selected sender notify.lz8e819bc3.lastzone.games is configured in the managed helper; its first verification was pending. Delivery still needs verification, publication and an expected event-specific template/recipient.
+- [ ] Email delivery: sender notify.lz8e819bc3.lastzone.games is active and matches the managed helper. Actual delivery still waits for publication and an expected event-specific template/recipient.
 - [x] Mobile account activation: live test-account signup and subsequent login succeed without OTP/SMS. Weak-password rejection now shows the actual reason rather than a false length error and clears on editing. Optional referral linking remains; numbers are unverified login names and these accounts cannot use SMS/email password recovery.
 - [ ] Private member flows: waiting for a verified user to sign in; temporary test-account approval was unavailable.
 - [ ] Administrator activation: waiting for the owner email and verified ownership; legacy administrator sign-in remains disabled.
@@ -39,6 +39,8 @@
 - [x] Restore archive invitation/envelope/coupon presentation with original artwork and working voucher navigation; public controls, empty-catalog favorites tab and disabled unverified claims checked on desktop/mobile.
 
 # Admin panel access
+- [x] Fix misleading password errors for signed-out visitors; show Bengali account-login instructions and a site-login link. Browser checks and 111 tests pass.
+- [ ] Recheck the owner's current signed-in panel login: sandbox self sign-in could not match an account; owner must sign in using their existing admin account in the preview. No role or password-only bypass was added.
 - [x] Owner's admin password opens the panel for the admin-role account; signed-out and wrong-password attempts are refused, and the panel stays open after reload (checked in the running app).
 - [ ] Password-only access without signing in to the site is not enabled: the panel controls members' money, so it stays tied to the owner's signed-in account unless the owner decides otherwise.
 - [x] Latest signed-in admin browser check shows the actual member count (11 at verification), rather than zero.

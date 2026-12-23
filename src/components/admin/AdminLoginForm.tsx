@@ -1,4 +1,4 @@
-import { useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { LogIn, Lock, Send, UserRound } from "lucide-react";
 import { adminLogin } from "@/lib/admin-data";
@@ -43,7 +43,7 @@ function MeshBackground() {
   );
 }
 
-/** One access password opens the whole panel, from any device. */
+/** The panel password unlocks access only for a signed-in administrator. */
 export function AdminLoginForm({
   onSuccess,
 }: {
@@ -55,18 +55,18 @@ export function AdminLoginForm({
   const [password, setPassword] = useState("");
   const [username, setUsername] = useState("");
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState("");
 
   const signIn = () => {
     if (busy) return;
     setBusy(true);
-    setError(false);
+    setError("");
     void (async () => {
       const res = await adminLogin(password, username);
       setBusy(false);
       setPassword("");
       if (!res.ok) {
-        setError(true);
+        setError(res.error);
         return;
       }
       onSuccess();
@@ -85,7 +85,8 @@ export function AdminLoginForm({
         className="relative w-full max-w-sm rounded-3xl bg-adm-panel/80 px-6 py-9 shadow-[0_0_60px_-20px_var(--adm-blue)] backdrop-blur"
       >
         <h1 className="text-center text-[30px] font-extrabold text-adm-blue">Admin Panel</h1>
-        <p className="mt-1 text-center text-[15px] text-foreground/75">Enter password</p>
+        <p translate="no" className="mt-1 text-center text-[15px] text-foreground/75">আগে সাইটে অ্যাডমিন অ্যাকাউন্টে লগইন করুন। মূল অ্যাডমিন হলে ব্যবহারকারীর নাম খালি রেখে প্যানেলের পাসওয়ার্ড দিন।</p>
+        <Link to="/login" translate="no" className="mt-3 block text-center text-sm font-semibold text-adm-blue underline">সাইটে লগইন করুন</Link>
 
         <label className="mt-7 flex items-center gap-3 rounded-2xl bg-adm-field/70 px-4 py-3.5">
           <input
@@ -112,7 +113,7 @@ export function AdminLoginForm({
           <Lock className="h-5 w-5 shrink-0 text-adm-blue" />
         </label>
 
-        {error ? <p className="mt-3 text-center text-[14px] text-adm-blue">Incorrect username or password</p> : null}
+        {error ? <p role="alert" translate="no" className="mt-3 text-center text-[14px] text-adm-blue">{error}</p> : null}
 
         <button
           type="submit"
