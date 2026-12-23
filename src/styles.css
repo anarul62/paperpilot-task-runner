@@ -930,6 +930,10 @@ body:not(:has(.admin-theme)) .bg-accent {
   background: color-mix(in oklch, var(--home-bg) 45%, transparent);
 }
 .reward-task-progress > span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--home-gold), var(--home-hot)); transition: width .35s ease; }
+.reward-task-progress-reference {
+  height: 26px;
+  background: color-mix(in oklch, var(--home-bg) 70%, transparent);
+}
 @media (prefers-reduced-motion: reduce) {
   .reward-shell-top, .reward-shell-bottom, .reward-envelope-open, .reward-coin, .reward-result-pop, .egg-sway, .egg-glow { animation: none; }
   .reward-shell-top { transform: translate(-8px, -14px) rotate(-14deg); }

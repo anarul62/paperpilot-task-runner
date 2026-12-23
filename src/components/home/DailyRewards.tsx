@@ -128,6 +128,8 @@ export function DailyRewards({ start, onClose }: { start: DailyGame; onClose: ()
     setTaskOpen(true);
     if (!task || !["started", "pending", "verified"].includes(task.status) || (customTask && task.custom_task_id !== customTask.id)) {
       startTask.mutate({ data: { rewardType: game } });
+    } else if (task.status !== "verified" && ["automatic", "verified_deposit"].includes(task.verification_method)) {
+      submitTask.mutate({ data: { sessionId: task.id } });
     }
   };
   const requestClaim = (eggIndex?: number) => {
@@ -160,7 +162,7 @@ export function DailyRewards({ start, onClose }: { start: DailyGame; onClose: ()
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-[85] bg-background/45 backdrop-blur-sm" />
         <Dialog.Content data-testid="daily-reward-dialog" className="fixed inset-0 z-[90] overflow-y-auto px-3 pb-6 pt-3 text-foreground outline-none">
-          <div className="reward-game-panel relative mx-auto w-full max-w-sm rounded-3xl p-3">
+          <div className={`reward-game-panel relative mx-auto w-full max-w-sm rounded-3xl p-3 ${taskOpen ? "hidden" : ""}`}>
             <Dialog.Close aria-label="Close rewards" className="absolute right-0 top-2 z-10 grid h-8 w-8 place-items-center rounded-full border-2 border-home-gold text-home-gold"><X className="h-4 w-4" /></Dialog.Close>
             <div className="relative mx-auto w-64 max-w-[75%]">
               <img src={crown.url} alt="" width={256} height={128} className="mx-auto h-16 w-32 object-contain" />
