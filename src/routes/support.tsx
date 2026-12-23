@@ -95,8 +95,9 @@ function SupportPage() {
 
   // Live chat: the server only ever returns the active ticket. When that ticket
   // is closed (or replaced), the old conversation is cleared from this window.
+  // A signed-in member is recognised by the server, so they never type a UID.
   useEffect(() => {
-    if (!ready || !uid) return;
+    if (!ready) return;
     let cancelled = false;
     const pull = () => {
       getSupportMessages({ data: {} })
@@ -165,7 +166,7 @@ function SupportPage() {
         if (images.length > 0) toast.success(t("ছবি পাঠানো হয়েছে"));
       } catch (error) {
         setMessages((current) => current.filter((m) => m.id !== userMessage.id));
-        toast.error(error instanceof Error && files.length > 0 ? error.message : t("মেসেজ পাঠানো যায়নি"));
+        toast.error(error instanceof Error && files.length > 0 ? error.message : t("মেসেজ পাঠানো যায়নি। লগইন করে আবার চেষ্টা করুন।"));
       }
     })();
     setReplying(true);
