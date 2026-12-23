@@ -42,3 +42,9 @@
 - [x] Owner's admin password opens the panel for the admin-role account; signed-out and wrong-password attempts are refused, and the panel stays open after reload (checked in the running app).
 - [ ] Password-only access without signing in to the site is not enabled: the panel controls members' money, so it stays tied to the owner's signed-in account unless the owner decides otherwise.
 - [ ] Dashboard totals showed 0 in the check although accounts exist; not investigated yet.
+
+# Automatic live support completion
+- [x] Remove the previous temporary administrator role.
+- [ ] Complete live updates and prevent stale member conversations after closure or account changes.
+- [ ] Verify member/admin links, copying, private images, ticket status, closure/new session and history on desktop/mobile.
+- [ ] Verify concurrent creation, access isolation, tests and lint; remove all temporary admin roles and save changes.
