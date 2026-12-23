@@ -836,9 +836,11 @@ export type Database = {
           body: string
           created_at: string
           id: string
+          images: string[]
           read_by_admin: boolean
           read_by_user: boolean
           sender: string
+          ticket_id: string | null
           topic: string
           uid: string
           user_id: string | null
@@ -848,9 +850,11 @@ export type Database = {
           body?: string
           created_at?: string
           id?: string
+          images?: string[]
           read_by_admin?: boolean
           read_by_user?: boolean
           sender?: string
+          ticket_id?: string | null
           topic?: string
           uid?: string
           user_id?: string | null
@@ -859,11 +863,73 @@ export type Database = {
           body?: string
           created_at?: string
           id?: string
+          images?: string[]
           read_by_admin?: boolean
           read_by_user?: boolean
           sender?: string
+          ticket_id?: string | null
           topic?: string
           uid?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "support_messages_ticket_id_fkey"
+            columns: ["ticket_id"]
+            isOneToOne: false
+            referencedRelation: "support_tickets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      support_tickets: {
+        Row: {
+          closed_at: string | null
+          closed_by: string | null
+          created_at: string
+          id: string
+          last_message: string
+          last_message_at: string
+          last_sender: string
+          session_id: string
+          status: string
+          ticket_no: string
+          topic: string
+          uid: string
+          unread_admin: number
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          closed_at?: string | null
+          closed_by?: string | null
+          created_at?: string
+          id?: string
+          last_message?: string
+          last_message_at?: string
+          last_sender?: string
+          session_id?: string
+          status?: string
+          ticket_no?: string
+          topic?: string
+          uid: string
+          unread_admin?: number
+          user_id?: string | null
+        }
+        Update: {
+          closed_at?: string | null
+          closed_by?: string | null
+          created_at?: string
+          id?: string
+          last_message?: string
+          last_message_at?: string
+          last_sender?: string
+          session_id?: string
+          status?: string
+          ticket_no?: string
+          topic?: string
+          uid?: string
+          unread_admin?: number
           user_id?: string | null
         }
         Relationships: []
@@ -1013,7 +1079,18 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      support_post_message: {
+        Args: {
+          p_body: string
+          p_images: string[]
+          p_sender: string
+          p_ticket_id?: string
+          p_topic: string
+          p_uid: string
+          p_user_id: string
+        }
+        Returns: Json
+      }
     }
     Enums: {
       [_ in never]: never
