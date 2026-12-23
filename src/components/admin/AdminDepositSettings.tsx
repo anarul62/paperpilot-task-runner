@@ -23,7 +23,12 @@ export function AdminDepositSettings() {
   const [amountText, setAmountText] = useState("");
   const [busy, setBusy] = useState(false);
   const [dirty, setDirty] = useState(false);
-  useEffect(() => { getDepositConfig().then(c => { setConfig(c); setSavedConfig(c); setAmountText(c.bkash.amounts.join(", ")); }).catch(() => toast.error("Settings failed to load")); }, []);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const load = (next: DepositMethod = "bkash") => {
+    setLoadFailed(false);
+    getDepositConfig().then(c => { setConfig(c); setSavedConfig(c); setAmountText(c[next].amounts.join(", ")); }).catch(() => { setLoadFailed(true); toast.error("Settings failed to load"); });
+  };
+  useEffect(() => { load(); }, []);
   const changeMethod = (next: DepositMethod) => {
     if (!config) return;
     if (dirty && !window.confirm("Discard unsaved changes?")) return;
@@ -65,16 +70,16 @@ export function AdminDepositSettings() {
     {view === "crypto" && <AdminUsdt />}
     {view === "types" && <AdminPaymentTypes />}
     {view === "channels" && (config ? <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-3"><label className="text-sm font-bold">Payment Method<select className={inputClass} value={method} onChange={e => changeMethod(parseMigrationValue0(e.target.value))}>{Object.entries(names).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label><label className="text-sm font-bold">Deposit Amounts<input aria-label="Deposit amount presets" className={inputClass} value={amountText} onChange={e => { setAmountText(e.target.value); setDirty(true); }} /></label></div>
+      <div className="grid gap-3 sm:grid-cols-2"><label className="min-w-0 text-sm font-bold">Payment Method<select className={inputClass} value={method} onChange={e => changeMethod(parseMigrationValue0(e.target.value))}>{Object.entries(names).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label><label className="min-w-0 text-sm font-bold">Deposit Amounts<input aria-label="Deposit amount presets" className={inputClass} value={amountText} onChange={e => { setAmountText(e.target.value); setDirty(true); }} /></label></div>
       <h3 className="font-bold">Payment channels</h3>
-      <div className="space-y-2">{config[method].channels.map((channel, index) => <div key={channel.id} className="grid grid-cols-[auto_1fr_1fr_auto] items-center gap-2 border-b border-adm-border pb-3">
+      <div className="space-y-2">{config[method].channels.map((channel, index) => <div key={channel.id} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 border-b border-adm-border pb-3 sm:grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)_auto]">
         <input aria-label={`Channel ${index + 1} active`} type="checkbox" checked={channel.enabled} onChange={e => updateChannels(config[method].channels.map(c => c.id === channel.id ? { ...c, enabled: e.target.checked } : c))} />
         <input aria-label={`Channel ${index + 1} name`} className={inputClass} value={channel.label} onChange={e => updateChannels(config[method].channels.map(c => c.id === channel.id ? { ...c, label: e.target.value } : c))} />
-        <select aria-label={`Channel ${index + 1} gateway`} className={inputClass} value={channel.provider} onChange={e => updateChannels(config[method].channels.map(c => c.id === channel.id ? { ...c, provider: parseMigrationValue1(e.target.value) } : c))}>{(method === "bkash" || method === "nagad" ? BD_PROVIDERS : method === "jazzcash" || method === "easypaisa" ? PK_PROVIDERS : ["default"]).map(p => <option key={p} value={p}>{providerNames[p]}</option>)}</select>
-        <Button size="icon" variant="ghost" title="Delete channel" aria-label={`Delete channel ${index + 1}`} disabled={config[method].channels.length === 1} onClick={() => updateChannels(config[method].channels.filter(c => c.id !== channel.id))}><Trash2 /></Button>
+        <select aria-label={`Channel ${index + 1} gateway`} className={`${inputClass} col-start-2 row-start-2 sm:col-start-3 sm:row-start-1`} value={channel.provider} onChange={e => updateChannels(config[method].channels.map(c => c.id === channel.id ? { ...c, provider: parseMigrationValue1(e.target.value) } : c))}>{(method === "bkash" || method === "nagad" ? BD_PROVIDERS : method === "jazzcash" || method === "easypaisa" ? PK_PROVIDERS : ["default"]).map(p => <option key={p} value={p}>{providerNames[p]}</option>)}</select>
+        <Button className="col-start-3 row-start-1 sm:col-start-4" size="icon" variant="ghost" title="Delete channel" aria-label={`Delete channel ${index + 1}`} disabled={config[method].channels.length === 1} onClick={() => updateChannels(config[method].channels.filter(c => c.id !== channel.id))}><Trash2 /></Button>
       </div>)}</div>
-      <div className="flex justify-between gap-3"><Button variant="outline" disabled={config[method].channels.length >= 10} onClick={() => updateChannels([...config[method].channels, { id: crypto.randomUUID(), label: `Channel ${config[method].channels.length + 1}`, enabled: true, provider: "default" }])}><Plus />Add channel</Button><Button disabled={busy} onClick={save}><Save />{busy ? "Saving..." : "Save"}</Button></div>
-    </div> : <p>Loading...</p>)}
+      <div className="flex justify-between gap-3"><Button variant="ghost" className="border border-adm-border bg-adm-panel text-foreground" disabled={config[method].channels.length >= 10} onClick={() => updateChannels([...config[method].channels, { id: crypto.randomUUID(), label: `Channel ${config[method].channels.length + 1}`, enabled: true, provider: "default" }])}><Plus />Add channel</Button><Button disabled={busy} onClick={save}><Save />{busy ? "Saving..." : "Save"}</Button></div>
+    </div> : loadFailed ? <div><p>Settings failed to load</p><Button onClick={() => load(method)}>Try Again</Button></div> : <p>Loading...</p>)}
   </div>;
 }
 function parseMigrationValue0(input: unknown): DepositMethod {

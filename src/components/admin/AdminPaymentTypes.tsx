@@ -8,6 +8,7 @@ import smNagad from "@/assets/v81-restored-send-money-nagad.png.asset.json";
 import { adminPass } from "@/lib/admin-data";
 import { listPaymentTypesAdmin, savePaymentTypeAdmin, type PaymentType } from "@/lib/payment-types.functions";
 import { AdminCard } from "./AdminShell";
+import { Button } from "@/components/ui/button";
 
 const USDT = "https://images.3332395.com/mcs-images/bank_type/USDT/786_CN_1.png";
 export const DEFAULT_ICONS: Record<string, string> = {
@@ -27,11 +28,14 @@ const cur = (n: number) => `৳${n.toFixed(2)}`;
 export function AdminPaymentTypes() {
   const [rows, setRows] = useState<PaymentType[] | null>(null);
   const [edit, setEdit] = useState<PaymentType | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
 
-  const load = () =>
-    listPaymentTypesAdmin({ data: { password: adminPass() } })
+  const load = () => {
+    setLoadFailed(false);
+    return listPaymentTypesAdmin({ data: { password: adminPass() } })
       .then(setRows)
-      .catch(() => toast.error("Failed to load — please log in again"));
+      .catch(() => { setLoadFailed(true); toast.error("Failed to load — please log in again"); });
+  };
   useEffect(() => { void load(); }, []);
 
   const save = async (r: PaymentType) => {
@@ -49,7 +53,7 @@ export function AdminPaymentTypes() {
 
   return (
     <AdminCard title="◉ Payment Types List">
-      {!rows ? (
+      {loadFailed ? <div><p>Settings failed to load</p><Button onClick={load}>Try Again</Button></div> : !rows ? (
         <p>Loading...</p>
       ) : (
         <div className="overflow-x-auto rounded-lg border border-adm-border">

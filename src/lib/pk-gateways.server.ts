@@ -15,12 +15,17 @@ export type PkGateways = {
   karopay: { appId: string; signKey: string; apiUrl: string };
 };
 
-const MODES: PkMode[] = ["manual", "boompay", "starpago", "karopay"];
-
 export function parsePkGateways(raw: unknown): PkGateways {
-  const o = parseMigrationValue0((raw && typeof raw === "object" ? raw : {}));
-  const s = (g: string, k: string, d = "") => (typeof o[g]?.[k] === "string" ? (o[g][k]) : d);
-  const mode = (g: string): PkMode => (MODES.includes(parseMigrationValue1(o[g]?.["mode"])) ? (parseMigrationValue2(o[g]!["mode"])) : "manual");
+  const o = migrationRecord(raw) ? raw : {};
+  const group = (g: string) => migrationRecord(o[g]) ? o[g] : {};
+  const s = (g: string, k: string, d = "") => {
+    const value = group(g)[k];
+    return typeof value === "string" ? value : d;
+  };
+  const mode = (g: string): PkMode => {
+    const value = group(g)["mode"];
+    return migrationScoped30(value) ? value : "manual";
+  };
   return {
     jazzcash: { mode: mode("jazzcash") },
     easypaisa: { mode: mode("easypaisa") },
@@ -46,7 +51,8 @@ export function parsePkGateways(raw: unknown): PkGateways {
 
 export async function loadPkGateways(): Promise<PkGateways> {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const { data } = await supabaseAdmin.from("pay_settings").select("pk_gateways").eq("id", "default").maybeSingle();
+  const { data, error } = await supabaseAdmin.from("pay_settings").select("pk_gateways").eq("id", "default").maybeSingle();
+  if (error) throw new Error("Pakistan settings failed to load");
   return parsePkGateways(data?.pk_gateways);
 }
 
@@ -269,24 +275,6 @@ export async function handlePkWebhook(provider: PkProvider, request: Request) {
   return txt("ok");
 }
 
-function parseMigrationValue0(input: unknown): Record<string, Record<string, unknown>> {
-  
-  if (!migrationScoped29(input)) throw new Error("Invalid imported data");
-  return input;
-}
-
-function parseMigrationValue1(input: unknown): PkMode {
-  
-  if (!migrationScoped30(input)) throw new Error("Invalid imported data");
-  return input;
-}
-
-function parseMigrationValue2(input: unknown): PkMode {
-  
-  if (!migrationScoped31(input)) throw new Error("Invalid imported data");
-  return input;
-}
-
 function parseMigrationValue3(input: unknown): Record<string, unknown> {
   
   if (!migrationScoped32(input)) throw new Error("Invalid imported data");
@@ -325,11 +313,7 @@ function parseMigrationValue8(input: unknown): Record<string, unknown> {
 
 function migrationRecord(value: unknown): value is Record<string, unknown> { return value !== null && typeof value === "object" && !Array.isArray(value); }
 
-function migrationScoped29(value: unknown): value is Record<string, Record<string, unknown>> { return (migrationRecord(value) && Object.values(value).every((entry0: unknown) => (migrationRecord(entry0)))); }
-
 function migrationScoped30(value: unknown): value is PkMode { return (value === "manual" || value === "boompay" || value === "starpago" || value === "karopay"); }
-
-function migrationScoped31(value: unknown): value is PkMode { return (value === "manual" || value === "boompay" || value === "starpago" || value === "karopay"); }
 
 function migrationScoped32(value: unknown): value is Record<string, unknown> { return (migrationRecord(value)); }
 

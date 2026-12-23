@@ -1,6 +1,7 @@
 import { requireMigrationAdmin } from "./migration-access";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { missingPaymentTypes } from "./payment-type-defaults";
 
 export type PaymentType = {
   code: string;
@@ -17,10 +18,17 @@ export type PaymentType = {
   deleted: boolean;
 };
 
-async function loadAll(): Promise<PaymentType[]> {
+async function loadAll(restoreMissing = false): Promise<PaymentType[]> {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const { data, error } = await supabaseAdmin.from("payment_types").select("*").order("sort");
+  let { data, error } = await supabaseAdmin.from("payment_types").select("*").order("sort");
   if (error) throw new Error(error.message);
+  const missing = missingPaymentTypes((data ?? []).map(row => row.code));
+  if (restoreMissing && missing.length) {
+    const { error: insertError } = await supabaseAdmin.from("payment_types").upsert(missing, { onConflict: "code", ignoreDuplicates: true });
+    if (insertError) throw new Error(insertError.message);
+    ({ data, error } = await supabaseAdmin.from("payment_types").select("*").order("sort"));
+    if (error) throw new Error(error.message);
+  }
   return (data ?? []).map((r) => ({
     code: r.code,
     pay_id: r.pay_id,
@@ -50,7 +58,7 @@ export const listPaymentTypesAdmin = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const { assertAdmin } = await import("./lgpay.server");
     assertAdmin(data.password);
-    return loadAll();
+    return loadAll(true);
   });
 
 const url = z.string().trim().max(500).refine((v) => v === "" || /^https?:\/\//.test(v) || v.startsWith("/"), "Invalid URL");

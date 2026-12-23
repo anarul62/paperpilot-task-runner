@@ -34,12 +34,19 @@ function Field({ label, value, onChange, secret }: { label: string; value: strin
 export function AdminPkGateways() {
   const [cfg, setCfg] = useState<PkGateways | null>(null);
   const [busy, setBusy] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [editor, setEditor] = useState<"boompay" | "starpago" | "karopay">("boompay");
   const origin = typeof window === "undefined" ? "" : window.location.origin;
 
-  useEffect(() => {
-    getPkGatewaysAdmin({ data: { password: adminPass() } }).then(setCfg).catch(() => toast.error("Failed to load — please log in again"));
-  }, []);
+  const load = () => {
+    setLoadFailed(false);
+    getPkGatewaysAdmin({ data: { password: adminPass() } }).then(setCfg).catch(() => {
+      setLoadFailed(true);
+      toast.error("Failed to load — please log in again");
+    });
+  };
+  useEffect(load, []);
+  if (loadFailed) return <AdminCard title="JazzCash / Easypaisa Gateway"><p>Settings failed to load</p><Button onClick={load}>Try Again</Button></AdminCard>;
   if (!cfg) return <AdminCard title="JazzCash / Easypaisa Gateway"><p>Loading...</p></AdminCard>;
 
   const set = <G extends keyof PkGateways>(g: G, k: keyof PkGateways[G], v: string) =>

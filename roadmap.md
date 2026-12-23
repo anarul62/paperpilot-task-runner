@@ -1,4 +1,5 @@
 # Website migration
+- [x] Deposit settings: safely open unconfigured Pakistan gateway forms, restore missing archive payment types without overwriting owner settings, and verify all five sections, channel add/delete, gateway selection and saved amounts on desktop/mobile; 125 tests and lint passed. Live payment processing remains disabled pending provider verification.
 - [x] Import original pages and bundled media using the target framework.
 - [x] Create the fresh Lovable Cloud schema and restrict member profile edits.
 - [x] Disable unsafe legacy sign-in and unverified payment entry points.
