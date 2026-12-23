@@ -253,15 +253,15 @@ export const adminSignOut = createServerFn({ method: "POST" })
   });
 
 /**
- * Panel login, only for a signed-in account with the admin role. Empty username = main admin password (full access); otherwise an
+ * Panel login with server-verified credentials, independent of member sign-in. Empty username = main admin password (full access); otherwise an
  * extra admin created in Admin Manager, limited to its permissions.
  */
 export const adminUnlock = createServerFn({ method: "POST" })
-  .middleware([requireMigrationAdmin])
   .inputValidator((d: unknown) =>
     z.object({ password: z.string().max(200), username: z.string().max(60).optional() }).parse(d),
   )
   .handler(async ({ data }) => {
+    if (!(await sameOrigin())) return { ok: false as const };
     const { createAdminSession, adminLoginThrottled, noteFailedAdminLogin } = await import("./admin-session.server");
     if (adminLoginThrottled()) return { ok: false as const };
     const username = (data.username ?? "").trim();

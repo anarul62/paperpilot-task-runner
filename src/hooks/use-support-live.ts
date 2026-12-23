@@ -25,7 +25,7 @@ export function useSupportLive(refresh: () => void, enabled: boolean, admin = fa
         });
       remove = () => { supabase.removeChannel(channel).catch(() => undefined); };
     }).catch(() => undefined);
-    const fallback = setInterval(() => { if (!connected) schedule(); }, 15000);
+    const fallback = setInterval(() => { if (!connected) schedule(); }, admin ? 3000 : 15000);
     window.addEventListener("focus", schedule);
     return () => {
       disposed = true;

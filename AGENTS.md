@@ -40,7 +40,7 @@ use the editor.
 - Keep the archive's i18n JSX runtime configured in TypeScript and the React compiler, so language changes reach literal page text as well as explicit translation calls.
 - Preserve Cloud access controls when adopting archive UI updates; source-side balances and simulated prizes are not authoritative.
 - Render the supplied arcade navigation with existing CDN image pointers and retain owner-configured artwork, so styling imports do not replace media hosting or branding.
-- Imported member actions must verify Cloud identity and account ownership; administrator actions require a server-verified admin role.
+- Imported member actions must verify Cloud identity and account ownership; administrator actions require a server-verified signed panel session independent of member sign-in, with existing per-admin permission checks retained.
 - Mobile numbers are unverified login names mapped to Cloud password credentials; derive the contact from the authenticated identity, keep ownership keyed to user_id, and never restore plaintext passwords or claim accounts by matching numbers.
 - Keep live money movement disabled until retained payment and game providers are configured and verified; legacy credentials cannot authorize access.
 - Large admin screens separate state-owning hooks from views with inferred props, so their existing actions and types stay consistent.

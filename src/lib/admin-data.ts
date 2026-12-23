@@ -1,6 +1,5 @@
 import { adminSignOut, adminUnlock } from "./admin-auth.functions";
-import { supabase } from "@/integrations/supabase/client";
-import { adminLoginError, ADMIN_ACCOUNT_LOGIN_REQUIRED } from "./admin-login-error";
+import { adminLoginError } from "./admin-login-error";
 
 // Bumping this key logs out every device that is currently signed in to the panel.
 const ADMIN_SESSION_KEY = "rdx_admin_session_v2";
@@ -69,9 +68,6 @@ export function adminPass() {
 
 export async function adminLogin(password: string, username = "") {
   try {
-    const { data, error } = await supabase.auth.getSession();
-    if (error) throw error;
-    if (!data.session) return { ok: false as const, error: ADMIN_ACCOUNT_LOGIN_REQUIRED, locked: false as const };
     const name = username.trim();
     const res = await adminUnlock({ data: { password, ...(name ? { username: name } : {}) } });
     if (!res?.ok) return { ok: false as const, error: "অ্যাডমিন ব্যবহারকারীর নাম বা পাসওয়ার্ড সঠিক নয়। মূল অ্যাডমিন হলে ব্যবহারকারীর নাম খালি রাখুন।", locked: false as const };

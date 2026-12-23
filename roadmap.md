@@ -40,9 +40,9 @@
 
 # Admin panel access
 - [x] Fix misleading password errors for signed-out visitors; show Bengali account-login instructions and a site-login link. Browser checks and 111 tests pass.
-- [ ] Recheck the owner's current signed-in panel login: sandbox self sign-in could not match an account; owner must sign in using their existing admin account in the preview. No role or password-only bypass was added.
+- [x] Owner-requested password-only entry supersedes the earlier member-login prerequisite; checked without a member session.
 - [x] Owner's admin password opens the panel for the admin-role account; signed-out and wrong-password attempts are refused, and the panel stays open after reload (checked in the running app).
-- [ ] Password-only access without signing in to the site is not enabled: the panel controls members' money, so it stays tied to the owner's signed-in account unless the owner decides otherwise.
+- [x] Verify owner-requested master-password-only panel login, signed-session enforcement, dashboard, support history, reload and logout without member sign-in on desktop and mobile. Wrong passwords are rejected; 115 tests pass.
 - [x] Latest signed-in admin browser check shows the actual member count (11 at verification), rather than zero.
 
 # Automatic live support completion
