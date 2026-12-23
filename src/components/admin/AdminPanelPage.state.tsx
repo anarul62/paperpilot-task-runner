@@ -65,7 +65,7 @@ useEffect(() => {
       .then((r) => {
         setMe(r);
         if (!sectionAllowed("dashboard", r.permissions)) {
-          const first = (["deposits", "withdrawals", "users", "payment", "games", "website", "adminPassword"] as AdminSection[]).find((x) => sectionAllowed(x, r.permissions));
+          const first = (["deposits", "withdrawals", "users", "payment", "rewards", "games", "website", "adminPassword"] as AdminSection[]).find((x) => sectionAllowed(x, r.permissions));
           if (first) setSection(first);
         }
       })

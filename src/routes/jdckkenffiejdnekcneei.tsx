@@ -2,6 +2,7 @@ import { AdminPanelPage } from "@/components/admin/AdminPanelPage";
 
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
+import { z } from "zod";
 
 
 
@@ -40,7 +41,18 @@ import { isAdmin } from "@/lib/admin-data";
 
 
 
+const adminSearchSchema = z.object({
+  rewardTab: z.string().default("dashboard").catch("dashboard"),
+  rewardQ: z.string().default("").catch(""),
+  rewardType: z.string().default("").catch(""),
+  rewardStatus: z.string().default("").catch(""),
+  rewardFrom: z.string().default("").catch(""),
+  rewardTo: z.string().default("").catch(""),
+  rewardPage: z.number().int().default(1).catch(1),
+});
+
 export const Route = createFileRoute("/jdckkenffiejdnekcneei")({
+  validateSearch: adminSearchSchema,
   component: AdminPanelRoute,
   head: () => ({
     meta: [

@@ -12,6 +12,7 @@ import { AdminAgents } from "@/components/admin/AdminAgents";
 import { AdminDemo } from "@/components/admin/AdminDemo";
 import { AdminBlock } from "@/components/admin/AdminBlock";
 import { AdminDepositSettings } from "@/components/admin/AdminDepositSettings";
+import { AdminRewards } from "@/components/admin/AdminRewards";
 import { AdminWithdrawSettings } from "@/components/admin/AdminWithdrawSettings";
 import { AdminGames } from "@/components/admin/AdminGames";
 import { AdminApp } from "@/components/admin/AdminApp";
@@ -291,6 +292,8 @@ return (
           <AdminDepositSettings />
         </TotpGate>
       ) : null}
+
+      {section === "rewards" ? <AdminRewards /> : null}
 
       {section === "games" ? (
         <TotpGate title="Fake Game Add">

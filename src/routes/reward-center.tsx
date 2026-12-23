@@ -1,8 +1,12 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
 import { ChevronLeft, ChevronRight, Copy, Crown, Pencil, RotateCw } from "lucide-react";
 import { toast } from "sonner";
 import { BottomNav } from "@/components/home/BottomNav";
+import { RewardWalletSummary } from "@/components/home/RewardWalletSummary";
+import { loadMyRewards } from "@/lib/rewards.functions";
 import { SupportButton } from "@/components/SupportButton";
 import avatar from "@/assets/v81-restored-profile-picture.webp.asset.json";
 import giftIcon from "@/assets/v81-restored-gift-icon.png.asset.json";
@@ -68,19 +72,24 @@ function RewardCenterPage() {
   const [uid, setUid] = useState("");
   const [nickname, setNick] = useState("");
   const [spin, setSpin] = useState(false);
-  const [balance] = useState(0);
+  const loadRewards = useServerFn(loadMyRewards);
+  const rewardQuery = useQuery({ queryKey: ["daily-rewards"], queryFn: () => loadRewards(), retry: false });
+  const balance = rewardQuery.data?.summary.account?.demo === false ? rewardQuery.data.summary.account.balance : 0;
 
   useEffect(() => {
     setUid(getUid());
     setNick(getNickname());
   }, []);
 
-  const refresh = () => {
+  const refresh = async () => {
     setSpin(true);
-    window.setTimeout(() => {
+    try {
+      const next = await rewardQuery.refetch();
+      if (next.error) toast.error("ব্যালেন্স আপডেট করা যায়নি");
+      else toast.success("ব্যালেন্স আপডেট হয়েছে");
+    } finally {
       setSpin(false);
-      toast.success("ব্যালেন্স আপডেট হয়েছে");
-    }, 700);
+    }
   };
 
   return (
@@ -154,7 +163,7 @@ function RewardCenterPage() {
                 <button
                   type="button"
                   aria-label="ব্যালেন্স রিফ্রেশ"
-                  onClick={refresh}
+                  onClick={() => void refresh()}
                   className="active:scale-90"
                 >
                   <RotateCw className={`h-4 w-4 ${spin ? "animate-spin" : ""}`} />
@@ -181,6 +190,8 @@ function RewardCenterPage() {
             <span className="text-[13px] text-dep-muted">0 / 2</span>
           </div>
         </section>
+
+        {rewardQuery.data ? <RewardWalletSummary summary={rewardQuery.data.summary} /> : null}
 
         <div className="mt-3 grid grid-cols-2 gap-3">
           {cards.map((c) => (

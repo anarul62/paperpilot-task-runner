@@ -425,7 +425,7 @@ function HomePage() {
             </li>
           ) : null}
           {visibleGames.map((game, gi) => (
-            <li key={game.name} className="min-w-0">
+            <li key={game.id ?? `${game.vendor}-${game.name}-${gi}`} className="min-w-0">
               <button
                 type="button"
                 onClick={() => {

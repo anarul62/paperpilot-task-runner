@@ -15,6 +15,20 @@
       "when": 1798001976236,
       "tag": "0001_support_live_notifications",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798014851846,
+      "tag": "0002_create_secure_reward_control",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1798014869344,
+      "tag": "0003_index_reward_task_type",
+      "breakpoints": true
     }
   ]
 }

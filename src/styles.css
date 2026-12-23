@@ -842,6 +842,72 @@ body:not(:has(.admin-theme)) .bg-accent {
   .wheel-shard { display: none; }
 }
 
+/* Server-settled reward reveals; original artwork remains untouched. */
+@keyframes reward-shell-top-out {
+  0%, 35% { transform: translateY(0) rotate(0); }
+  50% { transform: translateY(2px) rotate(-5deg); }
+  100% { transform: translate(-14px, -25px) rotate(-24deg); }
+}
+@keyframes reward-shell-bottom-out {
+  0%, 35% { transform: translateY(0) rotate(0); }
+  50% { transform: translateY(-2px) rotate(5deg); }
+  100% { transform: translate(13px, 18px) rotate(18deg); }
+}
+.reward-shell-top, .reward-shell-top-static { clip-path: inset(0 0 47% 0); }
+.reward-shell-bottom, .reward-shell-bottom-static { clip-path: inset(47% 0 0 0); }
+.reward-shell-top { animation: reward-shell-top-out 1.5s ease-in-out both; }
+.reward-shell-bottom { animation: reward-shell-bottom-out 1.5s ease-in-out both; }
+.reward-shell-top-static { transform: translate(-8px, -14px) rotate(-14deg); }
+.reward-shell-bottom-static { transform: translate(7px, 10px) rotate(10deg); }
+@keyframes reward-envelope-reveal {
+  0%, 100% { transform: scale(1) rotate(0); filter: brightness(1); }
+  35% { transform: scale(.96) rotate(-3deg); filter: brightness(1.35); }
+  65% { transform: scale(1.06) rotate(3deg); filter: brightness(1.55); }
+}
+.reward-envelope-open { animation: reward-envelope-reveal 1.35s ease-in-out both; }
+.reward-coin-field { pointer-events: none; position: absolute; inset: 0; z-index: 5; }
+.reward-coin {
+  --coin-x: 0px;
+  --coin-y: -80px;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  display: grid;
+  height: 24px;
+  width: 24px;
+  place-items: center;
+  border: 2px solid var(--home-bg);
+  border-radius: 999px;
+  background: var(--home-gold);
+  color: var(--home-bg);
+  font-size: 12px;
+  font-weight: 800;
+  opacity: 0;
+  animation: reward-coin-pop 1.35s ease-out both;
+}
+@keyframes reward-coin-pop {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(.3); }
+  18% { opacity: 1; }
+  100% { opacity: 0; transform: translate(calc(-50% + var(--coin-x)), calc(-50% + var(--coin-y))) rotate(360deg) scale(1); }
+}
+.reward-coin-0 { --coin-x: -84px; --coin-y: -82px; }
+.reward-coin-1 { --coin-x: -30px; --coin-y: -112px; animation-delay: .06s; }
+.reward-coin-2 { --coin-x: 38px; --coin-y: -105px; animation-delay: .12s; }
+.reward-coin-3 { --coin-x: 88px; --coin-y: -60px; }
+.reward-coin-4 { --coin-x: 100px; --coin-y: 10px; animation-delay: .08s; }
+.reward-coin-5 { --coin-x: 62px; --coin-y: 75px; animation-delay: .16s; }
+.reward-coin-6 { --coin-x: 0px; --coin-y: 90px; }
+.reward-coin-7 { --coin-x: -72px; --coin-y: 68px; animation-delay: .1s; }
+.reward-coin-8 { --coin-x: -104px; --coin-y: 5px; animation-delay: .18s; }
+.reward-coin-9 { --coin-x: -55px; --coin-y: -40px; animation-delay: .22s; }
+.reward-result-pop { animation: reward-prize-in .35s ease-out both; }
+@media (prefers-reduced-motion: reduce) {
+  .reward-shell-top, .reward-shell-bottom, .reward-envelope-open, .reward-coin, .reward-result-pop, .egg-sway, .egg-glow { animation: none; }
+  .reward-shell-top { transform: translate(-8px, -14px) rotate(-14deg); }
+  .reward-shell-bottom { transform: translate(7px, 10px) rotate(10deg); }
+  .reward-coin { display: none; }
+}
+
 @keyframes winner-ticker { from { transform: translateY(0); } to { transform: translateY(-50%); } }
 .winner-ticker { animation: winner-ticker 16s linear infinite; }
 

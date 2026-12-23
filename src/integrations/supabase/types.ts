@@ -654,6 +654,231 @@ export type Database = {
         }
         Relationships: []
       }
+      reward_audit_log: {
+        Row: {
+          action: string
+          actor: string
+          created_at: string
+          details: NonNullable<Json>
+          id: number
+          reward_type: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          actor: string
+          created_at?: string
+          details?: NonNullable<Json>
+          id?: never
+          reward_type?: string | null
+        }
+        Update: {
+          action?: string
+          actor?: string
+          created_at?: string
+          details?: NonNullable<Json>
+          id?: never
+          reward_type?: string | null
+        }
+        Relationships: []
+      }
+      reward_claims: {
+        Row: {
+          after_balance: number
+          before_balance: number
+          completed_at: string | null
+          created_at: string
+          id: string
+          request_id: string
+          reward_amount: number
+          reward_type: string
+          status: string
+          task_session_id: string | null
+          transaction_id: string
+          user_id: string
+          user_uid: string
+          username: string
+        }
+        ComputedFields: never
+        Insert: {
+          after_balance: number
+          before_balance: number
+          completed_at?: string | null
+          created_at?: string
+          id?: string
+          request_id: string
+          reward_amount?: number
+          reward_type: string
+          status?: string
+          task_session_id?: string | null
+          transaction_id: string
+          user_id: string
+          user_uid: string
+          username: string
+        }
+        Update: {
+          after_balance?: number
+          before_balance?: number
+          completed_at?: string | null
+          created_at?: string
+          id?: string
+          request_id?: string
+          reward_amount?: number
+          reward_type?: string
+          status?: string
+          task_session_id?: string | null
+          transaction_id?: string
+          user_id?: string
+          user_uid?: string
+          username?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reward_claims_reward_type_fkey"
+            columns: ["reward_type"]
+            isOneToOne: false
+            referencedRelation: "reward_settings"
+            referencedColumns: ["reward_type"]
+          },
+          {
+            foreignKeyName: "reward_claims_task_session_id_fkey"
+            columns: ["task_session_id"]
+            isOneToOne: false
+            referencedRelation: "reward_task_sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      reward_settings: {
+        Row: {
+          animation_enabled: boolean
+          cooldown_seconds: number
+          created_at: string
+          daily_claim_limit: number
+          daily_task_limit: number
+          egg_count: number
+          eligibility: string
+          enabled: boolean
+          expires_at: string | null
+          individual_reward: number
+          max_reward: number
+          min_reward: number
+          reward_type: string
+          task_description: string
+          task_enabled: boolean
+          task_expiry_minutes: number
+          task_instructions: string
+          task_required: boolean
+          task_title: string
+          task_type: string
+          task_url: string
+          updated_at: string
+          verification_method: string
+          winning_probability: number
+        }
+        ComputedFields: never
+        Insert: {
+          animation_enabled?: boolean
+          cooldown_seconds?: number
+          created_at?: string
+          daily_claim_limit?: number
+          daily_task_limit?: number
+          egg_count?: number
+          eligibility?: string
+          enabled?: boolean
+          expires_at?: string | null
+          individual_reward?: number
+          max_reward?: number
+          min_reward?: number
+          reward_type: string
+          task_description?: string
+          task_enabled?: boolean
+          task_expiry_minutes?: number
+          task_instructions?: string
+          task_required?: boolean
+          task_title?: string
+          task_type?: string
+          task_url?: string
+          updated_at?: string
+          verification_method?: string
+          winning_probability?: number
+        }
+        Update: {
+          animation_enabled?: boolean
+          cooldown_seconds?: number
+          created_at?: string
+          daily_claim_limit?: number
+          daily_task_limit?: number
+          egg_count?: number
+          eligibility?: string
+          enabled?: boolean
+          expires_at?: string | null
+          individual_reward?: number
+          max_reward?: number
+          min_reward?: number
+          reward_type?: string
+          task_description?: string
+          task_enabled?: boolean
+          task_expiry_minutes?: number
+          task_instructions?: string
+          task_required?: boolean
+          task_title?: string
+          task_type?: string
+          task_url?: string
+          updated_at?: string
+          verification_method?: string
+          winning_probability?: number
+        }
+        Relationships: []
+      }
+      reward_task_sessions: {
+        Row: {
+          created_at: string
+          expires_at: string
+          id: string
+          reward_type: string
+          status: string
+          submitted_at: string | null
+          user_id: string
+          verification_method: string
+          verified_at: string | null
+          verified_by: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          expires_at: string
+          id?: string
+          reward_type: string
+          status?: string
+          submitted_at?: string | null
+          user_id: string
+          verification_method: string
+          verified_at?: string | null
+          verified_by?: string
+        }
+        Update: {
+          created_at?: string
+          expires_at?: string
+          id?: string
+          reward_type?: string
+          status?: string
+          submitted_at?: string | null
+          user_id?: string
+          verification_method?: string
+          verified_at?: string | null
+          verified_by?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reward_task_sessions_reward_type_fkey"
+            columns: ["reward_type"]
+            isOneToOne: false
+            referencedRelation: "reward_settings"
+            referencedColumns: ["reward_type"]
+          },
+        ]
+      }
       send_money_logs: {
         Row: {
           amount: number
@@ -1079,6 +1304,29 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      claim_reward: {
+        Args: {
+          p_request_id: string
+          p_reward_type: string
+          p_task_session_id?: string
+        }
+        Returns: Json
+      }
+      reward_admin_claims: {
+        Args: {
+          p_from?: string
+          p_page?: number
+          p_q?: string
+          p_size?: number
+          p_status?: string
+          p_to?: string
+          p_type?: string
+        }
+        Returns: Json
+      }
+      reward_user_summary: { Args: Record<PropertyKey, never>; Returns: Json }
+      start_reward_task: { Args: { p_reward_type: string }; Returns: Json }
+      submit_reward_task: { Args: { p_session_id: string }; Returns: Json }
       support_dashboard_counts: {
         Args: Record<PropertyKey, never>
         Returns: Json

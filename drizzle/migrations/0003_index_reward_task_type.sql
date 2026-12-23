@@ -1,0 +1,1 @@
+CREATE INDEX reward_task_type_idx ON public.reward_task_sessions (reward_type);

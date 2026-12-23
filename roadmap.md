@@ -1,4 +1,5 @@
 # Website migration
+- [x] Upgrade Reward Control with real database settings, verified task sessions, atomic wallet claims, member history, admin aggregates/filter/export, and original-art animations; desktop/mobile, cooldown rejection, CSV, console and duplicate/balance invariants verified.
 - [x] Fix Website Settings validation for empty/partial category overrides and create the private branding image bucket. Browser checks passed for language save/reload, logo upload/reload/home display, banner add/reload/reset, category disable/enable/reload and mobile language changes; original artwork and enabled languages restored. Lint and 130 tests passed.
 - [x] Add and verify Deposit Settings Developer Options: Bengali documentation, two existing callback references, fail-closed code starter and per-gateway/pay-type briefs; desktop/mobile, validation, clipboard, lint and 127 tests pass.
 - [ ] New live provider adapters / universal configuration: waiting for official provider documentation and sandbox credentials; developer briefs do not install gateways or enable live money.
@@ -21,12 +22,12 @@
 - [x] Continue v8 home layout: sticky header/categories, original notice/download icons, recommendation rows, and prize artwork; desktop/mobile and banner controls checked.
 - [ ] cPanel deployment: bd777-cpanel-v8.1.zip includes source and output; deployment on the user's hosting still awaits runtime details and access.
 - [ ] Existing v8 player records: supplied JSON and bundled SQL contain initial configuration only; waiting for the actual player and transaction export.
-- [ ] Prize/reward features: waiting for verified records and authorized server settlement; simulated winnings and browser-controlled balance credits must not be presented as real.
+- [ ] Provider-funded prizes and voucher settlement: waiting for verified provider records; daily egg/wheel/envelope rewards now use authoritative server settlement and immutable wallet transactions.
 
 # cPanel v8.1 continuation
 - [x] Restore and verify all seven original category images on desktop/mobile; verify archive MATCH/EVENT/PROVIDER parsing and category classification with tests.
 - [ ] Provider-first browsing and live/event presentation: implemented, but live verification waits for actual game, provider and match/event records; the current preview contains no games.
-- [ ] Full v8.1 feature parity remains incomplete: daily rewards and prize behavior need authoritative reward configuration and settlement; private member/admin verification needs signed-in accounts. Source visual features must not be reported as fully matched yet.
+- [ ] Full v8.1 feature parity remains incomplete for external game/provider behavior; daily rewards now have verified configuration, settlement, member history and admin controls.
 
 # Main-flow verification and v8.1 screens
 - [x] Restore original egg/wheel/envelope screens, featured/event launcher, footer pictures and promotion banner; public desktop/mobile actions checked.

@@ -6,6 +6,7 @@ import {
   Bell,
   Headphones,
   Gamepad2,
+  Gift,
   Globe,
   History as HistoryIcon,
   LayoutDashboard,
@@ -49,6 +50,7 @@ export type AdminSection =
   | "users"
   | "demo"
   | "payment"
+  | "rewards"
   | "withdrawSettings"
   | "games"
   | "app"
@@ -105,6 +107,7 @@ const items: (MenuItem | MenuGroup)[] = [
   { id: "users", label: "Manage Users", Icon: Users },
   { id: "demo", label: "Demo Account", Icon: TestTube },
   { id: "payment", label: "Deposit Settings", Icon: CreditCard },
+  { id: "rewards", label: "Reward Control", Icon: Gift },
   { id: "withdrawSettings", label: "Withdrawal Settings", Icon: CreditCard },
   { id: "games", label: "Fake Game Add", Icon: Gamepad2 },
   { id: "app", label: "App Download APK", Icon: Smartphone },
@@ -276,7 +279,7 @@ export function AdminShell({
           <p className="text-[18px] font-extrabold">{brand.siteName} ADMIN</p>
           {menu}
         </aside>
-        <main className="mx-auto w-full max-w-md px-3 pt-4 md:max-w-3xl lg:max-w-none lg:flex-1 lg:px-6">
+        <main className="mx-auto min-w-0 w-full max-w-md px-3 pt-4 md:max-w-3xl lg:max-w-none lg:flex-1 lg:px-6">
           {can(section) ? children : <p className="mt-10 text-center text-[15px] opacity-70">No permission for this page</p>}
         </main>
       </div>
