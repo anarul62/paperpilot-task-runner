@@ -1,11 +1,9 @@
 import { rejectLegacyCredentials, requireMigrationAdmin } from "./migration-access";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { websiteCategoryOverrides, websiteImageUrl } from "./website-settings-schema";
 
-const imageUrl = z
-  .string()
-  .max(400)
-  .refine((v) => v === "" || v.startsWith("/api/public/branding/") || /^https:\/\//i.test(v), "সঠিক ছবির লিংক দিন");
+const imageUrl = websiteImageUrl;
 
 /** Public: the root route loads this so every page shows the admin-chosen branding. */
 export const getBranding = createServerFn({ method: "GET" }).handler(async () => {
@@ -34,12 +32,7 @@ export const saveWebsiteSettings = createServerFn({ method: "POST" })
         promoBannerUrl: imageUrl.default(""),
         noticeText: z.string().max(300).default(""),
         languages: z.string().regex(/^((en|bn|ur)(,(en|bn|ur))*)?$/).optional(),
-        categories: z
-          .record(
-            z.enum(["hot", "jili", "pg", "crash", "pvc", "sports", "live_casino", "superjackpot"]),
-            z.object({ img: imageUrl.optional(), off: z.boolean().optional() }),
-          )
-          .optional(),
+        categories: websiteCategoryOverrides.optional(),
         banners: z
           .array(z.union([z.string().regex(/^default:\d$/), imageUrl]))
           .max(12),

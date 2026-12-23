@@ -210,7 +210,7 @@ export function AdminWebsite() {
   ) => (
     <AdminCard title={title}>
       <div className="flex items-center justify-center rounded-xl border border-adm-border bg-adm-red-dark p-3">
-        <img src={s[key] || fallback} alt={title} className={previewCls} />
+        {s[key] || fallback ? <img src={s[key] || fallback} alt={title} className={previewCls} /> : null}
       </div>
       <p className="mt-2 text-[12px] opacity-70">{hint}</p>
       <div className="mt-3 flex gap-2">
