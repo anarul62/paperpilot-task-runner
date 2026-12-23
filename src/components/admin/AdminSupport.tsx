@@ -1,170 +1,46 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { ChevronLeft, Headphones, MessagesSquare, Plus, Send, Trash2, Wallet } from "lucide-react";
-import { DEFAULT_SUPPORT_CONFIG, type SupportConfig, type SupportCounts, type SupportTopic } from "@/lib/support-config";
-import { toast } from "sonner";
+import { useCallback, useEffect, useState } from "react";
+import { Headphones, MessagesSquare, Search, Wallet } from "lucide-react";
+import type { SupportCounts, SupportTopic } from "@/lib/support-config";
 import { adminPass } from "@/lib/admin-data";
-import { useBranding } from "@/lib/branding";
-import { AdminCard, admBtn, admInput } from "@/components/admin/AdminShell";
-import {
-  getSupportChat,
-  listSupportChats,
-  sendSupportReply,
-  getSupportConfig,
-  saveSupportConfig,
-  type SupportChatMessage,
-  type SupportChatSummary,
-} from "@/lib/support-chat.functions";
+import { AdminCard, admInput } from "@/components/admin/AdminShell";
+import { AutoReplyEditor } from "@/components/admin/AdminSupportAutoReply";
+import { AdminSupportTicket, TicketStatusBadge } from "@/components/admin/AdminSupportTicket";
+import { listSupportTickets, type SupportTicket } from "@/lib/support-chat.functions";
 
 const POLL_MS = 4000;
 
 export function AdminSupport() {
-  const brand = useBranding();
-  const [chats, setChats] = useState<SupportChatSummary[]>([]);
+  const [tickets, setTickets] = useState<SupportTicket[]>([]);
   const [counts, setCounts] = useState<SupportCounts>({ deposit: 0, withdraw: 0, members: 0 });
   const [filter, setFilter] = useState<"" | SupportTopic>("");
   const [tab, setTab] = useState<"inbox" | "replies">("inbox");
-  const [openUid, setOpenUid] = useState("");
-  const [messages, setMessages] = useState<SupportChatMessage[]>([]);
-  const [draft, setDraft] = useState("");
-  const [sending, setSending] = useState(false);
-  const bottomRef = useRef<HTMLDivElement>(null);
+  const [view, setView] = useState<"active" | "closed">("active");
+  const [search, setSearch] = useState("");
+  const [openId, setOpenId] = useState("");
 
-  const reloadChats = useCallback(() => {
+  const reload = useCallback(() => {
     if (!adminPass()) return;
-    listSupportChats({ data: { password: adminPass() } })
+    listSupportTickets({ data: { password: adminPass(), view, search } })
       .then((res) => {
-        setChats(res.chats);
+        setTickets(res.tickets);
         setCounts(res.counts);
       })
       .catch(() => undefined);
-  }, []);
-
-  const reloadChat = useCallback((uid: string) => {
-    if (!adminPass() || !uid) return;
-    getSupportChat({ data: { password: adminPass(), uid } })
-      .then(setMessages)
-      .catch(() => undefined);
-  }, []);
+  }, [view, search]);
 
   useEffect(() => {
-    reloadChats();
-    const timer = window.setInterval(reloadChats, POLL_MS);
-    return () => window.clearInterval(timer);
-  }, [reloadChats]);
+    if (openId) return;
+    const first = window.setTimeout(reload, search ? 300 : 0);
+    const timer = window.setInterval(reload, POLL_MS);
+    return () => {
+      window.clearTimeout(first);
+      window.clearInterval(timer);
+    };
+  }, [reload, openId, search]);
 
-  useEffect(() => {
-    if (!openUid) return;
-    reloadChat(openUid);
-    const timer = window.setInterval(() => reloadChat(openUid), POLL_MS);
-    return () => window.clearInterval(timer);
-  }, [openUid, reloadChat]);
+  if (openId) return <AdminSupportTicket ticketId={openId} onBack={() => setOpenId("")} />;
 
-  useEffect(() => {
-    bottomRef.current?.scrollIntoView({ block: "end" });
-  }, [messages.length, openUid]);
-
-  const openChat = (uid: string) => {
-    setMessages([]);
-    setOpenUid(uid);
-    // The fetch marks the chat read; refresh the list so the badge clears.
-    window.setTimeout(reloadChats, 500);
-  };
-
-  const reply = () => {
-    const text = draft.trim();
-    if (!text || !openUid || sending) return;
-    setSending(true);
-    sendSupportReply({ data: { password: adminPass(), uid: openUid, text } })
-      .then((res) => {
-        if (!res.ok) {
-          toast.error(res.error);
-          return;
-        }
-        setDraft("");
-        setMessages((prev) =>
-          prev.some((m) => m.id === res.message.id) ? prev : [...prev, res.message],
-        );
-        reloadChats();
-      })
-      .catch(() => toast.error("Could not send reply"))
-      .finally(() => setSending(false));
-  };
-
-  const open = chats.find((c) => c.uid === openUid);
-
-  // Chat view (on mobile it replaces the list).
-  if (openUid) {
-    return (
-      <AdminCard title={open ? `${open.nickname || "Player"} · UID ${open.uid}` : `UID ${openUid}`}>
-        <div className="flex h-[70vh] flex-col">
-          <div className="mb-2 flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setOpenUid("")}
-              className="flex items-center gap-1 rounded-lg border border-adm-border px-2 py-1 text-[13px] font-semibold active:scale-95"
-            >
-              <ChevronLeft className="h-4 w-4" /> All Chats
-            </button>
-            {open?.phone ? <span className="text-[13px] opacity-70">{open.phone}</span> : null}
-          </div>
-          <div className="flex-1 space-y-2 overflow-y-auto rounded-xl border border-adm-border bg-adm-red-dark p-3">
-            {messages.length === 0 ? (
-              <p className="pt-6 text-center text-[14px] opacity-60">No messages</p>
-            ) : (
-              messages.map((m) => (
-                <div key={m.id} className={`flex ${m.sender === "admin" ? "justify-end" : "justify-start"}`}>
-                  <div
-                    className={`max-w-[85%] rounded-2xl px-3 py-2 text-[14px] leading-6 shadow-sm ${
-                      m.sender === "admin"
-                        ? "rounded-br-sm bg-adm-blue text-white"
-                        : "rounded-bl-sm border border-adm-border bg-adm-red"
-                    }`}
-                  >
-                    <p translate="no" dir="auto" className="whitespace-pre-wrap break-words">
-                      {m.body}
-                    </p>
-                    <time
-                      translate="no"
-                      className={`mt-0.5 block text-[10px] ${m.sender === "admin" ? "text-white/70" : "opacity-60"}`}
-                    >
-                      {m.sender === "admin" ? brand.siteName : "Player"} ·{" "}
-                      {new Date(m.createdAt).toLocaleString("bn-BD", {
-                        day: "numeric",
-                        month: "short",
-                        hour: "2-digit",
-                        minute: "2-digit",
-                      })}
-                    </time>
-                  </div>
-                </div>
-              ))
-            )}
-            <div ref={bottomRef} />
-          </div>
-          <form
-            className="mt-2 flex gap-2"
-            onSubmit={(event) => {
-              event.preventDefault();
-              reply();
-            }}
-          >
-            <input
-              value={draft}
-              onChange={(event) => setDraft(event.target.value)}
-              placeholder="Type a reply..."
-              className={admInput}
-            />
-            <button type="submit" disabled={sending || !draft.trim()} className={`${admBtn} flex items-center gap-1`}>
-              <Send className="h-4 w-4" /> Send
-            </button>
-          </form>
-        </div>
-      </AdminCard>
-    );
-  }
-
-  // Inbox list: one row per player, so chats never mix.
-  const shown = filter ? chats.filter((c) => c.topics.includes(filter)) : chats;
+  const shown = filter ? tickets.filter((t) => t.topic === filter) : tickets;
   const cards = [
     { key: "deposit" as const, title: "Deposit Not Received", n: counts.deposit, unit: "requests", cls: "bg-gradient-to-br from-adm-green to-adm-green/70", Icon: Wallet },
     { key: "withdraw" as const, title: "Withdrawal Problem", n: counts.withdraw, unit: "requests", cls: "bg-gradient-to-br from-destructive to-destructive/70", Icon: Wallet },
@@ -190,16 +66,33 @@ export function AdminSupport() {
         </button>
       ))}
     </div>
-    <AdminCard title={filter ? `Customer Service — ${filter === "deposit" ? "Deposit" : "Withdrawal"} Chat` : "Customer Service — Player Chat"}>
+    <AdminCard title={filter ? `Customer Service — ${filter === "deposit" ? "Deposit" : "Withdrawal"} Tickets` : "Customer Service — Tickets"}>
+      <div className="mb-3 flex gap-2">
+        {(["active", "closed"] as const).map((k) => (
+          <button key={k} type="button" onClick={() => setView(k)} className={`flex-1 rounded-lg border border-adm-border px-3 py-2 text-[13px] font-bold ${view === k ? "bg-adm-blue text-white" : ""}`}>
+            {k === "active" ? "Active Tickets" : "Closed Tickets"}
+          </button>
+        ))}
+      </div>
+      <label className="relative mb-3 block">
+        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 opacity-60" />
+        <input
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
+          placeholder="Search by Ticket ID, UID, phone or name"
+          aria-label="Search tickets"
+          className={`${admInput} pl-9`}
+        />
+      </label>
       {shown.length === 0 ? (
-        <p className="py-6 text-center text-[14px] opacity-60">No messages received yet</p>
+        <p className="py-6 text-center text-[14px] opacity-60">{view === "active" ? "No active tickets" : "No closed tickets"}</p>
       ) : (
         <ul className="space-y-2">
-          {shown.map((chat) => (
-            <li key={chat.uid}>
+          {shown.map((ticket) => (
+            <li key={ticket.id}>
               <button
                 type="button"
-                onClick={() => openChat(chat.uid)}
+                onClick={() => setOpenId(ticket.id)}
                 className="flex w-full items-center gap-3 rounded-xl border border-adm-border bg-adm-red-dark px-3 py-2.5 text-left active:scale-[0.98]"
               >
                 <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-adm-border bg-adm-red">
@@ -207,27 +100,24 @@ export function AdminSupport() {
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="flex items-center gap-2">
-                    <span className="truncate text-[15px] font-bold">
-                      {chat.nickname || "Player"} · UID {chat.uid}
-                    </span>
-                    {chat.unread > 0 ? (
+                    <span translate="no" className="shrink-0 text-[13px] font-bold">{ticket.ticketNo}</span>
+                    <TicketStatusBadge status={ticket.status} />
+                    {ticket.unread > 0 ? (
                       <span className="grid h-5 min-w-5 shrink-0 place-items-center rounded-full bg-destructive px-1 text-[11px] font-bold text-destructive-foreground">
-                        {chat.unread > 99 ? "99+" : chat.unread}
+                        {ticket.unread > 99 ? "99+" : ticket.unread}
                       </span>
                     ) : null}
                   </span>
+                  <span className="block truncate text-[14px] font-bold">
+                    {ticket.nickname || "Player"} · UID {ticket.uid}
+                  </span>
                   <span translate="no" className="block truncate text-[13px] opacity-70">
-                    {chat.lastSender === "admin" ? "You: " : ""}
-                    {chat.lastMessage}
+                    {ticket.lastSender === "admin" ? "You: " : ""}
+                    {ticket.lastMessage}
                   </span>
                 </span>
                 <time translate="no" className="shrink-0 text-[11px] opacity-60">
-                  {new Date(chat.lastAt).toLocaleString("bn-BD", {
-                    day: "numeric",
-                    month: "short",
-                    hour: "2-digit",
-                    minute: "2-digit",
-                  })}
+                  {new Date(ticket.lastAt).toLocaleString("bn-BD", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
                 </time>
               </button>
             </li>
@@ -240,69 +130,3 @@ export function AdminSupport() {
     </>
   );
 }
-
-const TOPIC_LABEL: Record<SupportTopic, string> = { deposit: "Deposit", withdraw: "Withdrawal", other: "Other" };
-
-/** Admin editor for the chat welcome text and menu options with their auto replies. */
-function AutoReplyEditor() {
-  const [cfg, setCfg] = useState<SupportConfig | null>(null);
-  const [saving, setSaving] = useState(false);
-  useEffect(() => {
-    getSupportConfig().then(setCfg).catch(() => setCfg(DEFAULT_SUPPORT_CONFIG));
-  }, []);
-  if (!cfg) return <AdminCard title="Auto Reply"><p className="py-6 text-center opacity-60">Loading...</p></AdminCard>;
-  const setOpt = (i: number, patch: Partial<SupportConfig["options"][number]>) =>
-    setCfg({ ...cfg, options: cfg.options.map((o, j) => (j === i ? { ...o, ...patch } : o)) });
-  const save = () => {
-    setSaving(true);
-    saveSupportConfig({ data: { password: adminPass(), config: cfg } })
-      .then(() => toast.success("has been saved"))
-      .catch(() => toast.error("Not saved — fill in all fields"))
-      .finally(() => setSaving(false));
-  };
-  return (
-    <AdminCard title="Auto Reply — Welcome message and options">
-      <label htmlFor="support-welcome" className="mb-1 block text-[13px] font-semibold">Welcome message</label>
-      <textarea id="support-welcome" value={cfg.welcome} onChange={(e) => setCfg({ ...cfg, welcome: e.target.value })} rows={3} className={admInput} />
-      <p className="mt-3 text-[13px] opacity-70">An auto-reply will be sent if the player selects an option below। "Type will open" If enabled, players will be able to send messages।</p>
-      <div className="mt-2 space-y-3">
-        {cfg.options.map((o, i) => (
-          <div key={o.id} className="space-y-2 rounded-xl border border-adm-border bg-adm-red-dark p-3">
-            <div className="flex gap-2">
-              <input value={o.label} onChange={(e) => setOpt(i, { label: e.target.value })} placeholder="Option Name" className={admInput} />
-              <button type="button" aria-label="Delete" disabled={cfg.options.length <= 1} onClick={() => setCfg({ ...cfg, options: cfg.options.filter((_, j) => j !== i) })} className="rounded-lg border border-adm-border px-2 disabled:opacity-40">
-                <Trash2 className="h-4 w-4" />
-              </button>
-            </div>
-            <textarea value={o.reply} onChange={(e) => setOpt(i, { reply: e.target.value })} rows={3} placeholder="Auto Reply" className={admInput} />
-            <div className="flex flex-wrap items-center gap-2 text-[13px]">
-              {(parseMigrationValue0(Object.keys(TOPIC_LABEL))).map((tp) => (
-                <button key={tp} type="button" onClick={() => setOpt(i, { topic: tp })} className={`rounded-full border border-adm-border px-3 py-1 ${o.topic === tp ? "bg-adm-blue text-white" : ""}`}>
-                  {TOPIC_LABEL[tp]}
-                </button>
-              ))}
-              <label className="ml-auto flex items-center gap-1">
-                <input type="checkbox" checked={o.unlock} onChange={(e) => setOpt(i, { unlock: e.target.checked })} /> Type will open
-              </label>
-            </div>
-          </div>
-        ))}
-      </div>
-      <div className="mt-3 flex flex-wrap gap-2">
-        <button type="button" disabled={cfg.options.length >= 12} onClick={() => setCfg({ ...cfg, options: [...cfg.options, { id: crypto.randomUUID().slice(0, 8), label: "New Option", reply: "", topic: "other", unlock: true }] })} className="flex items-center gap-1 rounded-lg border border-adm-border px-3 py-2 text-[14px] font-semibold">
-          <Plus className="h-4 w-4" /> Add Option
-        </button>
-        <button type="button" onClick={() => setCfg(DEFAULT_SUPPORT_CONFIG)} className="rounded-lg border border-adm-border px-3 py-2 text-[14px]">Default</button>
-        <button type="button" disabled={saving} onClick={save} className={`${admBtn} ml-auto`}>SAVE</button>
-      </div>
-    </AdminCard>
-  );
-}
-
-function parseMigrationValue0(input: unknown): SupportTopic[] {
-  
-  if (!migrationScoped5(input)) throw new Error("Invalid imported data");
-  return input;
-}
-
-function migrationScoped5(value: unknown): value is SupportTopic[] { return (Array.isArray(value) && value.every((item0: unknown) => (item0 === "deposit" || item0 === "withdraw" || item0 === "other"))); }

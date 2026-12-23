@@ -2,157 +2,91 @@ import { requireMigrationAdmin, requireMigrationUser } from "./migration-access"
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { SUPPORT_TOPICS, countSupport, resolveSupportConfig, supportConfigSchema } from "./support-config";
+import {
+  SUPPORT_IMAGE_MAX_BYTES,
+  SUPPORT_IMAGE_TYPES,
+  SUPPORT_MAX_IMAGES,
+  ownsSupportImagePath,
+  type SupportChatMessage,
+  type SupportTicket,
+} from "./support-tickets";
 
-export type SupportChatMessage = {
-  id: string;
-  uid: string;
-  sender: "user" | "admin";
-  body: string;
-  createdAt: string;
+export type { SupportChatMessage, SupportTicket } from "./support-tickets";
+
+const playerShape = { uid: z.string().max(40).optional() };
+const imagesShape = z.array(z.string().max(200)).max(SUPPORT_MAX_IMAGES).default([]);
+const uploadShape = {
+  contentType: z.enum(SUPPORT_IMAGE_TYPES),
+  size: z.number().int().positive().max(SUPPORT_IMAGE_MAX_BYTES),
 };
-
-type MessageRow = {
-  id: string;
-  uid: string;
-  sender: string;
-  body: string;
-  read_by_admin: boolean;
-  read_by_user: boolean;
-  created_at: string;
+const messageShape = {
+  text: z.string().max(2000).default(""),
+  images: imagesShape,
 };
+const hasContent = (d: { text: string; images: string[] }) => d.text.trim().length > 0 || d.images.length > 0;
 
-function toMessage(row: MessageRow): SupportChatMessage {
-  return {
-    id: row.id,
-    uid: row.uid,
-    sender: row.sender === "admin" ? "admin" : "user",
-    body: row.body,
-    createdAt: row.created_at,
-  };
-}
-
-/**
- * Resolves which account a player chat belongs to. A signed-in player proves
- * ownership with phone + password; a guest proves it with a UID that exists.
- * Returns the account uid or null when verification fails, so one player can
- * never read or write another player's chat.
- */
-async function resolvePlayerUid(data: { uid: string; phone?: string | undefined; password?: string | undefined }) {
-  const { findAccountByUid, loginAccountRow } = await import("./accounts.server");
-  if (data.phone && data.password) {
-    const check = await loginAccountRow(data.phone, data.password);
-    return check.ok ? check.account.uid : null;
-  }
-  const row = await findAccountByUid(data.uid.trim());
-  return row?.uid ?? null;
-}
-
-const playerShape = {
-  uid: z.string().min(1).max(40),
-  phone: z.string().max(40).optional(),
-  password: z.string().max(80).optional(),
-};
-
-/** Player sends a message to support. Returns the stored row. */
+/** Member sends a message: it joins their active ticket, or opens a new one when none is active. */
 export const sendSupportMessage = createServerFn({ method: "POST" })
   .middleware([requireMigrationUser])
   .inputValidator((d: unknown) =>
-    z.object({ ...playerShape, text: z.string().min(1).max(2000), topic: z.enum(SUPPORT_TOPICS).optional() }).parse(d),
+    z
+      .object({ ...playerShape, ...messageShape, topic: z.enum(SUPPORT_TOPICS).optional() })
+      .refine(hasContent)
+      .parse(d),
   )
-  .handler(async ({ data }) => {
-    const uid = await resolvePlayerUid(data);
-    if (!uid) return { ok: false as const, error: "অ্যাকাউন্ট যাচাই হয়নি" };
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: row, error } = await supabaseAdmin
-      .from("support_messages")
-      .insert({ uid, sender: "user", body: data.text.trim(), topic: data.topic ?? "" })
-      .select("id, uid, sender, body, read_by_admin, read_by_user, created_at")
-      .single();
-    if (error) throw new Error(error.message);
-    return { ok: true as const, message: toMessage(row) };
+  .handler(async ({ data, context }) => {
+    const uid = context.account.uid;
+    if (!data.images.every((path) => ownsSupportImagePath({ uid }, path))) {
+      return { ok: false as const, error: "ছবিটি গ্রহণ করা যায়নি" };
+    }
+    const { postSupportMessage } = await import("./support-tickets.server");
+    const result = await postSupportMessage({
+      uid,
+      userId: context.userId,
+      sender: "user",
+      body: data.text.trim(),
+      topic: data.topic ?? "",
+      images: data.images,
+    });
+    if (!result.ok) return { ok: false as const, error: "মেসেজ পাঠানো যায়নি" };
+    return result;
   });
 
-/** Player fetches their own chat; admin messages are marked read. */
+/** Member fetches only their active ticket's conversation; closed tickets are never returned. */
 export const getSupportMessages = createServerFn({ method: "POST" })
   .middleware([requireMigrationUser])
   .inputValidator((d: unknown) => z.object(playerShape).parse(d))
-  .handler(async ({ data }) => {
-    const uid = await resolvePlayerUid(data);
-    if (!uid) return { ok: false as const, messages: [] as SupportChatMessage[] };
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: rows, error } = await supabaseAdmin
-      .from("support_messages")
-      .select("id, uid, sender, body, read_by_admin, read_by_user, created_at")
-      .eq("uid", uid)
-      .order("created_at", { ascending: true })
-      .limit(500);
-    if (error) throw new Error(error.message);
-    await supabaseAdmin
-      .from("support_messages")
-      .update({ read_by_user: true })
-      .eq("uid", uid)
-      .eq("sender", "admin")
-      .eq("read_by_user", false);
-    return { ok: true as const, messages: (rows as MessageRow[]).map(toMessage) };
+  .handler(async ({ context }) => {
+    const { activeTicketFor, ticketMessages, markReadByUser } = await import("./support-tickets.server");
+    const ticket = await activeTicketFor(context.account.uid);
+    const uid = context.account.uid;
+    if (!ticket) return { ok: true as const, uid, ticket: null, messages: [] as SupportChatMessage[] };
+    const messages = await ticketMessages(ticket.id);
+    await markReadByUser(ticket.id);
+    return { ok: true as const, uid, ticket, messages };
   });
 
-export type SupportChatSummary = {
-  uid: string;
-  nickname: string;
-  phone: string;
-  lastMessage: string;
-  lastSender: "user" | "admin";
-  lastAt: string;
-  unread: number;
-  topics: string[];
-};
+/** Member asks for a one-time upload link for one validated image. */
+export const createSupportUpload = createServerFn({ method: "POST" })
+  .middleware([requireMigrationUser])
+  .inputValidator((d: unknown) => z.object({ ...playerShape, ...uploadShape }).parse(d))
+  .handler(async ({ data, context }) => {
+    const { createImageUpload } = await import("./support-tickets.server");
+    return createImageUpload({ uid: context.account.uid }, data.contentType);
+  });
 
-/** Admin: every player's chat, newest activity first, with unread counts. */
-export const listSupportChats = createServerFn({ method: "POST" })
+/** Admin: active or closed tickets, searchable by ticket ID and member details. */
+export const listSupportTickets = createServerFn({ method: "POST" })
   .middleware([requireMigrationAdmin])
-  .inputValidator((d: unknown) => z.object({ password: z.string() }).parse(d))
+  .inputValidator((d: unknown) =>
+    z.object({ password: z.string(), view: z.enum(["active", "closed"]), search: z.string().max(80).default("") }).parse(d),
+  )
   .handler(async ({ data }) => {
     const { assertAdmin } = await import("./lgpay.server");
     assertAdmin(data.password);
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: rows, error } = await supabaseAdmin
-      .from("support_messages")
-      .select("id, uid, sender, body, read_by_admin, read_by_user, created_at, topic")
-      .order("created_at", { ascending: false })
-      .limit(5000);
-    if (error) throw new Error(error.message);
-    const byUid = new Map<string, SupportChatSummary>();
-    for (const row of rows as (MessageRow & { topic: string })[]) {
-      const existing = byUid.get(row.uid);
-      const unread = row.sender === "user" && !row.read_by_admin ? 1 : 0;
-      if (existing) {
-        existing.unread += unread;
-        if (row.topic && !existing.topics.includes(row.topic)) existing.topics.push(row.topic);
-      } else {
-        byUid.set(row.uid, {
-          uid: row.uid,
-          nickname: "",
-          phone: "",
-          lastMessage: row.body,
-          lastSender: row.sender === "admin" ? "admin" : "user",
-          lastAt: row.created_at,
-          unread,
-          topics: row.topic ? [row.topic] : [],
-        });
-      }
-    }
-    const { data: accounts } = await supabaseAdmin
-      .from("app_accounts")
-      .select("uid, nickname, phone")
-      .in("uid", [...byUid.keys()]);
-    for (const a of (accounts ?? []) as { uid: string; nickname: string; phone: string }[]) {
-      const chat = byUid.get(a.uid);
-      if (chat) {
-        chat.nickname = a.nickname ?? "";
-        chat.phone = a.phone ?? "";
-      }
-    }
-    return { chats: [...byUid.values()], counts: countSupport(rows) };
+    const { listTickets, supportCountRows } = await import("./support-tickets.server");
+    const [tickets, rows] = await Promise.all([listTickets(data.view, data.search), supportCountRows()]);
+    return { tickets, counts: countSupport(rows) };
   });
 
 /** Public: welcome text and menu options for the player chat. */
@@ -173,52 +107,68 @@ export const saveSupportConfig = createServerFn({ method: "POST" })
     return { ok: true as const };
   });
 
-/** Admin: one player's full chat; player messages are marked read. */
-export const getSupportChat = createServerFn({ method: "POST" })
+/** Admin: one ticket with its full history (also for closed tickets); member messages are marked read. */
+export const getSupportTicket = createServerFn({ method: "POST" })
   .middleware([requireMigrationAdmin])
-  .inputValidator((d: unknown) =>
-    z.object({ password: z.string(), uid: z.string().min(1).max(40) }).parse(d),
-  )
+  .inputValidator((d: unknown) => z.object({ password: z.string(), ticketId: z.string().uuid() }).parse(d))
   .handler(async ({ data }) => {
     const { assertAdmin } = await import("./lgpay.server");
     assertAdmin(data.password);
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: rows, error } = await supabaseAdmin
-      .from("support_messages")
-      .select("id, uid, sender, body, read_by_admin, read_by_user, created_at")
-      .eq("uid", data.uid.trim())
-      .order("created_at", { ascending: true })
-      .limit(500);
-    if (error) throw new Error(error.message);
-    await supabaseAdmin
-      .from("support_messages")
-      .update({ read_by_admin: true })
-      .eq("uid", data.uid.trim())
-      .eq("sender", "user")
-      .eq("read_by_admin", false);
-    return (rows as MessageRow[]).map(toMessage);
+    const { ticketById, ticketMessages, markReadByAdmin } = await import("./support-tickets.server");
+    const ticket: SupportTicket | null = await ticketById(data.ticketId);
+    if (!ticket) return { ok: false as const };
+    const messages = await ticketMessages(ticket.id);
+    await markReadByAdmin(ticket.id);
+    return { ok: true as const, ticket, messages };
   });
 
-/** Admin replies to one player's chat. */
+/** Admin replies inside an active ticket; a closed ticket never accepts new messages. */
 export const sendSupportReply = createServerFn({ method: "POST" })
   .middleware([requireMigrationAdmin])
   .inputValidator((d: unknown) =>
-    z
-      .object({ password: z.string(), uid: z.string().min(1).max(40), text: z.string().min(1).max(2000) })
-      .parse(d),
+    z.object({ password: z.string(), ticketId: z.string().uuid(), ...messageShape }).refine(hasContent).parse(d),
   )
+  .handler(async ({ data, context }) => {
+    const { assertAdmin } = await import("./lgpay.server");
+    assertAdmin(data.password);
+    if (!data.images.every((path) => ownsSupportImagePath("admin", path))) {
+      return { ok: false as const, error: "Image was not accepted" };
+    }
+    const { postSupportMessage } = await import("./support-tickets.server");
+    const result = await postSupportMessage({
+      uid: "",
+      userId: context.userId,
+      sender: "admin",
+      body: data.text.trim(),
+      topic: "",
+      images: data.images,
+      ticketId: data.ticketId,
+    });
+    if (!result.ok) return { ok: false as const, error: "This ticket is closed" };
+    return result;
+  });
+
+/** Admin marks a ticket In Progress or closes it. */
+export const setSupportTicketStatus = createServerFn({ method: "POST" })
+  .middleware([requireMigrationAdmin])
+  .inputValidator((d: unknown) =>
+    z.object({ password: z.string(), ticketId: z.string().uuid(), status: z.enum(["in_progress", "closed"]) }).parse(d),
+  )
+  .handler(async ({ data, context }) => {
+    const { assertAdmin } = await import("./lgpay.server");
+    assertAdmin(data.password);
+    const { setTicketStatus } = await import("./support-tickets.server");
+    const changed = await setTicketStatus(data.ticketId, data.status, context.userId);
+    return { ok: changed };
+  });
+
+/** Admin asks for a one-time upload link for one validated image. */
+export const createSupportAdminUpload = createServerFn({ method: "POST" })
+  .middleware([requireMigrationAdmin])
+  .inputValidator((d: unknown) => z.object({ password: z.string(), ...uploadShape }).parse(d))
   .handler(async ({ data }) => {
     const { assertAdmin } = await import("./lgpay.server");
     assertAdmin(data.password);
-    const { findAccountByUid } = await import("./accounts.server");
-    const account = await findAccountByUid(data.uid.trim());
-    if (!account) return { ok: false as const, error: "এই UID-এর কোনো প্লেয়ার নেই" };
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: row, error } = await supabaseAdmin
-      .from("support_messages")
-      .insert({ uid: account.uid, sender: "admin", body: data.text.trim() })
-      .select("id, uid, sender, body, read_by_admin, read_by_user, created_at")
-      .single();
-    if (error) throw new Error(error.message);
-    return { ok: true as const, message: toMessage(row) };
+    const { createImageUpload } = await import("./support-tickets.server");
+    return createImageUpload("admin", data.contentType);
   });

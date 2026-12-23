@@ -30,18 +30,13 @@ import {
 } from "@/components/ai-elements/prompt-input";
 import { Shimmer } from "@/components/ai-elements/shimmer";
 import { getCurrentAccount } from "@/lib/user-data";
-import { getSupportConfig, getSupportMessages, sendSupportMessage } from "@/lib/support-chat.functions";
+import { createSupportUpload, getSupportConfig, getSupportMessages, sendSupportMessage, type SupportChatMessage } from "@/lib/support-chat.functions";
+import { ChatImage, imageName } from "@/components/support/ChatImage";
+import { CopyMessageButton, MessageBody } from "@/components/support/MessageBody";
+import { SUPPORT_IMAGE_MAX_BYTES, SUPPORT_IMAGE_TYPES, SUPPORT_MAX_IMAGES, TICKET_STATUS_LABEL, conversationReset, type SupportImage, type SupportTicket } from "@/lib/support-tickets";
+import { blobFromUrl, uploadSupportImage } from "@/lib/support-upload";
 import { DEFAULT_SUPPORT_CONFIG, type SupportConfig, type SupportOption } from "@/lib/support-config";
 
-/** Verified identity for the live chat: signed-in players prove ownership with
- * phone + password, guests with their UID, so chats never mix between players. */
-function supportAuth(uid: string) {
-  const account = getCurrentAccount();
-  if (account && account.uid === uid) {
-    return { uid, phone: account.phone, password: account.password };
-  }
-  return { uid };
-}
 import { brandText, useBranding } from "@/lib/branding";
 
 export const Route = createFileRoute("/support")({
@@ -61,6 +56,7 @@ function SupportPage() {
   const [replying, setReplying] = useState(false);
   const [config, setConfig] = useState<SupportConfig>(DEFAULT_SUPPORT_CONFIG);
   const [unlocked, setUnlocked] = useState(false);
+  const [ticket, setTicket] = useState<SupportTicket | null>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
@@ -84,7 +80,10 @@ function SupportPage() {
   useEffect(() => {
     if (!ready) return;
     try {
-      window.localStorage.setItem(SUPPORT_CHAT_KEY, JSON.stringify(messages));
+      window.localStorage.setItem(
+        SUPPORT_CHAT_KEY,
+        JSON.stringify(messages.filter((m) => !m.id.startsWith("srv-") && !m.files?.length)),
+      );
     } catch {
       // Large attachments may exceed this browser's local storage quota.
     }
@@ -94,41 +93,39 @@ function SupportPage() {
     if (uid && !replying) inputRef.current?.focus();
   }, [uid, replying, messages.length]);
 
-  // Live chat: pull this player's server-side conversation (including admin
-  // replies) on load and then every few seconds, merging only new messages.
+  // Live chat: the server only ever returns the active ticket. When that ticket
+  // is closed (or replaced), the old conversation is cleared from this window.
   useEffect(() => {
     if (!ready || !uid) return;
     let cancelled = false;
     const pull = () => {
-      getSupportMessages({ data: supportAuth(uid) })
+      getSupportMessages({ data: {} })
         .then((res) => {
           if (cancelled || !res.ok) return;
+          const previous = window.localStorage.getItem(SUPPORT_TICKET_KEY) ?? "";
+          const reset = conversationReset(previous, res.ticket?.id ?? null);
+          if (res.ticket) window.localStorage.setItem(SUPPORT_TICKET_KEY, res.ticket.id);
+          else window.localStorage.removeItem(SUPPORT_TICKET_KEY);
+          if (reset && !res.ticket) toast.info(t("আপনার টিকিটটি বন্ধ করা হয়েছে। নতুন মেসেজ পাঠালে নতুন টিকিট খুলবে।"));
+          if (res.uid !== uid) {
+            window.localStorage.setItem(SUPPORT_UID_KEY, res.uid);
+            setUid(res.uid);
+          }
+          setTicket(res.ticket);
           setMessages((current) => {
-            const known = new Set(current.map((m) => m.id));
-            const fresh = res.messages
-              .filter((m) => !known.has(`srv-${m.id}`))
-              .map(
-                (m): SupportMessage => ({
-                  id: `srv-${m.id}`,
-                  role: m.sender === "user" ? "user" : "assistant",
-                  text: m.body,
-                  createdAt: m.createdAt,
-                  server: true,
-                }),
-              );
-            if (fresh.length === 0) return current;
-            return [...current, ...fresh].toSorted((a, b) => a.createdAt.localeCompare(b.createdAt));
+            const local = reset ? [welcomeMessage()] : current.filter((m) => !m.id.startsWith("srv-"));
+            return [...local, ...res.messages.map(fromServer)].toSorted((a, b) => a.createdAt.localeCompare(b.createdAt));
           });
         })
         .catch(() => undefined);
     };
     pull();
-    const timer = window.setInterval(pull, 5000);
+    const timer = window.setInterval(pull, 3000);
     return () => {
       cancelled = true;
       window.clearInterval(timer);
     };
-  }, [ready, uid]);
+  }, [ready, uid, t]);
 
   const sendMessage = useCallback((text: string, files: FileUIPart[] = [], option?: SupportOption) => {
     const clean = text.trim();
@@ -146,18 +143,31 @@ function SupportPage() {
       createdAt: new Date().toISOString(),
     };
     setMessages((current) => [...current, userMessage]);
-    // Also deliver it to the admin inbox; on success the local copy takes the
-    // server id so the polling merge never duplicates it.
-    void sendSupportMessage({
-      data: { ...supportAuth(uid), text: clean || "(ছবি/ফাইল পাঠিয়েছে)", ...(option ? { topic: option.topic } : {}) },
-    })
-      .then((res) => {
-        if (!res.ok) return;
-        setMessages((current) =>
-          current.map((m) => (m.id === userMessage.id ? { ...m, id: `srv-${res.message.id}` } : m)),
-        );
-      })
-      .catch(() => undefined);
+    // Deliver it to support: images are uploaded first, then the message joins
+    // the active ticket (or opens a new one when the last ticket was closed).
+    void (async () => {
+      try {
+        const images: string[] = [];
+        for (const file of files) {
+          const blob = await blobFromUrl(file.url);
+          images.push(await uploadSupportImage(blob, (meta) => createSupportUpload({ data: meta })));
+        }
+        const res = await sendSupportMessage({
+          data: { text: clean, images, ...(option ? { topic: option.topic } : {}) },
+        });
+        if (!res.ok) throw new Error(res.error);
+        window.localStorage.setItem(SUPPORT_TICKET_KEY, res.ticket.id);
+        setTicket(res.ticket);
+        setMessages((current) => {
+          const rest = current.filter((m) => m.id !== userMessage.id && m.id !== `srv-${res.message.id}`);
+          return [...rest, fromServer(res.message)].toSorted((a, b) => a.createdAt.localeCompare(b.createdAt));
+        });
+        if (images.length > 0) toast.success(t("ছবি পাঠানো হয়েছে"));
+      } catch (error) {
+        setMessages((current) => current.filter((m) => m.id !== userMessage.id));
+        toast.error(error instanceof Error && files.length > 0 ? error.message : t("মেসেজ পাঠানো যায়নি"));
+      }
+    })();
     setReplying(true);
     window.setTimeout(() => {
       const replyText = option
@@ -182,7 +192,7 @@ function SupportPage() {
       });
       setReplying(false);
     }, 650);
-  }, [replying, uid, unlocked]);
+  }, [replying, unlocked, t]);
 
   const submitUid = () => {
     const clean = draftUid.trim();
@@ -265,7 +275,9 @@ function SupportPage() {
       </header>
 
       <div className="grid grid-cols-[1fr_auto_1fr] items-center border-b border-support-line bg-support-panel px-4 py-2 text-xs text-support-muted">
-        <span />
+        <span translate="no" className="font-semibold text-support-ink">
+          {ticket ? `${ticket.ticketNo} · ${TICKET_STATUS_LABEL[ticket.status]}` : ""}
+        </span>
         <span className="font-semibold text-support-ink">Hello everyone</span>
         <span className="justify-self-end" translate="no">UID: {uid}</span>
       </div>
@@ -279,9 +291,19 @@ function SupportPage() {
                   ? "rounded-2xl rounded-br-sm bg-support-blue px-3.5 py-2.5 !text-support-on-blue shadow-sm group-[.is-user]:bg-support-blue group-[.is-user]:!text-support-on-blue"
                   : "max-w-[90%] rounded-2xl rounded-bl-sm border border-support-line bg-support-panel px-3.5 py-2.5 !text-support-ink shadow-sm"}
               >
-                <p translate="no" dir="auto" className="support-message-text whitespace-pre-wrap break-words text-[15px] leading-6">
-                  {message.role === "assistant" && !message.server ? brandText(t(message.welcome ? config.welcome : message.text), brand.siteName) : message.text}
-                </p>
+                {message.text ? (
+                  <MessageBody
+                    className="support-message-text text-[15px] leading-6"
+                    text={message.role === "assistant" && !message.server ? brandText(t(message.welcome ? config.welcome : message.text), brand.siteName) : message.text}
+                  />
+                ) : null}
+                {message.images?.length ? (
+                  <div className="grid gap-2">
+                    {message.images.map((image) => (
+                      <ChatImage key={image.path} url={image.url} name={imageName(image.path)} />
+                    ))}
+                  </div>
+                ) : null}
                 {message.files?.length ? (
                   <div className="grid gap-2">
                     {message.files.map((file, index) => (
@@ -289,9 +311,14 @@ function SupportPage() {
                     ))}
                   </div>
                 ) : null}
-                <time translate="no" className={message.role === "user" ? "self-end text-[11px] font-medium text-support-on-blue" : "text-[11px] font-medium text-support-muted"}>
-                  {new Date(message.createdAt).toLocaleTimeString(language === "bn" ? "bn-BD" : language === "ur" ? "ur-PK" : "en-US", { hour: "2-digit", minute: "2-digit" })}
-                </time>
+                <div className={`flex items-center justify-between gap-2 ${message.role === "user" ? "text-support-on-blue" : "text-support-muted"}`}>
+                  <time translate="no" className="text-[11px] font-medium">
+                    {new Date(message.createdAt).toLocaleTimeString(language === "bn" ? "bn-BD" : language === "ur" ? "ur-PK" : "en-US", { hour: "2-digit", minute: "2-digit" })}
+                  </time>
+                  <CopyMessageButton
+                    text={message.role === "assistant" && !message.server ? brandText(t(message.welcome ? config.welcome : message.text), brand.siteName) : message.text}
+                  />
+                </div>
               </MessageContent>
             </Message>
           ))}
@@ -326,11 +353,11 @@ function SupportPage() {
           <p className="mb-2 text-center text-[12px] font-semibold text-support-muted">{t("মেসেজ লিখতে উপরের একটি অপশন নির্বাচন করুন")}</p>
         ) : null}
         <PromptInput
-          accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.txt,.zip"
+          accept={SUPPORT_IMAGE_TYPES.join(",")}
           multiple
-          maxFiles={3}
-          maxFileSize={1024 * 1024}
-          onError={({ code }) => toast.error(t(code === "max_file_size" ? "প্রতিটি ফাইল ১ MB-এর মধ্যে দিন" : "সর্বোচ্চ ৩টি ছবি বা ফাইল দিন"))}
+          maxFiles={SUPPORT_MAX_IMAGES}
+          maxFileSize={SUPPORT_IMAGE_MAX_BYTES}
+          onError={({ code }) => toast.error(t(code === "max_file_size" ? "প্রতিটি ছবি ৫ MB-এর মধ্যে দিন" : code === "accept" ? "শুধু JPG, PNG বা WEBP ছবি পাঠানো যাবে" : "সর্বোচ্চ ৩টি ছবি দিন"))}
           onSubmit={(message: PromptInputMessage) => sendMessage(message.text, message.files)}
           className={`rounded-2xl border-support-line bg-support-bg shadow-none ${unlocked ? "" : "pointer-events-none opacity-60"}`}
         >
@@ -348,11 +375,11 @@ function SupportPage() {
           <PromptInputFooter className="px-2 pb-2">
             <PromptInputTools>
               <PromptInputActionMenu>
-                <PromptInputActionMenuTrigger aria-label="ছবি বা ফাইল যোগ করুন">
+                <PromptInputActionMenuTrigger aria-label="ছবি যোগ করুন">
                   <Paperclip className="h-4 w-4" />
                 </PromptInputActionMenuTrigger>
                 <PromptInputActionMenuContent>
-                  <PromptInputActionAddAttachments label={t("ছবি বা ফাইল নির্বাচন করুন")} />
+                  <PromptInputActionAddAttachments label={t("ছবি নির্বাচন করুন")} />
                 </PromptInputActionMenuContent>
               </PromptInputActionMenu>
             </PromptInputTools>
@@ -374,6 +401,8 @@ type SupportMessage = {
   role: "user" | "assistant";
   text: string;
   files?: FileUIPart[];
+  /** Images stored with the ticket, shown through short-lived private links. */
+  images?: SupportImage[];
   createdAt: string;
   /** Came from the live chat server (admin reply or synced user message): never translate it. */
   server?: boolean;
@@ -418,6 +447,18 @@ function SupportAttachment({ file }: { file: FileUIPart }) {
 const SUPPORT_UID_KEY = "trclub_support_uid";
 const SUPPORT_CHAT_KEY = "trclub_support_messages";
 const SUPPORT_UNLOCK_KEY = "trclub_support_unlocked";
+const SUPPORT_TICKET_KEY = "trclub_support_ticket";
+
+function fromServer(m: SupportChatMessage): SupportMessage {
+  return {
+    id: `srv-${m.id}`,
+    role: m.sender === "user" ? "user" : "assistant",
+    text: m.body,
+    images: m.images,
+    createdAt: m.createdAt,
+    server: true,
+  };
+}
 
 const CASH_OUT_NOTICE = `📢 raxclub1.world Official Notice
 
