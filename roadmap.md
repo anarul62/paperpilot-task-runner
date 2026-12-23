@@ -1,4 +1,5 @@
 # Website migration
+- [ ] Match the latest reward videos with transparent game/task popups, real progress bars, light-glass Featured Games and UID-specific deposit/referral/turnover tasks with server-verified fixed rewards; full browser verification is running.
 - [x] Match the supplied reward video: clean light-glass game/task/result popups, compact Reward Center totals, and all recent transactions behind More; mobile/desktop artwork, overflow, real QA result/history and console checks passed.
 - [x] Upgrade Reward Control with real database settings, verified task sessions, atomic wallet claims, member history, admin aggregates/filter/export, and original-art animations; desktop/mobile, cooldown rejection, CSV, console and duplicate/balance invariants verified.
 - [x] Fix Website Settings validation for empty/partial category overrides and create the private branding image bucket. Browser checks passed for language save/reload, logo upload/reload/home display, banner add/reload/reset, category disable/enable/reload and mobile language changes; original artwork and enabled languages restored. Lint and 130 tests passed.

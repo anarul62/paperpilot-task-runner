@@ -1,0 +1,1 @@
+CREATE INDEX reward_custom_tasks_reward_type_idx ON public.reward_custom_tasks (reward_type);

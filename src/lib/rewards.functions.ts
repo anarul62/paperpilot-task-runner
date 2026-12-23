@@ -7,19 +7,25 @@ import {
   rewardTaskSchema,
   rewardUserSummarySchema,
 } from "./rewards";
+import { extraRewardTaskSchema } from "./reward-extra-tasks";
 
 export const loadMyRewards = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    const [{ data: settings, error: settingsError }, { data: summary, error: summaryError }] =
-      await Promise.all([
-        context.supabase.from("reward_settings").select("*"),
-        context.supabase.rpc("reward_user_summary"),
-      ]);
-    if (settingsError || summaryError) throw new Error("Reward data is unavailable");
+    const [
+      { data: settings, error: settingsError },
+      { data: summary, error: summaryError },
+      { data: customTasks, error: customTasksError },
+    ] = await Promise.all([
+      context.supabase.from("reward_settings").select("*"),
+      context.supabase.rpc("reward_user_summary"),
+      context.supabase.from("reward_custom_tasks").select("*").eq("enabled", true).or(`expires_at.is.null,expires_at.gt.${new Date().toISOString()}`),
+    ]);
+    if (settingsError || summaryError || customTasksError) throw new Error("Reward data is unavailable");
     return {
       settings: z.array(rewardSettingsSchema).parse(settings ?? []),
       summary: rewardUserSummarySchema.parse(summary),
+      customTasks: z.array(extraRewardTaskSchema).parse(customTasks ?? []),
     };
   });
 
@@ -48,6 +54,8 @@ export const submitMyRewardTask = createServerFn({ method: "POST" })
       verified: z.boolean(),
       status: z.enum(["started", "pending", "verified", "used"]),
       message: z.string().optional(),
+      progress: z.number().min(0).optional(),
+      target: z.number().min(0).optional(),
     }).parse(result);
   });
 

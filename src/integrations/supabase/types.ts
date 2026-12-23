@@ -749,6 +749,69 @@ export type Database = {
           },
         ]
       }
+      reward_custom_tasks: {
+        Row: {
+          created_at: string
+          created_by: string
+          enabled: boolean
+          expires_at: string | null
+          id: string
+          instructions: string
+          referral_min_deposit: number
+          referral_requirement: string
+          reward_amount: number
+          reward_type: string
+          target_value: number
+          task_type: string
+          title: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string
+          enabled?: boolean
+          expires_at?: string | null
+          id?: string
+          instructions?: string
+          referral_min_deposit?: number
+          referral_requirement?: string
+          reward_amount: number
+          reward_type: string
+          target_value: number
+          task_type: string
+          title?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          enabled?: boolean
+          expires_at?: string | null
+          id?: string
+          instructions?: string
+          referral_min_deposit?: number
+          referral_requirement?: string
+          reward_amount?: number
+          reward_type?: string
+          target_value?: number
+          task_type?: string
+          title?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reward_custom_tasks_reward_type_fkey"
+            columns: ["reward_type"]
+            isOneToOne: false
+            referencedRelation: "reward_settings"
+            referencedColumns: ["reward_type"]
+          },
+        ]
+      }
       reward_settings: {
         Row: {
           animation_enabled: boolean
@@ -834,11 +897,18 @@ export type Database = {
       reward_task_sessions: {
         Row: {
           created_at: string
+          custom_task_id: string | null
           expires_at: string
+          fixed_reward: number
           id: string
+          progress: number
+          referral_min_deposit: number
+          referral_requirement: string
           reward_type: string
           status: string
           submitted_at: string | null
+          target_value: number
+          task_type: string
           user_id: string
           verification_method: string
           verified_at: string | null
@@ -847,11 +917,18 @@ export type Database = {
         ComputedFields: never
         Insert: {
           created_at?: string
+          custom_task_id?: string | null
           expires_at: string
+          fixed_reward?: number
           id?: string
+          progress?: number
+          referral_min_deposit?: number
+          referral_requirement?: string
           reward_type: string
           status?: string
           submitted_at?: string | null
+          target_value?: number
+          task_type?: string
           user_id: string
           verification_method: string
           verified_at?: string | null
@@ -859,17 +936,31 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          custom_task_id?: string | null
           expires_at?: string
+          fixed_reward?: number
           id?: string
+          progress?: number
+          referral_min_deposit?: number
+          referral_requirement?: string
           reward_type?: string
           status?: string
           submitted_at?: string | null
+          target_value?: number
+          task_type?: string
           user_id?: string
           verification_method?: string
           verified_at?: string | null
           verified_by?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "reward_task_sessions_custom_task_id_fkey"
+            columns: ["custom_task_id"]
+            isOneToOne: false
+            referencedRelation: "reward_custom_tasks"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "reward_task_sessions_reward_type_fkey"
             columns: ["reward_type"]

@@ -34,7 +34,7 @@ export function AdminRewardTasks({ tasks }: { tasks: AdminRewardTask[] }) {
   return (
     <section className="min-w-0 max-w-full rounded-2xl border border-adm-border bg-adm-panel p-4 text-adm-ink">
       <h3 className="text-lg font-bold">Golden Egg & Reward Task Verification</h3>
-      <p className="mt-1 text-sm text-adm-ink/70">Only pending manual-review tasks can be approved. Deposit tasks are verified from completed deposit records.</p>
+      <p className="mt-1 text-sm text-adm-ink/70">Only pending manual-review tasks can be approved. UID extra tasks verify themselves from real deposit, referral or turnover records and appear here with their automatic verification method.</p>
       <ul className="mt-4 space-y-3">
         {tasks.length ? tasks.map((task) => (
           <li key={task.id} className="rounded-xl border border-adm-border bg-adm-red-dark p-3" translate="no">

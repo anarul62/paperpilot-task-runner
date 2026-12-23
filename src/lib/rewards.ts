@@ -55,12 +55,19 @@ export const rewardTaskSchema = z.object({
   user_id: z.string().uuid(),
   reward_type: rewardTypeSchema,
   status: z.enum(["started", "pending", "verified", "used", "rejected", "expired"]),
-  verification_method: z.enum(["manual_review", "verified_deposit"]),
+  verification_method: z.enum(["manual_review", "verified_deposit", "automatic"]),
   created_at: z.string(),
   submitted_at: z.string().nullable(),
   verified_at: z.string().nullable(),
   verified_by: z.string(),
   expires_at: z.string(),
+  custom_task_id: z.string().uuid().nullable().default(null),
+  task_type: z.enum(["link", "deposit", "referral", "turnover", "other"]).default("link"),
+  target_value: z.number().min(0).default(0),
+  fixed_reward: z.number().min(0).default(0),
+  referral_requirement: z.enum(["signup", "deposit"]).default("signup"),
+  referral_min_deposit: z.number().min(0).default(0),
+  progress: z.number().min(0).default(0),
 });
 export type RewardTask = z.infer<typeof rewardTaskSchema>;
 

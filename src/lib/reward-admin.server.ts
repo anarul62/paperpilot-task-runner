@@ -4,6 +4,8 @@ import {
   type RewardAdminData,
   type RewardFilters,
 } from "./rewards";
+import { extraRewardTaskSchema, type AdminExtraRewardTask } from "./reward-extra-tasks";
+import { z } from "zod";
 
 export async function assertRewardPermission(userId: string) {
   const { getAdminUserById } = await import("./admin-users.server");
@@ -49,6 +51,29 @@ export async function listRewardTaskReviews() {
     ...row,
     uid: byUser.get(row.user_id)?.uid ?? "",
     nickname: byUser.get(row.user_id)?.nickname ?? "",
+  }));
+}
+
+export async function listExtraRewardTaskRows(): Promise<AdminExtraRewardTask[]> {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { data, error } = await supabaseAdmin
+    .from("reward_custom_tasks")
+    .select("*")
+    .order("created_at", { ascending: false })
+    .order("id", { ascending: false })
+    .limit(200);
+  if (error) throw new Error("Extra reward tasks are unavailable");
+  const rows = z.array(extraRewardTaskSchema).parse(data ?? []);
+  const userIds = [...new Set(rows.map((row) => row.user_id))];
+  const { data: accounts, error: accountError } = userIds.length
+    ? await supabaseAdmin.from("app_accounts").select("user_id,uid,nickname").in("user_id", userIds)
+    : { data: [], error: null };
+  if (accountError) throw new Error("Extra task account data is unavailable");
+  const byUser = new Map((accounts ?? []).map((account) => [account.user_id, account]));
+  return rows.map((row) => ({
+    ...row,
+    user_uid: byUser.get(row.user_id)?.uid ?? "",
+    username: byUser.get(row.user_id)?.nickname ?? "",
   }));
 }
 

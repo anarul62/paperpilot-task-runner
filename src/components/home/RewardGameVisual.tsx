@@ -47,7 +47,7 @@ export function RewardGameVisual({
 }) {
   const playing = phase !== "idle";
   return (
-    <div className="relative mt-4 flex min-h-[260px] items-center justify-center">
+    <div className="reward-game-visual relative mt-4 flex min-h-[260px] items-center justify-center">
       {game === "egg" ? (
         <div className="relative flex flex-col items-center">
           <img src={sparkles.url} alt="" width={320} height={320} className={`pointer-events-none absolute inset-0 h-full w-full scale-125 object-contain ${animated ? "egg-glow" : "opacity-70"}`} />
