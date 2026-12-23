@@ -39,7 +39,7 @@ function inputFromTask(task: AdminExtraRewardTask): ExtraRewardTaskInput {
   };
 }
 
-export function AdminExtraRewardTasks({ tasks }: { tasks: AdminExtraRewardTask[] }) {
+export function AdminExtraRewardTasks({ tasks, total, page, onPage }: { tasks: AdminExtraRewardTask[]; total: number; page: number; onPage: (page: number) => void }) {
   const queryClient = useQueryClient();
   const saveFn = useServerFn(saveExtraRewardTask);
   const [draft, setDraft] = useState<ExtraRewardTaskInput>(EMPTY_TASK);
@@ -91,6 +91,11 @@ export function AdminExtraRewardTasks({ tasks }: { tasks: AdminExtraRewardTask[]
             <div className="flex gap-2"><button type="button" className={admBtn} onClick={() => edit(task)}><Pencil className="h-4 w-4" />Edit</button><button type="button" className={admBtn} disabled={mutation.isPending} onClick={() => mutation.mutate({ data: { password: adminPass(), task: { ...inputFromTask(task), enabled: !task.enabled } } })}>{task.enabled ? "Disable" : "Enable"}</button></div>
           </li>) : <li className="py-8 text-center text-sm">No UID extra tasks assigned yet.</li>}
         </ul>
+        <div className="mt-4 flex items-center justify-between gap-2 text-sm">
+          <button type="button" className={admBtn} disabled={page <= 1} onClick={() => onPage(page - 1)}>Previous tasks</button>
+          <span>Page {page} · {total} tasks</span>
+          <button type="button" className={admBtn} disabled={page * 20 >= total} onClick={() => onPage(page + 1)}>Next tasks</button>
+        </div>
       </section>
     </div>
   );

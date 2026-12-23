@@ -98,11 +98,11 @@ export const reviewRewardTask = createServerFn({ method: "POST" })
 
 export const listExtraRewardTasks = createServerFn({ method: "POST" })
   .middleware([requireMigrationAdmin])
-  .inputValidator((data: unknown) => credential.parse(data))
-  .handler(async ({ context }) => {
+  .inputValidator((data: unknown) => credential.extend({ page: z.number().int().min(1).max(1_000_000) }).parse(data))
+  .handler(async ({ context, data }) => {
     const { assertRewardPermission, listExtraRewardTaskRows } = await import("./reward-admin.server");
     await assertRewardPermission(context.userId);
-    return listExtraRewardTaskRows();
+    return listExtraRewardTaskRows(data.page);
   });
 
 export const saveExtraRewardTask = createServerFn({ method: "POST" })

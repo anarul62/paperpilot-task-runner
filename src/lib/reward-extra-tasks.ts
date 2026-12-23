@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { RewardTask } from "./rewards";
 
 export const EXTRA_TASK_REWARDS = ["egg", "envelope"] as const;
 export const EXTRA_TASK_TYPES = ["deposit", "referral", "turnover"] as const;
@@ -51,6 +52,13 @@ export const extraRewardTaskInputSchema = extraRewardTaskShape.pick({
   path: ["referral_min_deposit"],
 });
 export type ExtraRewardTaskInput = z.infer<typeof extraRewardTaskInputSchema>;
+
+export function extraTaskTerms(assignment: ExtraRewardTask, session: RewardTask | undefined) {
+  if (!session || session.custom_task_id !== assignment.id) return assignment;
+  return { ...assignment, task_type: session.task_type, target_value: session.target_value,
+    reward_amount: session.fixed_reward, referral_requirement: session.referral_requirement,
+    referral_min_deposit: session.referral_min_deposit };
+}
 
 export function extraTaskTargetLabel(taskType: ExtraRewardTask["task_type"]): string {
   if (taskType === "deposit") return "Required completed deposit (৳)";

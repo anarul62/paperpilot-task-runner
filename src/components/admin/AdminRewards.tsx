@@ -40,8 +40,8 @@ export function AdminRewards() {
     retry: false,
   });
   const extraTasksQuery = useQuery({
-    queryKey: ["reward-extra-tasks", retry],
-    queryFn: () => loadExtraTasks({ data: { password: adminPass() } }),
+    queryKey: ["reward-extra-tasks", filters.page, retry],
+    queryFn: () => loadExtraTasks({ data: { password: adminPass(), page: filters.page } }),
     retry: false,
   });
   const setFilters = (next: Partial<typeof filters>) => {
@@ -72,7 +72,7 @@ export function AdminRewards() {
       {!failed && tab === "dashboard" && reportQuery.data ? <AdminRewardClaims report={reportQuery.data.report} filters={filters} onFilters={setFilters} /> : null}
       {!failed && tab === "settings" && settingsQuery.data ? <AdminRewardSettings settings={settingsQuery.data} /> : null}
       {!failed && tab === "tasks" && reportQuery.data ? <AdminRewardTasks tasks={reportQuery.data.tasks} /> : null}
-      {!failed && tab === "extra" && extraTasksQuery.data ? <AdminExtraRewardTasks tasks={extraTasksQuery.data} /> : null}
+      {!failed && tab === "extra" && extraTasksQuery.data ? <AdminExtraRewardTasks tasks={extraTasksQuery.data.tasks} total={extraTasksQuery.data.total} page={filters.page} onPage={(page) => setFilters({ page })} /> : null}
     </div>
   );
 }

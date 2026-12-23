@@ -54,27 +54,35 @@ export async function listRewardTaskReviews() {
   }));
 }
 
-export async function listExtraRewardTaskRows(): Promise<AdminExtraRewardTask[]> {
+export async function listExtraRewardTaskRows(page: number): Promise<{ tasks: AdminExtraRewardTask[]; total: number }> {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const { data, error } = await supabaseAdmin
+  const { count, error: countError } = await supabaseAdmin
     .from("reward_custom_tasks")
-    .select("*")
-    .order("created_at", { ascending: false })
-    .order("id", { ascending: false })
-    .limit(200);
-  if (error) throw new Error("Extra reward tasks are unavailable");
-  const rows = z.array(extraRewardTaskSchema).parse(data ?? []);
+    .select("id", { count: "exact", head: true });
+  if (countError) throw new Error("Extra reward tasks are unavailable");
+  const rows: z.infer<typeof extraRewardTaskSchema>[] = [];
+  let offset = (page - 1) * 20;
+  while (rows.length < 20 && offset < (count ?? 0)) {
+    const { data, error } = await supabaseAdmin.from("reward_custom_tasks")
+      .select("*").order("created_at", { ascending: false }).order("id", { ascending: false })
+      .range(offset, offset + 19 - rows.length);
+    if (error) throw new Error("Extra reward tasks are unavailable");
+    const batch = z.array(extraRewardTaskSchema).parse(data ?? []);
+    if (!batch.length) break;
+    rows.push(...batch);
+    offset += batch.length;
+  }
   const userIds = [...new Set(rows.map((row) => row.user_id))];
   const { data: accounts, error: accountError } = userIds.length
     ? await supabaseAdmin.from("app_accounts").select("user_id,uid,nickname").in("user_id", userIds)
     : { data: [], error: null };
   if (accountError) throw new Error("Extra task account data is unavailable");
   const byUser = new Map((accounts ?? []).map((account) => [account.user_id, account]));
-  return rows.map((row) => ({
+  return { total: count ?? 0, tasks: rows.map((row) => ({
     ...row,
     user_uid: byUser.get(row.user_id)?.uid ?? "",
     username: byUser.get(row.user_id)?.nickname ?? "",
-  }));
+  })) };
 }
 
 export function rewardCsvRow(values: (string | number)[]): string {
