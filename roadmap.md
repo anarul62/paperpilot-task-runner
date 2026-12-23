@@ -1,4 +1,6 @@
 # Website migration
+- [x] Add and verify Deposit Settings Developer Options: Bengali documentation, two existing callback references, fail-closed code starter and per-gateway/pay-type briefs; desktop/mobile, validation, clipboard, lint and 127 tests pass.
+- [ ] New live provider adapters / universal configuration: waiting for official provider documentation and sandbox credentials; developer briefs do not install gateways or enable live money.
 - [x] Deposit settings: safely open unconfigured Pakistan gateway forms, restore missing archive payment types without overwriting owner settings, and verify all five sections, channel add/delete, gateway selection and saved amounts on desktop/mobile; 125 tests and lint passed. Live payment processing remains disabled pending provider verification.
 - [x] Import original pages and bundled media using the target framework.
 - [x] Create the fresh Lovable Cloud schema and restrict member profile edits.
