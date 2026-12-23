@@ -1,6 +1,8 @@
 import type { DailyGame } from "./daily-reward-art";
 import egg from "@/assets/v81-rw-egg.png.asset.json";
 import eggGlow from "@/assets/v81-rw-egg-glow2.png.asset.json";
+import eggBroken from "@/assets/v81-rw-egg-broken.png.asset.json";
+import hammer from "@/assets/v81-rw-hammer.png.asset.json";
 import sparkles from "@/assets/v81-rw-sparkles.png.asset.json";
 import wheel from "@/assets/v81-reward-symbol-wheel.png.asset.json";
 import envelope from "@/assets/v81-rw-envelope.gif.asset.json";
@@ -60,9 +62,9 @@ export function RewardGameVisual({
                     <img src={eggGlow.url} alt="" width={72} height={94} className={`absolute inset-0 h-full w-full scale-110 object-contain ${cracking && animated ? "egg-glow" : ""}`} />
                     {cracking ? (
                       <span data-testid="egg-cracking" className="absolute inset-0" aria-hidden="true">
-                        <img src={egg.url} alt="" width={72} height={94} className={`absolute inset-0 h-full w-full object-contain ${animated ? "reward-shell-top" : "reward-shell-top-static"}`} />
-                        <img src={egg.url} alt="" width={72} height={94} className={`absolute inset-0 h-full w-full object-contain ${animated ? "reward-shell-bottom" : "reward-shell-bottom-static"}`} />
-                        <CoinExplosion show={animated} />
+                        <img src={egg.url} alt="" width={72} height={94} className={`absolute inset-0 h-full w-full object-contain brightness-75 ${animated ? "egg-shake" : ""}`} />
+                        <img src={eggBroken.url} alt="" width={93} height={74} className="absolute left-1/2 top-[8%] w-[85%] -translate-x-1/2 object-contain" />
+                        {animated ? <img src={hammer.url} alt="" width={86} height={67} className="egg-hammer absolute -right-5 -top-3 w-14 object-contain" /> : null}
                       </span>
                     ) : (
                       <img src={egg.url} alt="Golden egg" width={72} height={94} className={`relative h-full w-full object-contain drop-shadow-lg ${animated && canSelectEgg ? "egg-sway" : ""}`} />

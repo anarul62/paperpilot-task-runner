@@ -9,6 +9,8 @@ import { DAILY_REWARD_TABS, type DailyGame } from "./daily-reward-art";
 import { RewardGameVisual, type RewardPhase } from "./RewardGameVisual";
 import { RewardTaskDialog } from "./RewardTaskDialog";
 import { RewardResultDialog } from "./RewardResultDialog";
+import { RewardCountdown } from "./RewardCountdown";
+import { RewardWinnersTicker } from "./RewardWinnersTicker";
 import { claimMyReward, loadMyRewards, startMyRewardTask, submitMyRewardTask } from "@/lib/rewards.functions";
 import { parseRewardClaimResponse, rewardError, type RewardClaim, type RewardTask } from "@/lib/rewards";
 import { extraTaskProgressPercent } from "@/lib/reward-extra-tasks";
@@ -143,7 +145,14 @@ export function DailyRewards({ start, onClose }: { start: DailyGame; onClose: ()
       openTask();
       return;
     }
-    if (eggIndex !== undefined) setSelectedEgg(eggIndex);
+    if (game === "egg" && eggIndex === undefined) {
+      toast.info("Select any Golden Egg");
+      return;
+    }
+    if (eggIndex !== undefined) {
+      setSelectedEgg(eggIndex);
+      setPhase("playing");
+    }
     claim.mutate({ data: { rewardType: game, requestId: crypto.randomUUID(), taskSessionId: taskVerified ? task.id : null } });
   };
   const closeResult = () => {
@@ -155,7 +164,7 @@ export function DailyRewards({ start, onClose }: { start: DailyGame; onClose: ()
   const busy = startTask.isPending || submitTask.isPending;
   const claiming = claim.isPending || phase === "playing";
   const canSelectEgg = Boolean(settings?.enabled && !claiming && (!needsTask || taskVerified));
-  const primaryLabel = !settings?.enabled ? "Reward unavailable" : game === "egg" && taskVerified ? "Select any Golden Egg" : needsTask && !taskVerified ? "Complete Task to Unlock" : game === "wheel" ? "Spin & Claim" : game === "envelope" ? "Open & Claim" : "Claim Reward";
+  const primaryLabel = !settings?.enabled ? "Reward unavailable" : game === "egg" && (!needsTask || taskVerified) ? "Select any Golden Egg" : needsTask && !taskVerified ? "Complete Task to Unlock" : game === "wheel" ? "Spin & Claim" : game === "envelope" ? "Open & Claim" : "Claim Reward";
 
   return (
     <Dialog.Root open onOpenChange={(open) => { if (!open) onClose(); }}>
@@ -177,14 +186,18 @@ export function DailyRewards({ start, onClose }: { start: DailyGame; onClose: ()
             <Dialog.Description className="mx-auto mt-2 max-w-xs text-center text-xs text-home-muted">
               {rewards.isPending ? "Loading secure reward settings…" : rewards.isError ? "Sign in to claim server-verified rewards and update your real wallet." : !settings?.enabled ? "This reward is currently disabled by the administrator." : needsTask ? "Complete your ticket task to unlock the reward." : "Your server-verified reward is ready."}
             </Dialog.Description>
-            <div className="mx-auto mt-3 w-full max-w-xs" aria-label={`Task progress ${Math.round(taskPercent)} percent`}>
-              <div className="mb-1 flex justify-between text-[10px] font-bold text-home-muted"><span>Task progress</span><span>{Math.round(taskPercent)}%</span></div>
-              <div className="reward-task-progress" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(taskPercent)}><span style={{ width: `${taskPercent}%` }} /></div>
-            </div>
+            <RewardCountdown />
             {rewards.isError ? <Link to="/login" onClick={onClose} className="mx-auto mt-3 block w-48 rounded-full bg-home-gold py-2 text-center text-sm font-extrabold text-home-bg">Sign In</Link> : null}
             <RewardGameVisual game={game} eggCount={settings?.egg_count ?? 8} selectedEgg={selectedEgg} phase={phase} canSelectEgg={canSelectEgg} rotation={rotation} animated={animated} onEggSelect={requestClaim} />
-            <button type="button" disabled={!settings?.enabled || claiming || rewards.isPending || rewards.isError || (game === "egg" && taskVerified)} onClick={() => requestClaim()} className="mx-auto mt-2 block w-56 rounded-full bg-linear-to-b from-home-gold to-home-gold/70 py-2 text-sm font-extrabold text-home-bg disabled:cursor-not-allowed disabled:opacity-60">{claiming ? "Verifying reward…" : primaryLabel}</button>
+            <button type="button" disabled={!settings?.enabled || claiming || rewards.isPending || rewards.isError || (game === "egg" && canSelectEgg)} onClick={() => requestClaim()} className="mx-auto mt-2 block w-56 rounded-full bg-linear-to-b from-home-gold to-home-gold/70 py-2 text-sm font-extrabold text-home-bg disabled:cursor-not-allowed disabled:opacity-60">{claiming ? "Verifying reward…" : primaryLabel}</button>
             {claimError ? <p role="alert" className="mx-auto mt-2 max-w-xs rounded-lg border border-home-gold/30 bg-home-surface p-2 text-center text-xs text-home-gold">{claimError}</p> : null}
+            <div className="mx-auto mt-3 w-full max-w-xs" aria-label={`Task progress ${taskPercent.toFixed(2)} percent`}>
+              <div className="reward-task-progress relative h-5" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(taskPercent)}>
+                <span style={{ width: `${taskPercent}%` }} />
+                <strong className="absolute inset-y-0 right-2 flex items-center text-[10px] tabular-nums text-foreground">{taskPercent.toFixed(2)}%</strong>
+              </div>
+            </div>
+            <RewardWinnersTicker rows={rewards.data?.summary.recent ?? []} accountName={rewards.data?.summary.account?.nickname || rewards.data?.summary.account?.uid || "Member"} reducedMotion={reducedMotion} />
           </div>
           {settings ? <RewardTaskDialog open={taskOpen} settings={settings} customTask={customTask} task={task} busy={busy} onOpenChange={setTaskOpen} onStart={() => startTask.mutate({ data: { rewardType: game } })} onSubmit={() => { if (task) submitTask.mutate({ data: { sessionId: task.id } }); }} /> : null}
           <RewardResultDialog claim={result} open={phase === "revealed"} onClose={closeResult} />

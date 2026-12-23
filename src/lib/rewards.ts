@@ -193,6 +193,15 @@ export function rewardError(error: unknown): string {
     ?? "Reward কাজটি সম্পন্ন করা যায়নি। আবার চেষ্টা করুন।";
 }
 
+export function maskRewardWinner(value: string): string {
+  const trimmed = value.trim();
+  const digits = trimmed.replace(/\D/g, "");
+  if (digits.length >= 4) return `${digits.slice(0, 2)}${"*".repeat(digits.length - 3)}${digits.slice(-1)}`;
+  if (!trimmed) return "Member";
+  if (trimmed.length <= 2) return "••";
+  return `${trimmed.slice(0, 2)}••••${trimmed.slice(-1)}`;
+}
+
 export function money(value: number): string {
   return `৳${value.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }

@@ -946,7 +946,8 @@ body:not(:has(.admin-theme)) .bg-accent {
 }
 
 @keyframes winner-ticker { from { transform: translateY(0); } to { transform: translateY(-50%); } }
-.winner-ticker { animation: winner-ticker 16s linear infinite; }
+.winner-ticker { animation: winner-ticker 16s linear infinite; will-change: transform; }
+@media (prefers-reduced-motion: reduce) { .winner-ticker { animation: none; } }
 
 /* ===== Neon home theme (matches reference) ===== */
 .neon-page {
