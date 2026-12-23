@@ -160,7 +160,7 @@ export function DailyRewards({ start, onClose }: { start: DailyGame; onClose: ()
   return (
     <Dialog.Root open onOpenChange={(open) => { if (!open) onClose(); }}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-[85] bg-background/45 backdrop-blur-sm" />
+        <Dialog.Overlay className={`fixed inset-0 z-[85] ${taskOpen ? "bg-background/35" : "bg-background/45 backdrop-blur-sm"}`} />
         <Dialog.Content data-testid="daily-reward-dialog" className="fixed inset-0 z-[90] overflow-y-auto px-3 pb-6 pt-3 text-foreground outline-none">
           <div className={`reward-game-panel relative mx-auto w-full max-w-sm rounded-3xl p-3 ${taskOpen ? "hidden" : ""}`}>
             <Dialog.Close aria-label="Close rewards" className="absolute right-0 top-2 z-10 grid h-8 w-8 place-items-center rounded-full border-2 border-home-gold text-home-gold"><X className="h-4 w-4" /></Dialog.Close>

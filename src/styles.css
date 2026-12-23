@@ -931,7 +931,11 @@ body:not(:has(.admin-theme)) .bg-accent {
 }
 .reward-task-progress > span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--home-gold), var(--home-hot)); transition: width .35s ease; }
 .reward-task-progress-reference {
-  height: 26px;
+  height: 20px;
+  background: color-mix(in oklch, var(--home-bg) 70%, transparent);
+}
+.reward-task-progress-reference-inner {
+  height: 18px;
   background: color-mix(in oklch, var(--home-bg) 70%, transparent);
 }
 @media (prefers-reduced-motion: reduce) {
