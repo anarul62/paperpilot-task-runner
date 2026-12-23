@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { conversationReset, ownsSupportImagePath, supportImagePath, supportImageProblem } from "./support-tickets";
+import { conversationReset, ownsSupportImagePath, supportImagePath, supportImageProblem, supportImageHeaderType } from "./support-tickets";
 
 const ID = "3f2c1a9e-8b7d-4c6e-9f10-1a2b3c4d5e6f";
 
@@ -32,5 +32,17 @@ describe("member chat after a ticket closes", () => {
     expect(conversationReset("t1", "t1")).toBe(false);
     expect(conversationReset("", "t1")).toBe(false);
     expect(conversationReset("", null)).toBe(false);
+  });
+});
+
+describe("uploaded image signatures", () => {
+  it("recognises the supported image file signatures", () => {
+    expect(supportImageHeaderType(new Uint8Array([255, 216, 255]))).toBe("image/jpeg");
+    expect(supportImageHeaderType(new Uint8Array([137,80,78,71,13,10,26,10]))).toBe("image/png");
+    expect(supportImageHeaderType(new Uint8Array([82,73,70,70,0,0,0,0,87,69,66,80]))).toBe("image/webp");
+  });
+  it("rejects executable text masquerading as an image or an empty file", () => {
+    expect(supportImageHeaderType(new TextEncoder().encode("<script>alert(1)</script>"))).toBeNull();
+    expect(supportImageHeaderType(new Uint8Array())).toBeNull();
   });
 });

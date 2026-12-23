@@ -14,6 +14,7 @@ export function MessageBody({ text, className = "" }: { text: string; className?
           return (
             <a
               key={key}
+              translate="no"
               href={part.href}
               target="_blank"
               rel="noopener noreferrer nofollow"
@@ -27,6 +28,7 @@ export function MessageBody({ text, className = "" }: { text: string; className?
           return (
             <button
               key={key}
+              translate="no"
               type="button"
               title="Copy"
               aria-label={`Copy ${part.text}`}
@@ -37,7 +39,7 @@ export function MessageBody({ text, className = "" }: { text: string; className?
             </button>
           );
         }
-        return <span key={key}>{part.text}</span>;
+        return <span key={key} translate="no">{part.text}</span>;
       })}
     </p>
   );

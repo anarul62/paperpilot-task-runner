@@ -19,8 +19,7 @@ export const PromptInputActionAddAttachments = ({
   const attachments = usePromptInputAttachments();
 
   const handleSelect = useCallback(
-    (e: Event) => {
-      e.preventDefault();
+    () => {
       attachments.openFileDialog();
     },
     [attachments]

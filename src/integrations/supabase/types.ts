@@ -1079,6 +1079,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      support_dashboard_counts: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       support_post_message: {
         Args: {
           p_body: string

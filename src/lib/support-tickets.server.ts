@@ -4,6 +4,8 @@ import {
   SUPPORT_BUCKET,
   SUPPORT_TICKET_STATUSES,
   supportImagePath,
+  supportImageHeaderType,
+  supportImageProblem,
   type SupportChatMessage,
   type SupportImage,
   type SupportImageType,
@@ -103,6 +105,14 @@ export async function postSupportMessage(input: {
   images: string[];
   ticketId?: string;
 }) {
+  for (const path of input.images) {
+    const { data: image, error: imageError } = await supabaseAdmin.storage.from(SUPPORT_BUCKET).download(path);
+    if (imageError || !image || supportImageProblem(image.type, image.size)) {
+      return { ok: false as const, error: "invalid_image" };
+    }
+    const type = supportImageHeaderType(new Uint8Array(await image.slice(0, 12).arrayBuffer()));
+    if (type !== image.type) return { ok: false as const, error: "invalid_image" };
+  }
   const { data, error } = await supabaseAdmin.rpc("support_post_message", {
     p_uid: input.uid,
     p_user_id: input.userId,
@@ -140,15 +150,13 @@ export async function ticketById(id: string): Promise<SupportTicket | null> {
   return withAccount ?? ticket;
 }
 
-export async function ticketMessages(ticketId: string): Promise<SupportChatMessage[]> {
-  const { data, error } = await supabaseAdmin
-    .from("support_messages")
-    .select(MESSAGE_COLS)
-    .eq("ticket_id", ticketId)
-    .order("created_at", { ascending: true })
-    .limit(1000);
+export async function ticketMessages(ticketId: string, before?: { createdAt: string; id: string }) {
+  let query = supabaseAdmin.from("support_messages").select(MESSAGE_COLS, { count: "exact" }).eq("ticket_id", ticketId);
+  if (before) query = query.or(`created_at.lt.${before.createdAt},and(created_at.eq.${before.createdAt},id.lt.${before.id})`);
+  const { data, error, count } = await query.order("created_at", { ascending: false }).order("id", { ascending: false }).limit(50);
   if (error) throw new Error(error.message);
-  return toMessages(z.array(messageRow).parse(data));
+  const rows = z.array(messageRow).parse(data);
+  return { messages: await toMessages(rows.toReversed()), hasMore: (count ?? 0) > rows.length };
 }
 
 export async function markReadByUser(ticketId: string) {
@@ -182,9 +190,10 @@ async function attachAccounts(tickets: SupportTicket[]): Promise<SupportTicket[]
 }
 
 /** Admin list: active or closed tickets, optionally searched by ticket ID, UID, phone or name. */
-export async function listTickets(view: "active" | "closed", search: string): Promise<SupportTicket[]> {
+export async function listTickets(view: "active" | "closed", search: string, offset: number, topic: string) {
   const term = search.replace(/[^\p{L}\p{N}+ _-]/gu, "").trim().slice(0, 60);
-  let query = supabaseAdmin.from("support_tickets").select(TICKET_COLS);
+  let query = supabaseAdmin.from("support_tickets").select(TICKET_COLS, { count: "exact" });
+  if (topic) query = query.eq("topic", topic);
   query = view === "closed" ? query.eq("status", "closed") : query.neq("status", "closed");
   if (term) {
     const { data: accounts } = await supabaseAdmin
@@ -197,9 +206,10 @@ export async function listTickets(view: "active" | "closed", search: string): Pr
     if (uids.length > 0) filters.push(`uid.in.(${uids.join(",")})`);
     query = query.or(filters.join(","));
   }
-  const { data, error } = await query.order("last_message_at", { ascending: false }).limit(200);
+  const { data, error, count } = await query.order("last_message_at", { ascending: false }).order("id", { ascending: false }).range(offset, offset + 49);
   if (error) throw new Error(error.message);
-  return attachAccounts(z.array(ticketRow).parse(data).map(toTicket));
+  const tickets = await attachAccounts(z.array(ticketRow).parse(data).map(toTicket));
+  return { tickets, hasMore: offset + tickets.length < (count ?? 0), nextOffset: offset + tickets.length };
 }
 
 /** Closing or progressing never reopens a closed ticket. */
@@ -219,13 +229,9 @@ export async function setTicketStatus(ticketId: string, status: "in_progress" | 
 }
 
 export async function supportCountRows() {
-  const { data, error } = await supabaseAdmin
-    .from("support_messages")
-    .select("uid, sender, topic, read_by_admin")
-    .order("created_at", { ascending: false })
-    .limit(5000);
+  const { data, error } = await supabaseAdmin.rpc("support_dashboard_counts");
   if (error) throw new Error(error.message);
-  return data;
+  return z.object({ deposit: z.number(), withdraw: z.number(), members: z.number() }).parse(data);
 }
 
 /** Issues a one-time upload link for a validated image into the owner's private folder. */

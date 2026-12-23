@@ -1,7 +1,7 @@
 import { requireMigrationAdmin, requireMigrationUser } from "./migration-access";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { SUPPORT_TOPICS, countSupport, resolveSupportConfig, supportConfigSchema } from "./support-config";
+import { SUPPORT_TOPICS, resolveSupportConfig, supportConfigSchema } from "./support-config";
 import {
   SUPPORT_IMAGE_MAX_BYTES,
   SUPPORT_IMAGE_TYPES,
@@ -14,6 +14,7 @@ import {
 export type { SupportChatMessage, SupportTicket } from "./support-tickets";
 
 const playerShape = { uid: z.string().max(40).optional() };
+const beforeSchema = z.object({ createdAt: z.string().datetime({ offset: true }), id: z.string().uuid() });
 const imagesShape = z.array(z.string().max(200)).max(SUPPORT_MAX_IMAGES).default([]);
 const uploadShape = {
   contentType: z.enum(SUPPORT_IMAGE_TYPES),
@@ -60,10 +61,12 @@ export const getSupportMessages = createServerFn({ method: "POST" })
     const { activeTicketFor, ticketMessages, markReadByUser } = await import("./support-tickets.server");
     const ticket = await activeTicketFor(context.account.uid);
     const uid = context.account.uid;
-    if (!ticket) return { ok: true as const, uid, ticket: null, messages: [] as SupportChatMessage[] };
-    const messages = await ticketMessages(ticket.id);
+    if (!ticket) return { ok: true as const, uid, ticket: null, messages: [] as SupportChatMessage[], hasMore: false };
+    const page = await ticketMessages(ticket.id);
     await markReadByUser(ticket.id);
-    return { ok: true as const, uid, ticket, messages };
+    const active = await activeTicketFor(uid);
+    if (active?.id !== ticket.id) return { ok: true as const, uid, ticket: null, messages: [] as SupportChatMessage[], hasMore: false };
+    return { ok: true as const, uid, ticket, ...page };
   });
 
 /** Member asks for a one-time upload link for one validated image. */
@@ -79,14 +82,14 @@ export const createSupportUpload = createServerFn({ method: "POST" })
 export const listSupportTickets = createServerFn({ method: "POST" })
   .middleware([requireMigrationAdmin])
   .inputValidator((d: unknown) =>
-    z.object({ password: z.string(), view: z.enum(["active", "closed"]), search: z.string().max(80).default("") }).parse(d),
+    z.object({ password: z.string(), view: z.enum(["active", "closed"]), search: z.string().max(80).default(""), offset: z.number().int().min(0).default(0), topic: z.enum(SUPPORT_TOPICS).optional() }).parse(d),
   )
   .handler(async ({ data }) => {
     const { assertAdmin } = await import("./lgpay.server");
     assertAdmin(data.password);
     const { listTickets, supportCountRows } = await import("./support-tickets.server");
-    const [tickets, rows] = await Promise.all([listTickets(data.view, data.search), supportCountRows()]);
-    return { tickets, counts: countSupport(rows) };
+    const [page, counts] = await Promise.all([listTickets(data.view, data.search, data.offset, data.topic ?? ""), supportCountRows()]);
+    return { ...page, counts };
   });
 
 /** Public: welcome text and menu options for the player chat. */
@@ -117,9 +120,9 @@ export const getSupportTicket = createServerFn({ method: "POST" })
     const { ticketById, ticketMessages, markReadByAdmin } = await import("./support-tickets.server");
     const ticket: SupportTicket | null = await ticketById(data.ticketId);
     if (!ticket) return { ok: false as const };
-    const messages = await ticketMessages(ticket.id);
+    const page = await ticketMessages(ticket.id);
     await markReadByAdmin(ticket.id);
-    return { ok: true as const, ticket, messages };
+    return { ok: true as const, ticket, ...page };
   });
 
 /** Admin replies inside an active ticket; a closed ticket never accepts new messages. */
@@ -171,4 +174,28 @@ export const createSupportAdminUpload = createServerFn({ method: "POST" })
     assertAdmin(data.password);
     const { createImageUpload } = await import("./support-tickets.server");
     return createImageUpload("admin", data.contentType);
+  });
+
+/** Older member messages are readable only while their own ticket is still active. */
+export const getEarlierSupportMessages = createServerFn({ method: "POST" })
+  .middleware([requireMigrationUser])
+  .inputValidator((d: unknown) => z.object({ ticketId: z.string().uuid(), before: beforeSchema }).parse(d))
+  .handler(async ({ data, context }) => {
+    const { activeTicketFor, ticketMessages } = await import("./support-tickets.server");
+    const active = await activeTicketFor(context.account.uid);
+    if (active?.id !== data.ticketId) return { messages: [] as SupportChatMessage[], hasMore: false };
+    const page = await ticketMessages(active.id, data.before);
+    const current = await activeTicketFor(context.account.uid);
+    return current?.id === active.id ? page : { messages: [] as SupportChatMessage[], hasMore: false };
+  });
+
+/** Admin may page through the retained history of an active or closed ticket. */
+export const getEarlierSupportTicket = createServerFn({ method: "POST" })
+  .middleware([requireMigrationAdmin])
+  .inputValidator((d: unknown) => z.object({ password: z.string(), ticketId: z.string().uuid(), before: beforeSchema }).parse(d))
+  .handler(async ({ data }) => {
+    const { assertAdmin } = await import("./lgpay.server");
+    assertAdmin(data.password);
+    const { ticketMessages } = await import("./support-tickets.server");
+    return ticketMessages(data.ticketId, data.before);
   });

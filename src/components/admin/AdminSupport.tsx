@@ -7,7 +7,7 @@ import { AutoReplyEditor } from "@/components/admin/AdminSupportAutoReply";
 import { AdminSupportTicket, TicketStatusBadge } from "@/components/admin/AdminSupportTicket";
 import { listSupportTickets, type SupportTicket } from "@/lib/support-chat.functions";
 
-const POLL_MS = 4000;
+import { useSupportLive } from "@/hooks/use-support-live";
 
 export function AdminSupport() {
   const [tickets, setTickets] = useState<SupportTicket[]>([]);
@@ -16,27 +16,32 @@ export function AdminSupport() {
   const [tab, setTab] = useState<"inbox" | "replies">("inbox");
   const [view, setView] = useState<"active" | "closed">("active");
   const [search, setSearch] = useState("");
+  const [offset, setOffset] = useState(0);
+  const [nextOffset, setNextOffset] = useState(0);
+  const [hasMore, setHasMore] = useState(false);
   const [openId, setOpenId] = useState("");
 
   const reload = useCallback(() => {
     if (!adminPass()) return;
-    listSupportTickets({ data: { password: adminPass(), view, search } })
+    listSupportTickets({ data: { password: adminPass(), view, search, offset, ...(filter ? { topic: filter } : {}) } })
       .then((res) => {
         setTickets(res.tickets);
         setCounts(res.counts);
+        setNextOffset(res.nextOffset);
+        setHasMore(res.hasMore);
       })
       .catch(() => undefined);
-  }, [view, search]);
+  }, [view, search, offset, filter]);
 
   useEffect(() => {
     if (openId) return;
     const first = window.setTimeout(reload, search ? 300 : 0);
-    const timer = window.setInterval(reload, POLL_MS);
     return () => {
       window.clearTimeout(first);
-      window.clearInterval(timer);
     };
   }, [reload, openId, search]);
+
+  useSupportLive(reload, !openId, true);
 
   if (openId) return <AdminSupportTicket ticketId={openId} onBack={() => setOpenId("")} />;
 
@@ -59,7 +64,7 @@ export function AdminSupport() {
     <>
     <div className="mb-3 grid gap-3 sm:grid-cols-3">
       {cards.map((c) => (
-        <button key={c.title} type="button" onClick={() => setFilter(c.key)} className={`${c.cls} rounded-2xl p-4 text-left text-white shadow ${filter === c.key ? "ring-2 ring-white" : ""}`}>
+        <button key={c.title} type="button" onClick={() => { setFilter(c.key); setOffset(0); }} className={`${c.cls} rounded-2xl p-4 text-left text-white shadow ${filter === c.key ? "ring-2 ring-white" : ""}`}>
           <span className="flex items-center gap-2 text-[15px] font-semibold"><c.Icon className="h-5 w-5" /> {c.title}</span>
           <span className="mt-1 block text-4xl font-bold">{c.n}</span>
           <span className="text-[13px] opacity-90">{c.unit}</span>
@@ -69,7 +74,7 @@ export function AdminSupport() {
     <AdminCard title={filter ? `Customer Service — ${filter === "deposit" ? "Deposit" : "Withdrawal"} Tickets` : "Customer Service — Tickets"}>
       <div className="mb-3 flex gap-2">
         {(["active", "closed"] as const).map((k) => (
-          <button key={k} type="button" onClick={() => setView(k)} className={`flex-1 rounded-lg border border-adm-border px-3 py-2 text-[13px] font-bold ${view === k ? "bg-adm-blue text-white" : ""}`}>
+          <button key={k} type="button" onClick={() => { setView(k); setOffset(0); }} className={`flex-1 rounded-lg border border-adm-border px-3 py-2 text-[13px] font-bold ${view === k ? "bg-adm-blue text-white" : ""}`}>
             {k === "active" ? "Active Tickets" : "Closed Tickets"}
           </button>
         ))}
@@ -78,7 +83,7 @@ export function AdminSupport() {
         <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 opacity-60" />
         <input
           value={search}
-          onChange={(event) => setSearch(event.target.value)}
+          onChange={(event) => { setSearch(event.target.value); setOffset(0); }}
           placeholder="Search by Ticket ID, UID, phone or name"
           aria-label="Search tickets"
           className={`${admInput} pl-9`}
@@ -124,6 +129,11 @@ export function AdminSupport() {
           ))}
         </ul>
       )}
+      <div className="mt-3 flex items-center justify-between gap-2">
+        <button type="button" disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - 50))} className="rounded-lg border border-adm-border px-3 py-2 text-sm disabled:opacity-40">Previous</button>
+        <span className="text-xs">{offset + 1}–{offset + tickets.length}</span>
+        <button type="button" disabled={!hasMore} onClick={() => setOffset(nextOffset)} className="rounded-lg border border-adm-border px-3 py-2 text-sm disabled:opacity-40">Next</button>
+      </div>
     </AdminCard>
     </>
     )}

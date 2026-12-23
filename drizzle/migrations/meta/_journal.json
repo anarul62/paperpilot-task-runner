@@ -8,6 +8,13 @@
       "when": 1798000852021,
       "tag": "0000_support_tickets",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1798001976236,
+      "tag": "0001_support_live_notifications",
+      "breakpoints": true
     }
   ]
 }

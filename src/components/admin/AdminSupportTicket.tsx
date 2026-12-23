@@ -10,6 +10,7 @@ import { copyText } from "@/lib/copy-text";
 import {
   createSupportAdminUpload,
   getSupportTicket,
+  getEarlierSupportTicket,
   sendSupportReply,
   setSupportTicketStatus,
   type SupportChatMessage,
@@ -18,7 +19,7 @@ import {
 import { SUPPORT_IMAGE_TYPES, TICKET_STATUS_LABEL, supportImageProblem, type SupportTicketStatus } from "@/lib/support-tickets";
 import { uploadSupportImage } from "@/lib/support-upload";
 
-const POLL_MS = 3000;
+import { useSupportLive } from "@/hooks/use-support-live";
 
 const STATUS_CLASS: Record<SupportTicketStatus, string> = {
   open: "bg-adm-green text-white",
@@ -42,11 +43,14 @@ export function AdminSupportTicket({ ticketId, onBack }: { ticketId: string; onB
   const brand = useBranding();
   const [ticket, setTicket] = useState<SupportTicket | null>(null);
   const [messages, setMessages] = useState<SupportChatMessage[]>([]);
+  const [hasMore, setHasMore] = useState(false);
+  const [loadingOlder, setLoadingOlder] = useState(false);
   const [draft, setDraft] = useState("");
   const [image, setImage] = useState<{ file: File; preview: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const historyCompleteRef = useRef(false);
 
   const reload = useCallback(() => {
     if (!adminPass()) return;
@@ -54,16 +58,18 @@ export function AdminSupportTicket({ ticketId, onBack }: { ticketId: string; onB
       .then((res) => {
         if (!res.ok) return;
         setTicket(res.ticket);
-        setMessages(res.messages);
+        if (!res.hasMore) historyCompleteRef.current = true;
+        setHasMore(!historyCompleteRef.current && res.hasMore);
+        setMessages((previous) => [...previous.filter((m) => !res.messages.some((next) => next.id === m.id)), ...res.messages].toSorted((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id)));
       })
       .catch(() => undefined);
   }, [ticketId]);
 
   useEffect(() => {
     reload();
-    const timer = window.setInterval(reload, POLL_MS);
-    return () => window.clearInterval(timer);
   }, [reload]);
+
+  useSupportLive(reload, true, true);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ block: "end" });
@@ -75,6 +81,19 @@ export function AdminSupportTicket({ ticketId, onBack }: { ticketId: string; onB
       if (preview) URL.revokeObjectURL(preview);
     };
   }, [image]);
+
+  const loadOlder = async () => {
+    const first = messages[0];
+    if (!first || loadingOlder) return;
+    setLoadingOlder(true);
+    try {
+      const page = await getEarlierSupportTicket({ data: { password: adminPass(), ticketId, before: { createdAt: first.createdAt, id: first.id } } });
+      historyCompleteRef.current = !page.hasMore;
+      setHasMore(page.hasMore);
+      setMessages((previous) => [...page.messages.filter((m) => !previous.some((next) => next.id === m.id)), ...previous]);
+    } catch { toast.error("Could not load older messages"); }
+    finally { setLoadingOlder(false); }
+  };
 
   const pickImage = (file: File | undefined) => {
     if (!file) return;
@@ -164,6 +183,7 @@ export function AdminSupportTicket({ ticketId, onBack }: { ticketId: string; onB
           </dl>
         ) : null}
         <div className="flex-1 space-y-2 overflow-y-auto rounded-xl border border-adm-border bg-adm-red-dark p-3">
+          {hasMore ? <button type="button" disabled={loadingOlder} onClick={() => void loadOlder()} className="w-full rounded-lg border border-adm-border p-2 text-sm">Load older messages</button> : null}
           {messages.length === 0 ? (
             <p className="pt-6 text-center text-[14px] opacity-60">No messages</p>
           ) : (

@@ -30,7 +30,7 @@ import {
 } from "@/components/ai-elements/prompt-input";
 import { Shimmer } from "@/components/ai-elements/shimmer";
 import { getCurrentAccount } from "@/lib/user-data";
-import { createSupportUpload, getSupportConfig, getSupportMessages, sendSupportMessage, type SupportChatMessage } from "@/lib/support-chat.functions";
+import { createSupportUpload, getEarlierSupportMessages, getSupportConfig, getSupportMessages, sendSupportMessage, type SupportChatMessage } from "@/lib/support-chat.functions";
 import { ChatImage, imageName } from "@/components/support/ChatImage";
 import { CopyMessageButton, MessageBody } from "@/components/support/MessageBody";
 import { SUPPORT_IMAGE_MAX_BYTES, SUPPORT_IMAGE_TYPES, SUPPORT_MAX_IMAGES, TICKET_STATUS_LABEL, conversationReset, type SupportImage, type SupportTicket } from "@/lib/support-tickets";
@@ -38,6 +38,7 @@ import { blobFromUrl, uploadSupportImage } from "@/lib/support-upload";
 import { DEFAULT_SUPPORT_CONFIG, type SupportConfig, type SupportOption } from "@/lib/support-config";
 
 import { brandText, useBranding } from "@/lib/branding";
+import { useSupportLive } from "@/hooks/use-support-live";
 
 export const Route = createFileRoute("/support")({
   component: SupportPage,
@@ -55,87 +56,61 @@ function SupportPage() {
   const [messages, setMessages] = useState<SupportMessage[]>([]);
   const [replying, setReplying] = useState(false);
   const [config, setConfig] = useState<SupportConfig>(DEFAULT_SUPPORT_CONFIG);
-  const [unlocked, setUnlocked] = useState(false);
+  const [hasMore, setHasMore] = useState(false);
+  const [loadingOlder, setLoadingOlder] = useState(false);
   const [ticket, setTicket] = useState<SupportTicket | null>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  const ticketRef = useRef("");
+  const revisionRef = useRef(0);
+  const historyCompleteRef = useRef(false);
 
   useEffect(() => {
-    const savedUid = window.localStorage.getItem(SUPPORT_UID_KEY) ?? "";
     const accountUid = getCurrentAccount()?.uid ?? "";
-    const nextUid = savedUid || accountUid;
-    setUnlocked(window.localStorage.getItem(SUPPORT_UNLOCK_KEY) === "1");
     getSupportConfig().then(setConfig).catch(() => undefined);
-    setUid(nextUid);
-    setDraftUid(nextUid);
-    try {
-      const parsed: unknown = JSON.parse(window.localStorage.getItem(SUPPORT_CHAT_KEY) ?? "[]");
-      const saved = Array.isArray(parsed) ? parsed.filter(isSupportMessage) : [];
-      setMessages(Array.isArray(saved) && saved.length > 0 ? saved : [welcomeMessage()]);
-    } catch {
-      setMessages([welcomeMessage()]);
-    }
+    setUid(accountUid);
+    setDraftUid(accountUid);
+    window.localStorage.removeItem(SUPPORT_CHAT_KEY);
+    window.localStorage.removeItem(SUPPORT_UID_KEY);
+    window.localStorage.removeItem(SUPPORT_TICKET_KEY);
+    setMessages([welcomeMessage()]);
     setReady(true);
   }, []);
-
-  useEffect(() => {
-    if (!ready) return;
-    try {
-      window.localStorage.setItem(
-        SUPPORT_CHAT_KEY,
-        JSON.stringify(messages.filter((m) => !m.id.startsWith("srv-") && !m.files?.length)),
-      );
-    } catch {
-      // Large attachments may exceed this browser's local storage quota.
-    }
-  }, [messages, ready]);
 
   useEffect(() => {
     if (uid && !replying) inputRef.current?.focus();
   }, [uid, replying, messages.length]);
 
-  // Live chat: the server only ever returns the active ticket. When that ticket
-  // is closed (or replaced), the old conversation is cleared from this window.
-  // A signed-in member is recognised by the server, so they never type a UID.
-  useEffect(() => {
-    if (!ready) return;
-    let cancelled = false;
-    const pull = () => {
-      getSupportMessages({ data: {} })
-        .then((res) => {
-          if (cancelled || !res.ok) return;
-          const previous = window.localStorage.getItem(SUPPORT_TICKET_KEY) ?? "";
-          const reset = conversationReset(previous, res.ticket?.id ?? null);
-          if (res.ticket) window.localStorage.setItem(SUPPORT_TICKET_KEY, res.ticket.id);
-          else window.localStorage.removeItem(SUPPORT_TICKET_KEY);
-          if (reset && !res.ticket) toast.info(t("আপনার টিকিটটি বন্ধ করা হয়েছে। নতুন মেসেজ পাঠালে নতুন টিকিট খুলবে।"));
-          if (res.uid !== uid) {
-            window.localStorage.setItem(SUPPORT_UID_KEY, res.uid);
-            setUid(res.uid);
-          }
-          setTicket(res.ticket);
-          setMessages((current) => {
-            const local = reset ? [welcomeMessage()] : current.filter((m) => !m.id.startsWith("srv-"));
-            return [...local, ...res.messages.map(fromServer)].toSorted((a, b) => a.createdAt.localeCompare(b.createdAt));
-          });
-        })
-        .catch(() => undefined);
-    };
-    pull();
-    const timer = window.setInterval(pull, 3000);
-    return () => {
-      cancelled = true;
-      window.clearInterval(timer);
-    };
-  }, [ready, uid, t]);
+  // Re-fetch only the authenticated member's active conversation.
+  const pull = useCallback(() => {
+    if (!ready || replying) return;
+    const revision = ++revisionRef.current;
+    getSupportMessages({ data: {} }).then((res) => {
+      if (revision !== revisionRef.current || !res.ok) return;
+      const reset = conversationReset(ticketRef.current, res.ticket?.id ?? null);
+      if (reset && !res.ticket) toast.info(t("আপনার টিকিটটি বন্ধ করা হয়েছে। নতুন মেসেজ পাঠালে নতুন টিকিট খুলবে।"));
+      ticketRef.current = res.ticket?.id ?? "";
+      setUid(res.uid);
+      setTicket(res.ticket);
+      if (reset || !res.ticket) historyCompleteRef.current = false;
+      if (!res.hasMore) historyCompleteRef.current = true;
+      setHasMore(!historyCompleteRef.current && res.hasMore);
+      setMessages((current) => {
+        const local = reset ? [welcomeMessage()] : current.filter((m) => !res.messages.some((next) => `srv-${next.id}` === m.id));
+        return [...local, ...res.messages.map(fromServer)].toSorted((a, b) => a.createdAt.localeCompare(b.createdAt));
+      });
+    }).catch(() => undefined);
+  }, [ready, replying, t]);
 
-  const sendMessage = useCallback((text: string, files: FileUIPart[] = [], option?: SupportOption) => {
+  useEffect(() => {
+    pull();
+    return () => { revisionRef.current += 1; };
+  }, [pull]);
+  useSupportLive(pull, ready);
+
+  const sendMessage = useCallback(async (text: string, files: FileUIPart[] = [], option?: SupportOption) => {
     const clean = text.trim();
     if ((!clean && files.length === 0) || replying) return;
-    if (!option && !unlocked) return;
-    if (option?.unlock) {
-      setUnlocked(true);
-      window.localStorage.setItem(SUPPORT_UNLOCK_KEY, "1");
-    }
+    revisionRef.current += 1;
     const userMessage: SupportMessage = {
       id: crypto.randomUUID(),
       role: "user",
@@ -146,8 +121,8 @@ function SupportPage() {
     setMessages((current) => [...current, userMessage]);
     // Deliver it to support: images are uploaded first, then the message joins
     // the active ticket (or opens a new one when the last ticket was closed).
-    void (async () => {
-      try {
+    setReplying(true);
+    try {
         const images: string[] = [];
         for (const file of files) {
           const blob = await blobFromUrl(file.url);
@@ -157,20 +132,15 @@ function SupportPage() {
           data: { text: clean, images, ...(option ? { topic: option.topic } : {}) },
         });
         if (!res.ok) throw new Error(res.error);
-        window.localStorage.setItem(SUPPORT_TICKET_KEY, res.ticket.id);
+        const changed = conversationReset(ticketRef.current, res.ticket.id);
+        if (changed) historyCompleteRef.current = false;
+        ticketRef.current = res.ticket.id;
         setTicket(res.ticket);
         setMessages((current) => {
-          const rest = current.filter((m) => m.id !== userMessage.id && m.id !== `srv-${res.message.id}`);
+          const rest = changed ? [welcomeMessage()] : current.filter((m) => m.id !== userMessage.id && m.id !== `srv-${res.message.id}`);
           return [...rest, fromServer(res.message)].toSorted((a, b) => a.createdAt.localeCompare(b.createdAt));
         });
         if (images.length > 0) toast.success(t("ছবি পাঠানো হয়েছে"));
-      } catch (error) {
-        setMessages((current) => current.filter((m) => m.id !== userMessage.id));
-        toast.error(error instanceof Error && files.length > 0 ? error.message : t("মেসেজ পাঠানো যায়নি। লগইন করে আবার চেষ্টা করুন।"));
-      }
-    })();
-    setReplying(true);
-    window.setTimeout(() => {
       const replyText = option
         ? option.reply
         : files.length > 0 && !clean
@@ -191,9 +161,28 @@ function SupportPage() {
           },
         ];
       });
+    } catch (error) {
+      setMessages((current) => current.filter((m) => m.id !== userMessage.id));
+      toast.error(error instanceof Error && files.length > 0 ? error.message : t("মেসেজ পাঠানো যায়নি। লগইন করে আবার চেষ্টা করুন।"));
+      throw error;
+    } finally {
       setReplying(false);
-    }, 650);
-  }, [replying, unlocked, t]);
+    }
+  }, [replying, t]);
+
+  const loadOlder = async () => {
+    const first = messages.find((m) => m.server);
+    if (!first || !ticket || loadingOlder) return;
+    setLoadingOlder(true);
+    try {
+      const page = await getEarlierSupportMessages({ data: { ticketId: ticket.id, before: { createdAt: first.createdAt, id: first.id.slice(4) } } });
+      if (ticketRef.current !== ticket.id) return;
+      historyCompleteRef.current = !page.hasMore;
+      setHasMore(page.hasMore);
+      setMessages((current) => [...page.messages.map(fromServer).filter((m) => !current.some((next) => next.id === m.id)), ...current].toSorted((a,b) => a.createdAt.localeCompare(b.createdAt)));
+    } catch { toast.error(t("আগের মেসেজ লোড করা যায়নি")); }
+    finally { setLoadingOlder(false); }
+  };
 
   const submitUid = () => {
     const clean = draftUid.trim();
@@ -285,6 +274,7 @@ function SupportPage() {
 
       <Conversation className="min-h-0 bg-support-bg">
         <ConversationContent className="gap-3 px-3 py-4">
+          {hasMore ? <Button type="button" variant="outline" disabled={loadingOlder} onClick={() => void loadOlder()}>Load older messages</Button> : null}
           {messages.map((message) => (
             <Message key={message.id} from={message.role}>
               <MessageContent
@@ -343,16 +333,13 @@ function SupportPage() {
               variant="outline"
               size="sm"
               disabled={replying}
-              onClick={() => sendMessage(t(option.label), [], option)}
+              onClick={() => { sendMessage(t(option.label), [], option).catch(() => undefined); }}
               className="h-8 shrink-0 rounded-full border-support-blue bg-support-panel px-3 text-[12px] text-support-blue hover:bg-support-bg hover:text-support-blue-deep"
             >
               {t(option.label)}
             </Button>
           ))}
         </div>
-        {!unlocked ? (
-          <p className="mb-2 text-center text-[12px] font-semibold text-support-muted">{t("মেসেজ লিখতে উপরের একটি অপশন নির্বাচন করুন")}</p>
-        ) : null}
         <PromptInput
           accept={SUPPORT_IMAGE_TYPES.join(",")}
           multiple
@@ -360,14 +347,14 @@ function SupportPage() {
           maxFileSize={SUPPORT_IMAGE_MAX_BYTES}
           onError={({ code }) => toast.error(t(code === "max_file_size" ? "প্রতিটি ছবি ৫ MB-এর মধ্যে দিন" : code === "accept" ? "শুধু JPG, PNG বা WEBP ছবি পাঠানো যাবে" : "সর্বোচ্চ ৩টি ছবি দিন"))}
           onSubmit={(message: PromptInputMessage) => sendMessage(message.text, message.files)}
-          className={`rounded-2xl border-support-line bg-support-bg shadow-none ${unlocked ? "" : "pointer-events-none opacity-60"}`}
+          className="rounded-2xl border-support-line bg-support-bg shadow-none"
         >
           <PromptInputHeader className="px-2 pt-2">
             <SelectedAttachments />
           </PromptInputHeader>
           <PromptInputTextarea
             ref={inputRef}
-            disabled={replying || !unlocked}
+            disabled={replying}
             lang={language}
             dir="auto"
             placeholder={t("বাংলা বা English-এ মেসেজ লিখুন...")}
@@ -386,7 +373,7 @@ function SupportPage() {
             </PromptInputTools>
             <PromptInputSubmit
               aria-label={t("জমা দিন")}
-              disabled={replying || !unlocked}
+              disabled={replying}
               status={replying ? "submitted" : "ready"}
               className="bg-support-blue text-support-on-blue hover:bg-support-blue-deep"
             />
@@ -447,7 +434,6 @@ function SupportAttachment({ file }: { file: FileUIPart }) {
 
 const SUPPORT_UID_KEY = "trclub_support_uid";
 const SUPPORT_CHAT_KEY = "trclub_support_messages";
-const SUPPORT_UNLOCK_KEY = "trclub_support_unlocked";
 const SUPPORT_TICKET_KEY = "trclub_support_ticket";
 
 function fromServer(m: SupportChatMessage): SupportMessage {
@@ -505,7 +491,3 @@ function replyFor(message: string) {
   return "আপনার মেসেজটি গ্রহণ করা হয়েছে। দ্রুত সহায়তার জন্য সমস্যার বিস্তারিত, USER UID এবং প্রযোজ্য হলে ORDER ID লিখে পাঠান। raxclub1.world Official Support আপনার পাশে আছে।";
 }
 
-
-function isSupportMessage(value: unknown): value is SupportMessage {
-  return value !== null && typeof value === "object" && "id" in value && typeof value.id === "string" && "role" in value && (value.role === "user" || value.role === "assistant") && "text" in value && typeof value.text === "string" && "createdAt" in value && typeof value.createdAt === "string" && (!("files" in value) || value.files === undefined);
-}

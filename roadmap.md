@@ -4,7 +4,7 @@
 - [x] Disable unsafe legacy sign-in and unverified payment entry points.
 - [x] Check public desktop/mobile pages, tests, lint and typecheck.
 - [x] Prepare managed app email sending and verify protected preview access.
-- [ ] Email delivery: sender notify.lz6d2c62e7.lastzone.games is verified and active; waiting for publication and an event-specific template/recipient to exercise delivery.
+- [ ] Email delivery: latest platform-selected sender notify.lz8e819bc3.lastzone.games is configured in the managed helper; its first verification was pending. Delivery still needs verification, publication and an expected event-specific template/recipient.
 - [x] Mobile account activation: live test-account signup and subsequent login succeed without OTP/SMS. Weak-password rejection now shows the actual reason rather than a false length error and clears on editing. Optional referral linking remains; numbers are unverified login names and these accounts cannot use SMS/email password recovery.
 - [ ] Private member flows: waiting for a verified user to sign in; temporary test-account approval was unavailable.
 - [ ] Administrator activation: waiting for the owner email and verified ownership; legacy administrator sign-in remains disabled.
@@ -41,10 +41,12 @@
 # Admin panel access
 - [x] Owner's admin password opens the panel for the admin-role account; signed-out and wrong-password attempts are refused, and the panel stays open after reload (checked in the running app).
 - [ ] Password-only access without signing in to the site is not enabled: the panel controls members' money, so it stays tied to the owner's signed-in account unless the owner decides otherwise.
-- [ ] Dashboard totals showed 0 in the check although accounts exist; not investigated yet.
+- [x] Latest signed-in admin browser check shows the actual member count (11 at verification), rather than zero.
 
 # Automatic live support completion
 - [x] Remove the previous temporary administrator role.
-- [ ] Complete live updates and prevent stale member conversations after closure or account changes.
-- [ ] Verify member/admin links, copying, private images, ticket status, closure/new session and history on desktop/mobile.
-- [ ] Verify concurrent creation, access isolation, tests and lint; remove all temporary admin roles and save changes.
+- [x] Complete private live updates and clear stale member conversations after closure or a fresh page/account session.
+- [x] Verify member/admin links, copying, private image preview/download, ticket status, closure/new session and history on desktop/mobile; longer conversations page through older messages.
+- [x] Verify four concurrent sends create one active ticket; verify access isolation, image type/size/signature rejection, 105 tests and lint; remove temporary admin roles.
+
+- [ ] Full-site cPanel PHP/Laravel export: remains a separate, incomplete request; no PHP archive has been delivered.
