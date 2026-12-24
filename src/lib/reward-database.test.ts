@@ -8,7 +8,6 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 const userId = "00000000-0000-4000-8000-000000000101";
 const otherId = "00000000-0000-4000-8000-000000000102";
-const REWARD_RULES_MIGRATION = "scripts/pending_reward_rules.sql";
 let database: PGlite;
 class RollbackFixture extends Error {}
 
@@ -48,10 +47,9 @@ beforeAll(async () => {
     CREATE TABLE public.game_bet_logs(user_id uuid,phone text NOT NULL DEFAULT '',bet_amount numeric NOT NULL DEFAULT 0,created_at timestamptz NOT NULL DEFAULT now());
     CREATE TABLE public.withdrawal_requests(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),user_id uuid,amount numeric NOT NULL,status text NOT NULL DEFAULT 'pending');
   `);
-  for (const file of ["0002_create_secure_reward_control.sql", "0004_uid_extra_reward_tasks.sql", "0007_reward_criteria_and_turnover.sql", "0008_turnover_atomic_events_and_rule_saves.sql", "0009_turnover_withdrawal_release_guard.sql"]) {
+  for (const file of ["0002_create_secure_reward_control.sql", "0004_uid_extra_reward_tasks.sql", "0007_reward_criteria_and_turnover.sql", "0008_turnover_atomic_events_and_rule_saves.sql", "0009_turnover_withdrawal_release_guard.sql", "0012_reward_tick_rules_and_task_channels.sql"]) {
     await database.exec(readFileSync(join(process.cwd(), "drizzle/migrations", file), "utf8"));
   }
-  await database.exec(readFileSync(join(process.cwd(), REWARD_RULES_MIGRATION), "utf8"));
 }, 30_000);
 
 afterAll(async () => {

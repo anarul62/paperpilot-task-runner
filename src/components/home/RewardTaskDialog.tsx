@@ -1,23 +1,24 @@
-import * as Dialog from "@radix-ui/react-dialog";
 import { Link } from "@tanstack/react-router";
-import { ChevronLeft, X } from "lucide-react";
 import type { ReactNode } from "react";
 import { extraTaskProgressPercent, extraTaskTerms, type ExtraRewardTask } from "@/lib/reward-extra-tasks";
 import { money, type RewardSettings, type RewardTask } from "@/lib/rewards";
-import crown from "@/assets/v81-rw-crown.png.asset.json";
-import ribbon from "@/assets/v81-rw-ribbon2.png.asset.json";
+import { RewardRequirementCard, RewardTicketShell, ticketActionClass as actionClass, ticketNumber } from "./RewardTicketShell";
 
-const actionClass = "inline-flex min-w-[82px] shrink-0 items-center justify-center rounded-full bg-linear-to-b from-home-gold to-home-hot px-4 py-1.5 text-xs font-bold text-white shadow-md disabled:opacity-60";
+const gold = "font-bold text-home-gold";
 
-function customRequirement(task: Pick<RewardTask, "task_type" | "target_value" | "referral_requirement" | "referral_min_deposit">): ReactNode {
-  if (task.task_type === "deposit") return <>আমানত পরিমাণ - যেহেতু টিকিটের দাবি ≥ <span className="font-bold text-home-gold">৳ {taskNumber(task.target_value)}</span></>;
-  if (task.task_type === "turnover") return <>গেম টার্নওভার - টিকিটের দাবি ≥ <span className="font-bold text-home-gold">{money(task.target_value)}</span></>;
-  if (task.referral_requirement === "deposit") return <>রেফারেল সদস্য ≥ {task.target_value} জন; প্রতিজনের আমানত ≥ <span className="font-bold text-home-gold">{money(task.referral_min_deposit)}</span></>;
-  return `আপনার রেফারেল লিংকে নতুন সদস্য ≥ ${task.target_value} জন`;
-}
-
-function taskNumber(value: number): string {
-  return value.toLocaleString("en-IN", { maximumFractionDigits: 2 });
+function customRequirement(task: Pick<RewardTask, "task_type" | "target_value" | "referral_requirement" | "referral_min_deposit">, assignment: ExtraRewardTask): ReactNode {
+  switch (task.task_type) {
+    case "deposit": return <>আমানত পরিমাণ - যেহেতু টিকিটের দাবি ≥ <span className={gold}>৳ {ticketNumber(task.target_value)}</span></>;
+    case "turnover": return <>গেম টার্নওভার - টিকিটের দাবি ≥ <span className={gold}>{money(task.target_value)}</span></>;
+    case "bet": return <>বেটের পরিমাণ - টিকিটের দাবি ≥ <span className={gold}>{money(task.target_value)}</span></>;
+    case "category_bet": return <><span translate="no" className="uppercase">{assignment.game_category}</span> গেমে বেট - টিকিটের দাবি ≥ <span className={gold}>{money(task.target_value)}</span></>;
+    case "app_download": return "অ্যাপ ডাউনলোড করুন — এটি একবারই করতে হবে";
+    case "custom": return assignment.instructions || assignment.title || "নির্ধারিত কাজটি সম্পন্ন করে জমা দিন";
+    case "free": return "আপনার জন্য একটি ফ্রি পুরস্কার প্রস্তুত আছে";
+    default:
+      if (task.referral_requirement === "deposit") return <>রেফারেল সদস্য ≥ {task.target_value} জন; প্রতিজনের আমানত ≥ <span className={gold}>{money(task.referral_min_deposit)}</span></>;
+      return `আপনার রেফারেল লিংকে নতুন সদস্য ≥ ${task.target_value} জন`;
+  }
 }
 
 export function RewardTaskDialog({
@@ -29,6 +30,7 @@ export function RewardTaskDialog({
   onOpenChange,
   onStart,
   onSubmit,
+  onDownload,
 }: {
   open: boolean;
   settings: RewardSettings;
@@ -38,6 +40,7 @@ export function RewardTaskDialog({
   onOpenChange: (open: boolean) => void;
   onStart: () => void;
   onSubmit: () => void;
+  onDownload: () => void;
 }) {
   const verified = task?.status === "verified";
   const pending = task?.status === "pending";
@@ -45,67 +48,46 @@ export function RewardTaskDialog({
   const target = task?.target_value || customTask?.target_value || 1;
   const progress = verified ? target : task?.progress ?? 0;
   const percent = verified ? 100 : customTask ? extraTaskProgressPercent(progress, target) : 0;
-  const description = terms ? customRequirement(terms) : settings.task_description || "টিকিট দাবি করার আগে নির্ধারিত কাজটি সম্পূর্ণ করুন।";
+  const description = terms && customTask ? customRequirement(terms, customTask) : settings.task_description || "টিকিট দাবি করার আগে নির্ধারিত কাজটি সম্পূর্ণ করুন।";
   const verificationMethod = task?.verification_method ?? settings.verification_method;
-  const depositTask = terms?.task_type === "deposit" || (!customTask && verificationMethod === "verified_deposit");
+  const type = terms?.task_type;
+  const depositTask = type === "deposit" || (!customTask && verificationMethod === "verified_deposit");
   const status = verified ? "কাজ সম্পন্ন হয়েছে" : pending ? "অ্যাডমিন যাচাইয়ের অপেক্ষায়" : "কাজের অগ্রগতি যাচাই করা হচ্ছে";
+  const taskUrl = customTask ? customTask.task_url : settings.task_url;
+  const close = () => onOpenChange(false);
 
   let action: ReactNode;
   if (busy) {
     action = <button type="button" disabled className={actionClass}>অপেক্ষা করুন…</button>;
   } else if (verified) {
-    action = <button type="button" onClick={() => onOpenChange(false)} className={actionClass}>পুরস্কার নিন</button>;
+    action = <button type="button" onClick={close} className={actionClass}>পুরস্কার নিন</button>;
   } else if (!task) {
     action = <button type="button" onClick={onStart} className={actionClass}>কাজ শুরু করুন</button>;
   } else if (depositTask) {
-    action = <Link to="/deposit" onClick={() => onOpenChange(false)} className={actionClass}>জমা</Link>;
+    action = <Link to="/deposit" onClick={close} className={actionClass}>জমা</Link>;
+  } else if (type === "referral") {
+    action = <Link to="/invite-friends" onClick={close} className={actionClass}>আমন্ত্রণ</Link>;
+  } else if (type === "turnover" || type === "bet" || type === "category_bet") {
+    action = <Link to="/game-center" onClick={close} className={actionClass}>খেলুন</Link>;
+  } else if (type === "app_download") {
+    action = <button type="button" onClick={onDownload} className={actionClass}>ডাউনলোড</button>;
   } else {
-    action = <button type="button" onClick={onSubmit} className={actionClass}>{pending ? "অনুমোদন দেখুন" : "যাচাই করুন"}</button>;
+    action = <button type="button" onClick={onSubmit} className={actionClass}>{pending ? "অনুমোদন দেখুন" : type === "custom" ? "জমা দিন" : "যাচাই করুন"}</button>;
   }
 
   return (
-    <Dialog.Root open={open} onOpenChange={onOpenChange}>
-      <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-[105] bg-background/55" />
-        <Dialog.Content data-testid="reward-task-dialog" className="fixed inset-0 z-[110] overflow-y-auto text-foreground outline-none">
-          <div className="mx-auto min-h-full w-full max-w-sm px-3 pb-6 pt-3">
-            <div className="relative mx-auto w-full">
-              <button type="button" aria-label="Back to reward" onClick={() => onOpenChange(false)} className="absolute left-0 top-5 z-10 grid h-8 w-8 place-items-center rounded-full border-[1.5px] border-foreground/85 bg-background/20 text-foreground"><ChevronLeft className="h-4 w-4" /></button>
-              <Dialog.Close aria-label="Close task" className="absolute right-0 top-5 z-10 grid h-8 w-8 place-items-center rounded-full border-[1.5px] border-foreground/85 bg-background/20 text-foreground"><X className="h-4 w-4" /></Dialog.Close>
-              <img src={crown.url} alt="" width={256} height={128} className="mx-auto w-32 object-contain" />
-              <div className="relative mx-auto -mt-3 w-64 max-w-full">
-                <img src={ribbon.url} alt="" width={512} height={128} className="w-full object-contain" />
-                <Dialog.Title className="absolute inset-0 flex items-center justify-center pb-1 text-base font-bold text-white [text-shadow:0_1px_2px_var(--home-bg)]">পুরস্কার</Dialog.Title>
-              </div>
-            </div>
-
-            <Dialog.Description className="mx-auto mt-3 text-center text-sm font-bold text-foreground">
-              আপনার টিকিট দাবি করার কাজটি সম্পূর্ণ করুন
-            </Dialog.Description>
-
-            <div style={{ height: 24 }} className="reward-task-progress relative mx-2 mt-2 border-2" role="progressbar" aria-label="Task completion percentage" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(percent)}>
-              <span style={{ width: `${percent}%` }} />
-              <div className="absolute inset-y-0 right-2.5 flex items-center text-xs font-medium text-foreground">{percent.toFixed(2)}%</div>
-            </div>
-
-            <div className="mt-4 w-full rounded-lg bg-foreground/25 px-4 py-4 text-foreground shadow-lg backdrop-blur-sm">
-              <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2.5">
-                <div className="min-w-0">
-                  <p className="text-[13px] font-medium leading-5">{description}</p>
-                  {!customTask && settings.task_url ? <a href={settings.task_url} target="_blank" rel="noopener noreferrer" className="mt-1.5 inline-block text-xs font-bold text-home-gold underline underline-offset-4">কাজের লিংক খুলুন</a> : null}
-                </div>
-                {action}
-              </div>
-              <div className="reward-task-progress reward-task-progress-reference-inner relative mt-3.5" role="progressbar" aria-label="Task requirement progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(percent)}>
-                <span style={{ width: `${percent}%` }} />
-                <div className="absolute inset-y-0 right-2.5 flex items-center text-xs text-foreground">{taskNumber(progress)}</div>
-              </div>
-              <div className="mt-0.5 flex items-center justify-between px-1 text-xs text-foreground"><span>0</span><span>{taskNumber(target)}</span></div>
-              <p className="sr-only" aria-live="polite">{status}</p>
-            </div>
-          </div>
-        </Dialog.Content>
-      </Dialog.Portal>
-    </Dialog.Root>
+    <RewardTicketShell open={open} onOpenChange={onOpenChange} testId="reward-task-dialog" percent={percent}>
+      <RewardRequirementCard
+        description={description}
+        action={action}
+        progress={progress}
+        target={target}
+        percent={percent}
+        label="Task requirement progress"
+        extra={taskUrl ? <a href={taskUrl} target="_blank" rel="noopener noreferrer" className="mt-1.5 inline-block text-xs font-bold text-home-gold underline underline-offset-4">কাজের লিংক খুলুন</a> : null}
+      />
+      {task && !verified && !busy && (type === "referral" || type === "turnover" || type === "bet" || type === "category_bet" || depositTask) ? <button type="button" onClick={onSubmit} className="mx-auto mt-3 block text-xs font-bold text-home-gold underline underline-offset-4">অগ্রগতি আবার যাচাই করুন</button> : null}
+      <p className="sr-only" aria-live="polite">{status}</p>
+    </RewardTicketShell>
   );
 }

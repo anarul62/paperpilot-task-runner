@@ -82,7 +82,13 @@ function writeAccounts(map: AccountMap) {
 /** Profile changes go through verified Cloud ownership; balances never come from this cache. */
 export function syncToDb(account: Account | null | undefined) {
   if (!account) return;
-  supabase.from('app_accounts').update(cloudProfilePatch(account)).eq('user_id',account.uid).then(({ error }) => { if (error) console.error('Could not save profile'); });
+  // The row is owned by the signed-in identity; the numeric member UID is only a display number.
+  void supabase.auth.getSession().then(async ({ data }) => {
+    const userId = data.session?.user.id;
+    if (!userId) return;
+    const { error } = await supabase.from('app_accounts').update(cloudProfilePatch(account)).eq('user_id', userId);
+    if (error) console.error('Could not save profile');
+  });
 }
 export function registerAccount() { return { ok: false as const, error: 'Use verified mobile registration.', account: undefined }; }
 export function loginAccount() { return { ok: false as const, error: 'Use verified mobile sign-in.' }; }

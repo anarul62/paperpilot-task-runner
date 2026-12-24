@@ -7,6 +7,7 @@ import { adminPass } from "@/lib/admin-data";
 import { saveRewardSettings } from "@/lib/reward-admin.functions";
 import { REWARD_LABELS, rewardSettingsSchema, type RewardSettings, type RewardType } from "@/lib/rewards";
 import { admBtn, admInput } from "./AdminShell";
+import { AdminRewardCriteria } from "./AdminRewardCriteria";
 
 function localDateInput(value: string | null) {
   if (!value) return "";
@@ -41,21 +42,7 @@ export function AdminRewardSettings({ settings }: { settings: RewardSettings[] }
         return (
           <section key={setting.reward_type} className="rounded-2xl border border-adm-border bg-adm-panel p-4 text-adm-ink">
             <h3 className="text-lg font-bold">{REWARD_LABELS[setting.reward_type]} Settings</h3>
-            <div className="mt-4 rounded-xl border border-adm-border bg-adm-red-dark p-3">
-              <h4 className="font-bold">Claim Eligibility & Bonus Turnover</h4>
-              <p className="mt-1 text-sm text-adm-muted">Registration never pays a reward. These conditions are checked again before wallet credit. Deposit amounts are cumulative verified credits; tasks retain their separate start-time requirement.</p>
-              <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                <Check label="Require Verified Deposit" checked={draft.require_deposit} onChange={(require_deposit) => patch({ require_deposit })} />
-                <NumberField label="Minimum Verified Deposit" value={draft.minimum_deposit} onChange={(minimum_deposit) => patch({ minimum_deposit })} />
-                <NumberField label="Minimum Direct Referrals" value={draft.minimum_referrals} integer onChange={(minimum_referrals) => patch({ minimum_referrals })} />
-                <Check label="Only Depositor Referrals Count" checked={draft.require_depositor_referrals} onChange={(require_depositor_referrals) => patch({ require_depositor_referrals })} />
-                <NumberField label="Minimum Deposit Per Referral" value={draft.referral_minimum_deposit} onChange={(referral_minimum_deposit) => patch({ referral_minimum_deposit })} />
-                <NumberField label="Minimum Verified Turnover" value={draft.minimum_turnover} onChange={(minimum_turnover) => patch({ minimum_turnover })} />
-                <label className="text-sm">Criteria Combination<select className={`${admInput} mt-1`} value={draft.criteria_mode} onChange={(event) => patch({ criteria_mode: rewardSettingsSchema.shape.criteria_mode.parse(event.target.value) })}><option value="all">All configured conditions</option><option value="any">Any configured condition</option></select></label>
-                <NumberField label="Bonus Turnover Multiplier" value={draft.bonus_turnover_multiplier} onChange={(bonus_turnover_multiplier) => patch({ bonus_turnover_multiplier })} />
-              </div>
-              <p className="mt-2 text-xs text-adm-muted">0 disables an amount/count threshold. The verified-deposit switch still requires a positive successful credit. Bonus turnover applies only to new claims while Turnover Control is enabled. Wallet and task checks always apply separately.</p>
-            </div>
+            <AdminRewardCriteria draft={draft} patch={patch} />
             <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               <Check label="Reward Enabled" checked={draft.enabled} onChange={(enabled) => patch({ enabled })} />
               <Check label="Animation Enabled" checked={draft.animation_enabled} onChange={(animation_enabled) => patch({ animation_enabled })} />

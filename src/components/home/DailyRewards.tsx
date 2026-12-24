@@ -19,7 +19,9 @@ import { parseRewardClaimResponse, rewardError, money, type RewardClaim, type Re
 import { extraTaskProgressPercent } from "@/lib/reward-extra-tasks";
 import { refreshBalanceFromDb } from "@/lib/user-data";
 import crown from "@/assets/source-reward-crown.png.asset.json";
-import { RewardEligibility } from "./RewardEligibility";
+import { RewardCriteriaDialog } from "./RewardCriteriaDialog";
+import { useAppDownload } from "@/hooks/use-app-download";
+import { requirementsPercent } from "@/lib/turnover";
 
 export function DailyRewards({ start, onClose }: { start: DailyGame; onClose: () => void }) {
   const queryClient = useQueryClient();
@@ -33,6 +35,7 @@ export function DailyRewards({ start, onClose }: { start: DailyGame; onClose: ()
   const [envelopeView, setEnvelopeView] = useState<"main" | "zoom" | "rain">("main");
   const [tasks, setTasks] = useState<Partial<Record<DailyGame, RewardTask>>>({});
   const [taskOpen, setTaskOpen] = useState(false);
+  const [criteriaOpen, setCriteriaOpen] = useState(false);
   const [result, setResult] = useState<RewardClaim | null>(null);
   const [phase, setPhase] = useState<RewardPhase>("idle");
   const [rotation, setRotation] = useState(0);
@@ -46,7 +49,9 @@ export function DailyRewards({ start, onClose }: { start: DailyGame; onClose: ()
   const taskVerified = task?.status === "verified" && (!customTask || task.custom_task_id === customTask.id);
   const needsTask = Boolean(settings?.task_required || customTask);
   const taskTarget = task?.target_value || customTask?.target_value || 0;
-  const taskPercent = taskVerified ? 100 : needsTask ? extraTaskProgressPercent(task?.progress ?? 0, taskTarget || 1) : 0;
+  // A personal (UID) task is that member's own condition, so the general rules do not also apply to it.
+  const criteriaBlocked = Boolean(criteria && !criteria.eligible && !customTask);
+  const taskPercent = taskVerified ? 100 : needsTask ? extraTaskProgressPercent(task?.progress ?? 0, taskTarget || 1) : criteria && criteriaBlocked ? requirementsPercent(criteria.requirements.filter((row) => row.key !== "wallet"), criteria.mode) : 0;
   const animated = settings?.animation_enabled !== false && !reducedMotion;
   const index = DAILY_REWARD_TABS.findIndex((item) => item.id === game);
   const tab = DAILY_REWARD_TABS[index];
@@ -72,27 +77,35 @@ export function DailyRewards({ start, onClose }: { start: DailyGame; onClose: ()
     return () => window.clearTimeout(timer);
   }, [envelopeView, animated]);
 
+  const submitTask = useMutation({
+    mutationFn: submitTaskFn,
+    onSuccess: (outcome, variables) => {
+      const sessionId = variables.data.sessionId;
+      setTasks((current) => Object.fromEntries(Object.entries(current).map(([key, item]) => [key, item.id === sessionId
+        ? { ...item, status: outcome.status, progress: outcome.progress ?? item.progress, target_value: outcome.target ?? item.target_value, ...(outcome.verified ? { verified_at: new Date().toISOString() } : {}) }
+        : item])));
+      if (outcome.verified) {
+        toast.success("কাজ সম্পন্ন — পুরস্কার খুলে গেছে");
+        setTaskOpen(false);
+      } else if (outcome.status === "pending") {
+        toast.info("কাজটি অ্যাডমিনের অনুমোদনের অপেক্ষায় আছে");
+      }
+    },
+    onError: (error) => toast.error(rewardError(error)),
+  });
   const startTask = useMutation({
     mutationFn: startTaskFn,
     onSuccess: (created) => {
       setTasks((current) => ({ ...current, [created.reward_type]: created }));
       setTaskOpen(true);
+      // Real progress is read as soon as the ticket opens, so the bar never starts at a stale zero.
+      if (created.status === "started" && created.verification_method === "automatic") submitTask.mutate({ data: { sessionId: created.id } });
     },
     onError: (error) => toast.error(rewardError(error)),
   });
-  const submitTask = useMutation({
-    mutationFn: submitTaskFn,
-    onSuccess: (outcome) => {
-      if (!task) return;
-      setTasks((current) => ({ ...current, [game]: { ...task, status: outcome.status, progress: outcome.progress ?? task.progress, target_value: outcome.target ?? task.target_value, ...(outcome.verified ? { verified_at: new Date().toISOString() } : {}) } }));
-      if (outcome.verified) {
-        toast.success("Task Complete — reward unlocked");
-        setTaskOpen(false);
-      } else {
-        toast.info(outcome.message ?? "Task is not verified yet");
-      }
-    },
-    onError: (error) => toast.error(rewardError(error)),
+  const appDownload = useAppDownload(() => {
+    void queryClient.invalidateQueries({ queryKey: ["daily-rewards"] });
+    if (task?.task_type === "app_download" && task.status === "started") submitTask.mutate({ data: { sessionId: task.id } });
   });
   const claim = useMutation({
     mutationFn: async (input: Parameters<typeof claimFn>[0]) => {
@@ -133,6 +146,7 @@ export function DailyRewards({ start, onClose }: { start: DailyGame; onClose: ()
     setRotation(0);
     setClaimError("");
     setTaskOpen(false);
+    setCriteriaOpen(false);
     setEnvelopeView("main");
   };
   const selectGame = (next: DailyGame) => {
@@ -164,8 +178,8 @@ export function DailyRewards({ start, onClose }: { start: DailyGame; onClose: ()
       openTask();
       return;
     }
-    if (criteria && !criteria.eligible) {
-      setClaimError("ক্লেইমের আগে নিচের ডিপোজিট, ইনভাইট বা টার্নওভারের শর্ত পূরণ করুন।");
+    if (criteriaBlocked) {
+      setCriteriaOpen(true);
       return;
     }
     if (game === "egg" && eggIndex === undefined) {
@@ -189,7 +203,8 @@ export function DailyRewards({ start, onClose }: { start: DailyGame; onClose: ()
     setRotation(0);
     if (game === "envelope") setEnvelopeView("rain");
   };
-  const busy = startTask.isPending || submitTask.isPending;
+  const busy = startTask.isPending || submitTask.isPending || appDownload.pending;
+  const ticketOpen = taskOpen || criteriaOpen;
   const claiming = claim.isPending || phase === "playing";
   const canSelectEgg = Boolean(settings?.enabled && !claiming && phase === "idle" && armed);
   const primaryLabel = result ? "Come back tomorrow" : "Claim";
@@ -200,9 +215,9 @@ export function DailyRewards({ start, onClose }: { start: DailyGame; onClose: ()
   return (
     <Dialog.Root open onOpenChange={(open) => { if (!open) onClose(); }}>
       <Dialog.Portal>
-        <Dialog.Overlay className={`fixed inset-0 z-[85] ${taskOpen ? "bg-background/35" : "bg-background/80"}`} />
+        <Dialog.Overlay className={`fixed inset-0 z-[85] ${ticketOpen ? "bg-background/35" : "bg-background/80"}`} />
         <Dialog.Content data-testid="daily-reward-dialog" className="fixed inset-0 z-[90] overflow-y-auto px-3 pb-6 pt-3 text-foreground outline-none">
-          <div className={`relative mx-auto w-full max-w-sm ${taskOpen ? "hidden" : ""}`}>
+          <div className={`relative mx-auto w-full max-w-sm ${ticketOpen ? "hidden" : ""}`}>
             <Dialog.Close aria-label="Close rewards" className="absolute right-0 top-2 z-10 grid h-8 w-8 place-items-center rounded-full border-2 border-home-gold text-home-gold"><X className="h-4 w-4" /></Dialog.Close>
             <div className="relative mx-auto w-64 max-w-[75%]">
               <img src={crown.url} alt="" width={256} height={128} className="mx-auto h-[11dvh] max-h-36 w-auto object-contain" />
@@ -215,7 +230,7 @@ export function DailyRewards({ start, onClose }: { start: DailyGame; onClose: ()
             </div>
             <h2 className={`mt-2 text-center text-sm font-extrabold text-home-gold ${game === "envelope" && envelopeView !== "main" ? "hidden" : ""}`}>{tab?.title}</h2>
             <Dialog.Description className={rewards.isError ? "mx-auto mt-2 max-w-xs text-center text-xs text-home-muted" : "sr-only"}>
-              {rewards.isPending ? "Loading secure reward settings…" : rewards.isError ? "Sign in to claim server-verified rewards and update your real wallet." : !settings?.enabled ? "This reward is currently disabled by the administrator." : needsTask ? "Complete your ticket task to unlock the reward." : criteria && !criteria.eligible ? "Complete the claim requirements below before receiving a reward." : "Your server-verified reward is ready."}
+              {rewards.isPending ? "Loading secure reward settings…" : rewards.isError ? "Sign in to claim server-verified rewards and update your real wallet." : !settings?.enabled ? "This reward is currently disabled by the administrator." : needsTask ? "Complete your ticket task to unlock the reward." : criteriaBlocked ? "Tap Claim to see what unlocks this reward." : "Your server-verified reward is ready."}
             </Dialog.Description>
             {game !== "envelope" || envelopeView === "main" ? <RewardCountdown /> : null}
             {rewards.isError ? <Link to="/login" onClick={onClose} className="mx-auto mt-3 block w-48 rounded-full bg-home-gold py-2 text-center text-sm font-extrabold text-home-bg">Sign In</Link> : null}
@@ -223,7 +238,6 @@ export function DailyRewards({ start, onClose }: { start: DailyGame; onClose: ()
             {result && phase === "revealed" ? <p translate="no" className="text-center text-sm font-bold text-home-gold">Today's prize: {money(result.reward_amount)} (added)</p> : null}
             <button type="button" disabled={!settings?.enabled || claiming || rewards.isPending || rewards.isError || Boolean(result)} onClick={() => requestClaim()} className={`mx-auto mt-2 block w-56 rounded-full bg-linear-to-b from-home-gold to-home-gold/70 py-2 text-sm font-extrabold text-home-bg disabled:cursor-not-allowed disabled:opacity-60 ${game === "egg" && (armed || result) || game === "envelope" && envelopeView !== "main" ? "invisible" : ""}`}>{claiming ? "Claiming…" : primaryLabel}</button>
             {claimError ? <p role="alert" className="mx-auto mt-2 max-w-xs rounded-lg border border-home-gold/30 bg-home-surface p-2 text-center text-xs text-home-gold">{claimError}</p> : null}
-            {settings && criteria && (game !== "envelope" || envelopeView === "main") ? <RewardEligibility settings={settings} criteria={criteria} /> : null}
             <div className={`mx-auto mt-3 w-full max-w-xs ${game === "envelope" && envelopeView !== "main" ? "hidden" : ""}`} aria-label={`Task progress ${taskPercent.toFixed(2)} percent`}>
               <div className="reward-task-progress relative h-5" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(taskPercent)}>
                 <span style={{ width: `${taskPercent}%` }} />
@@ -232,7 +246,8 @@ export function DailyRewards({ start, onClose }: { start: DailyGame; onClose: ()
             </div>
             {game !== "envelope" || envelopeView === "main" ? <RewardWinnersTicker rows={rewards.data?.summary.recent ?? []} accountName={rewards.data?.summary.account?.nickname || rewards.data?.summary.account?.uid || "Member"} reducedMotion={reducedMotion} /> : null}
           </div>
-          {settings ? <RewardTaskDialog open={taskOpen} settings={settings} customTask={customTask} task={task} busy={busy} onOpenChange={setTaskOpen} onStart={() => startTask.mutate({ data: { rewardType: game } })} onSubmit={() => { if (task) submitTask.mutate({ data: { sessionId: task.id } }); }} /> : null}
+          {settings ? <RewardTaskDialog open={taskOpen} settings={settings} customTask={customTask} task={task} busy={busy} onOpenChange={setTaskOpen} onStart={() => startTask.mutate({ data: { rewardType: game } })} onSubmit={() => { if (task) submitTask.mutate({ data: { sessionId: task.id } }); }} onDownload={() => void appDownload.download()} /> : null}
+          {criteria ? <RewardCriteriaDialog open={criteriaOpen} criteria={criteria} downloading={appDownload.pending} onOpenChange={setCriteriaOpen} onDownload={() => void appDownload.download()} /> : null}
           <RewardResultDialog claim={result} open={phase === "revealed"} onClose={closeResult} />
         </Dialog.Content>
       </Dialog.Portal>

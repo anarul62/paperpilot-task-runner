@@ -47,6 +47,13 @@ export const linkReferral = createServerFn({ method: "POST" })
     let inviterUid = direct?.uid ?? null;
     if (!inviterUid) {
       const { matchesReferralCode } = await import("./referral-code");
+      // Invitation links shared before members received numeric UIDs still find their inviter.
+      const { data: earlier, error: earlierError } = await db.from("member_uid_history").select("old_uid, new_uid");
+      if (earlierError) throw new Error("Could not check the referral code.");
+      inviterUid = earlier?.find((row) => row.new_uid !== me.uid && matchesReferralCode(row.old_uid, data.ref))?.new_uid ?? null;
+    }
+    if (!inviterUid) {
+      const { matchesReferralCode } = await import("./referral-code");
       for (let from = 0; from < 20000 && !inviterUid; from += 1000) {
         const { data: rows, error } = await db
           .from("app_accounts")

@@ -1,13 +1,14 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ReactNode } from "react";
 
-const calls = vi.hoisted(() => ({ load: vi.fn(), claim: vi.fn(), start: vi.fn(), submit: vi.fn() }));
+const calls = vi.hoisted(() => ({ load: vi.fn(), claim: vi.fn(), start: vi.fn(), submit: vi.fn(), download: vi.fn() }));
 vi.mock("@tanstack/react-start", () => ({ useServerFn: (fn: unknown) => fn }));
 vi.mock("@tanstack/react-router", () => ({ Link: ({ children, to, ...props }: { children: ReactNode; to: string }) => <a href={to} {...props}>{children}</a> }));
 vi.mock("@/lib/rewards.functions", () => ({ loadMyRewards: calls.load, claimMyReward: calls.claim, startMyRewardTask: calls.start, submitMyRewardTask: calls.submit }));
 vi.mock("@/lib/user-data", () => ({ refreshBalanceFromDb: vi.fn() }));
+vi.mock("@/hooks/use-app-download", () => ({ useAppDownload: () => ({ download: calls.download, pending: false }) }));
 import { DailyRewards } from "./DailyRewards";
 import type { RewardCriteria } from "@/lib/turnover";
 
@@ -28,22 +29,40 @@ beforeEach(() => {
   window.matchMedia = vi.fn().mockReturnValue({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() });
 });
 
+const base: RewardCriteria = { reward_type: "egg", eligible: false, deposit: 0, referrals: 0, turnover: 0, bet: 0, app_download: false, missing: [], mode: "all", period: "daily", personal_task: false, requirements: [] };
+
 describe("source-project Claim-to-arm flow", () => {
-  it("does not arm or submit a claim when the verified deposit criterion is incomplete", async () => {
-    mount(false, "egg", { reward_type: "egg", eligible: false, deposit: 0, referrals: 0, turnover: 0, missing: ["deposit"], mode: "all" });
+  it("records the one-time app download from the ticket instead of crediting anything", async () => {
+    mount(false, "egg", { ...base, missing: ["app_download"], requirements: [{ key: "app_download", done: false, target: 1, progress: 0, amount: 0 }] });
     const claim = await screen.findByRole("button", { name: "দাবি" });
     await waitFor(() => expect(claim).toBeEnabled());
     fireEvent.click(claim);
-    await screen.findByRole("alert");
+    const ticket = await screen.findByTestId("reward-criteria-dialog");
+    fireEvent.click(within(ticket).getByRole("button", { name: "ডাউনলোড" }));
+    expect(calls.download).toHaveBeenCalledTimes(1);
+    expect(calls.claim).not.toHaveBeenCalled();
+  });
+  it("does not arm or submit a claim when the verified deposit criterion is incomplete", async () => {
+    mount(false, "egg", { ...base, reward_type: "egg", missing: ["deposit"], requirements: [{ key: "deposit", done: false, target: 100, progress: 0, amount: 100 }] });
+    const claim = await screen.findByRole("button", { name: "দাবি" });
+    await waitFor(() => expect(claim).toBeEnabled());
+    expect(screen.queryByText(/ক্লেইমের শর্ত/)).not.toBeInTheDocument();
+    fireEvent.click(claim);
+    const ticket = await screen.findByTestId("reward-criteria-dialog");
+    expect(ticket).toHaveTextContent("আমানত পরিমাণ - যেহেতু টিকিটের দাবি ≥ ৳ 100");
+    expect(within(ticket).getByRole("link", { name: "জমা" })).toHaveAttribute("href", "/deposit");
+    expect(within(ticket).getByRole("progressbar", { name: "Task completion percentage" })).toHaveAttribute("aria-valuenow", "0");
     expect(screen.getByRole("button", { name: "Golden egg 2" })).toBeDisabled();
     expect(calls.claim).not.toHaveBeenCalled();
   });
   it("does not start envelope rain when required valid referrals are missing", async () => {
-    mount(false, "envelope", { reward_type: "envelope", eligible: false, deposit: 200, referrals: 9, turnover: 0, missing: ["referrals"], mode: "all" });
+    mount(false, "envelope", { ...base, reward_type: "envelope", deposit: 200, referrals: 9, missing: ["referrals"], requirements: [{ key: "deposit", done: true, target: 200, progress: 200, amount: 200 }, { key: "valid_referrals", done: false, target: 10, progress: 9, amount: 200 }] });
     const claim = await screen.findByRole("button", { name: "দাবি" });
     await waitFor(() => expect(claim).toBeEnabled());
     fireEvent.click(claim);
-    await screen.findByRole("alert");
+    const ticket = await screen.findByTestId("reward-criteria-dialog");
+    expect(within(ticket).getByRole("link", { name: "আমন্ত্রণ" })).toHaveAttribute("href", "/invite-friends");
+    expect(within(ticket).getByRole("progressbar", { name: "Task completion percentage" })).toHaveAttribute("aria-valuenow", "95");
     expect(screen.queryByRole("button", { name: "কার্ড খুলুন" })).not.toBeInTheDocument();
     expect(calls.claim).not.toHaveBeenCalled();
   });
