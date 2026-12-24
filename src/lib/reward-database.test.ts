@@ -8,6 +8,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 const userId = "00000000-0000-4000-8000-000000000101";
 const otherId = "00000000-0000-4000-8000-000000000102";
+const REWARD_RULES_MIGRATION = "scripts/pending_reward_rules.sql";
 let database: PGlite;
 class RollbackFixture extends Error {}
 
@@ -50,6 +51,7 @@ beforeAll(async () => {
   for (const file of ["0002_create_secure_reward_control.sql", "0004_uid_extra_reward_tasks.sql", "0007_reward_criteria_and_turnover.sql", "0008_turnover_atomic_events_and_rule_saves.sql", "0009_turnover_withdrawal_release_guard.sql"]) {
     await database.exec(readFileSync(join(process.cwd(), "drizzle/migrations", file), "utf8"));
   }
+  await database.exec(readFileSync(join(process.cwd(), REWARD_RULES_MIGRATION), "utf8"));
 }, 30_000);
 
 afterAll(async () => {
@@ -184,6 +186,51 @@ describe("real PostgreSQL reward and turnover invariants", () => {
     await expect(sql.savepoint(async (tx) => { await tx`select public.claim_reward('wheel',gen_random_uuid())`; })).rejects.toThrow("Reward criteria incomplete");
     await sql`insert into public.verified_turnover_events(user_id,provider,event_id,category,stake,contribution,qualifying_amount,occurred_at) values(${userId},'test-provider','verified-round','slots',200,100,200,now())`;
     await sql`select public.claim_reward('wheel',gen_random_uuid())`;
+  }));
+  it("daily rules ignore an earlier day's deposit while lifetime rules count it", async () => fixture(async (sql) => {
+    await sql`insert into public.deposit_orders(user_id,amount,credited,status,created_at) values(${userId},200,true,'paid',now()-interval '2 days')`;
+    await expect(sql.savepoint(async (tx) => { await tx`select public.claim_reward('wheel',gen_random_uuid())`; })).rejects.toThrow("Reward criteria incomplete");
+    await sql`update public.reward_settings set criteria_period='lifetime' where reward_type='wheel'`;
+    await sql`select public.claim_reward('wheel',gen_random_uuid())`;
+    const [account] = await sql`select balance from public.app_accounts where user_id=${userId}`;
+    expect(Number(account?.["balance"])).toBe(5);
+  }));
+  it("app download is required until recorded and is recorded only once per member", async () => fixture(async (sql) => {
+    await sql`update public.reward_settings set require_deposit=false,require_app_download=true where reward_type='wheel'`;
+    await expect(sql.savepoint(async (tx) => { await tx`select public.claim_reward('wheel',gen_random_uuid())`; })).rejects.toThrow("Reward criteria incomplete");
+    await sql`select public.mark_app_download()`;
+    await sql`select public.mark_app_download()`;
+    const [downloads] = await sql`select count(*) as count from public.member_app_downloads`;
+    expect(Number(downloads?.["count"])).toBe(1);
+    await sql`select public.claim_reward('wheel',gen_random_uuid())`;
+  }));
+  it("daily bet counts the verified stake, not the reduced turnover contribution", async () => fixture(async (sql) => {
+    await sql`update public.reward_settings set require_deposit=false,minimum_bet=300 where reward_type='wheel'`;
+    await sql`insert into public.verified_turnover_events(user_id,provider,event_id,category,stake,contribution,qualifying_amount,occurred_at) values(${userId},'test-provider','bet-1','slots',200,50,100,now())`;
+    await expect(sql.savepoint(async (tx) => { await tx`select public.claim_reward('wheel',gen_random_uuid())`; })).rejects.toThrow("Reward criteria incomplete");
+    await sql`insert into public.verified_turnover_events(user_id,provider,event_id,category,stake,contribution,qualifying_amount,occurred_at) values(${userId},'test-provider','bet-2','slots',100,50,50,now())`;
+    await sql`select public.claim_reward('wheel',gen_random_uuid())`;
+  }));
+  it("a free personal wheel task pays its fixed reward once and then the general rules apply again", async () => fixture(async (sql) => {
+    await sql`insert into public.reward_custom_tasks(user_id,reward_type,task_type,target_value,reward_amount,repeat_mode,created_by) values(${userId},'wheel','free',1,25,'once','test-admin')`;
+    const [task] = await sql`select t->>'id' as id, t->>'status' as status from (select public.start_reward_task('wheel') as t) q`;
+    expect(task?.["status"]).toBe("verified");
+    await sql`select public.claim_reward('wheel',gen_random_uuid(),${String(task?.["id"])}::uuid)`;
+    const [account] = await sql`select balance from public.app_accounts where user_id=${userId}`;
+    expect(Number(account?.["balance"])).toBe(25);
+    const [assignment] = await sql`select enabled from public.reward_custom_tasks where user_id=${userId}`;
+    expect(assignment?.["enabled"]).toBe(false);
+    await expect(sql.savepoint(async (tx) => { await tx`select public.claim_reward('wheel',gen_random_uuid())`; })).rejects.toThrow("Reward criteria incomplete");
+  }));
+  it("a personal app-download task verifies only after the download is recorded", async () => fixture(async (sql) => {
+    await sql`insert into public.reward_custom_tasks(user_id,reward_type,task_type,target_value,reward_amount,created_by) values(${userId},'egg','app_download',1,10,'test-admin')`;
+    const [task] = await sql`select t->>'id' as id from (select public.start_reward_task('egg') as t) q`;
+    const id = String(task?.["id"]);
+    const [before] = await sql`select (public.submit_reward_task(${id}::uuid))->>'verified' as verified`;
+    expect(before?.["verified"]).toBe("false");
+    await sql`select public.mark_app_download()`;
+    const [after] = await sql`select (public.submit_reward_task(${id}::uuid))->>'verified' as verified`;
+    expect(after?.["verified"]).toBe("true");
   }));
   it("members cannot write verified turnover events or call private rule-save operations", async () => fixture(async (sql) => {
     const [privileges] = await sql`select has_table_privilege('authenticated','public.verified_turnover_events','INSERT') as insert_allowed,has_function_privilege('authenticated','public.save_reward_control(jsonb,text)','EXECUTE') as save_allowed`;

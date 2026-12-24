@@ -435,6 +435,31 @@ export type Database = {
         }
         Relationships: []
       }
+      member_uid_history: {
+        Row: {
+          account_id: string
+          changed_at: string
+          new_uid: string
+          old_uid: string
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          account_id: string
+          changed_at?: string
+          new_uid: string
+          old_uid: string
+          user_id?: string | null
+        }
+        Update: {
+          account_id?: string
+          changed_at?: string
+          new_uid?: string
+          old_uid?: string
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       page_seo: {
         Row: {
           brand_name: string
@@ -1556,6 +1581,7 @@ export type Database = {
         }
         Returns: Json
       }
+      next_member_uid: { Args: Record<PropertyKey, never>; Returns: string }
       reward_admin_claims: {
         Args: {
           p_from?: string
