@@ -42,6 +42,8 @@ import { isAdmin } from "@/lib/admin-data";
 
 
 const adminSearchSchema = z.object({
+  auditBefore: z.number().int().positive().optional(),
+  auditAction: z.string().max(100).optional(),
   rewardTab: z.string().default("dashboard").catch("dashboard"),
   rewardQ: z.string().default("").catch(""),
   rewardType: z.string().default("").catch(""),

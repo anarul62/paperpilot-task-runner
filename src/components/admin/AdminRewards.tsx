@@ -12,6 +12,7 @@ import { AdminRewardSettings } from "./AdminRewardSettings";
 import { AdminRewardTasks } from "./AdminRewardTasks";
 import { Button } from "@/components/ui/button";
 import { AdminTurnover } from "./AdminTurnover";
+import { AdminRewardAudit } from "./AdminRewardAudit";
 
 export function AdminRewards() {
   const search = useSearch({ from: "/jdckkenffiejdnekcneei" });
@@ -29,7 +30,7 @@ export function AdminRewards() {
     page: Math.max(1, search.rewardPage),
     size: 20,
   }), [search]);
-  const tab = ["dashboard", "settings", "tasks", "extra", "turnover"].includes(search.rewardTab) ? search.rewardTab : "dashboard";
+  const tab = ["dashboard", "settings", "tasks", "extra", "turnover", "audit"].includes(search.rewardTab) ? search.rewardTab : "dashboard";
   const reportQuery = useQuery({
     queryKey: ["reward-admin", filters, retry],
     queryFn: () => load({ data: { password: adminPass(), filters } }),
@@ -67,6 +68,7 @@ export function AdminRewards() {
           { id: "tasks", label: "Task Verification", Icon: ListChecks },
           { id: "extra", label: "UID Extra Tasks", Icon: UserRoundPlus },
           { id: "turnover", label: "Turnover Control", Icon: Settings2 },
+          { id: "audit", label: "Audit History", Icon: ListChecks },
         ].map((item) => <button key={item.id} type="button" onClick={() => void navigate({ search: (previous) => ({ ...previous, rewardTab: item.id }) })} className={`flex min-h-12 items-center justify-center gap-2 rounded-xl border border-adm-border px-2 py-2 text-xs font-bold sm:text-sm ${tab === item.id ? "bg-adm-blue text-white" : "bg-adm-panel"}`}><item.Icon className="h-4 w-4 shrink-0" />{item.label}</button>)}
       </div>
       {failed ? <div className="rounded-xl border border-adm-border bg-adm-panel p-6 text-center"><p>Reward data could not be loaded.</p><Button className="mt-3" onClick={() => setRetry((value) => value + 1)}>Try Again</Button></div> : null}
@@ -76,6 +78,7 @@ export function AdminRewards() {
       {!failed && tab === "tasks" && reportQuery.data ? <AdminRewardTasks tasks={reportQuery.data.tasks} /> : null}
       {!failed && tab === "extra" && extraTasksQuery.data ? <AdminExtraRewardTasks tasks={extraTasksQuery.data.tasks} total={extraTasksQuery.data.total} page={filters.page} onPage={(page) => setFilters({ page })} /> : null}
       {!failed && tab === "turnover" ? <AdminTurnover /> : null}
+      {tab === "audit" ? <AdminRewardAudit /> : null}
     </div>
   );
 }
