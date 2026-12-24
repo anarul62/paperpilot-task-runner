@@ -58,16 +58,16 @@ export function RewardGameVisual({
               {row.map((value) => {
                 const cracking = selectedEgg === value && playing;
                 return (
-                  <button key={value} type="button" aria-label={`Golden egg ${value + 1}`} aria-pressed={selectedEgg === value} disabled={!canSelectEgg || phase === "playing"} onClick={() => onEggSelect(value)} className={`relative h-[94px] w-[72px] rounded-xl transition active:scale-95 disabled:cursor-not-allowed ${selectedEgg === value ? "ring-2 ring-home-gold" : ""} ${!canSelectEgg ? "opacity-70" : ""}`}>
-                    <img src={eggGlow.url} alt="" width={72} height={94} className={`absolute inset-0 h-full w-full scale-110 object-contain ${cracking && animated ? "egg-glow" : ""}`} />
+                  <button key={value} type="button" aria-label={`Golden egg ${value + 1}`} aria-pressed={selectedEgg === value} disabled={!canSelectEgg || phase === "playing"} onClick={() => onEggSelect(value)} className="relative h-[94px] w-[72px] transition active:scale-95 disabled:cursor-not-allowed">
+                    <img src={eggGlow.url} alt="" width={72} height={94} style={{ animationDelay: `${value * 0.2}s` }} className={`absolute inset-0 m-auto h-full w-full scale-[1.2] object-contain ${animated ? "egg-glow" : ""}`} />
                     {cracking ? (
                       <span data-testid="egg-cracking" className="absolute inset-0" aria-hidden="true">
-                        <img src={egg.url} alt="" width={72} height={94} className={`absolute inset-0 h-full w-full object-contain brightness-75 ${animated ? "egg-shake" : ""}`} />
+                        <img src={egg.url} alt="" width={72} height={94} className={`absolute inset-0 h-full w-full object-contain brightness-75 ${animated && phase === "playing" ? "egg-shake" : ""}`} />
                         <img src={eggBroken.url} alt="" width={93} height={74} className="absolute left-1/2 top-[8%] w-[85%] -translate-x-1/2 object-contain" />
-                        {animated ? <img src={hammer.url} alt="" width={86} height={67} className="egg-hammer absolute -right-5 -top-3 w-14 object-contain" /> : null}
+                        {animated && phase === "playing" ? <img src={hammer.url} alt="" width={86} height={67} className="egg-hammer absolute -right-5 -top-3 w-14 object-contain" /> : null}
                       </span>
                     ) : (
-                      <img src={egg.url} alt="Golden egg" width={72} height={94} className={`relative h-full w-full object-contain drop-shadow-lg ${animated && canSelectEgg ? "egg-sway" : ""}`} />
+                      <img src={egg.url} alt="Golden egg" width={72} height={94} style={{ animationDelay: `${value * 0.25}s` }} className={`relative h-full w-full object-contain drop-shadow-[0_6px_10px_rgba(0,0,0,0.6)] ${animated ? "egg-sway" : ""}`} />
                     )}
                   </button>
                 );

@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { Pause, Play } from "lucide-react";
 import rank from "@/assets/v81-rw-rank.png.asset.json";
 import { maskRewardWinner, money, type RewardHistory } from "@/lib/rewards";
 
@@ -15,7 +14,7 @@ export function RewardWinnersTicker({ rows, accountName, reducedMotion }: { rows
   const winnerName = maskRewardWinner(accountName);
 
   return (
-    <div data-testid="reward-winners" className="relative mx-auto mt-3 aspect-[610/238] w-full max-w-[366px]">
+    <button type="button" data-testid="reward-winners" aria-label={playing ? "উইন স্ক্রল থামান" : "উইন স্ক্রল চালান"} disabled={!canScroll} onClick={() => setPlaying((current) => !current)} className="relative mx-auto mt-3 block aspect-[610/238] w-full max-w-[366px] text-left">
       <img src={rank.url} alt="" width={610} height={238} className="pointer-events-none absolute inset-0 h-full w-full object-fill" />
       <div className="absolute inset-0 flex flex-col justify-center pl-[22%] pr-[15%]">
         {visibleRows.length > 0 ? (
@@ -31,11 +30,6 @@ export function RewardWinnersTicker({ rows, accountName, reducedMotion }: { rows
           </div>
         ) : <p className="text-center text-[11px] font-bold text-home-muted">No completed wins yet</p>}
       </div>
-      {canScroll ? (
-        <button type="button" aria-label={playing ? "উইন স্ক্রল থামান" : "উইন স্ক্রল চালান"} onClick={() => setPlaying((current) => !current)} className="absolute right-1 top-1 grid h-7 w-7 place-items-center rounded-full border border-home-gold/40 bg-background/75 text-home-gold shadow-sm">
-          {playing ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
-        </button>
-      ) : null}
-    </div>
+    </button>
   );
 }

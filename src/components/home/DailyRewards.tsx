@@ -12,7 +12,7 @@ import { RewardResultDialog } from "./RewardResultDialog";
 import { RewardCountdown } from "./RewardCountdown";
 import { RewardWinnersTicker } from "./RewardWinnersTicker";
 import { claimMyReward, loadMyRewards, startMyRewardTask, submitMyRewardTask } from "@/lib/rewards.functions";
-import { parseRewardClaimResponse, rewardError, type RewardClaim, type RewardTask } from "@/lib/rewards";
+import { parseRewardClaimResponse, rewardError, money, type RewardClaim, type RewardTask } from "@/lib/rewards";
 import { extraTaskProgressPercent } from "@/lib/reward-extra-tasks";
 import { refreshBalanceFromDb } from "@/lib/user-data";
 import crown from "@/assets/v81-rw-crown.png.asset.json";
@@ -25,7 +25,7 @@ export function DailyRewards({ start, onClose }: { start: DailyGame; onClose: ()
   const submitTaskFn = useServerFn(submitMyRewardTask);
   const claimFn = useServerFn(claimMyReward);
   const [game, setGame] = useState(start);
-  const [selectedEgg, setSelectedEgg] = useState<number | null>(null);
+  const [selectedEgg, setSelectedEgg] = useState<number | null>(4);
   const [tasks, setTasks] = useState<Partial<Record<DailyGame, RewardTask>>>({});
   const [taskOpen, setTaskOpen] = useState(false);
   const [result, setResult] = useState<RewardClaim | null>(null);
@@ -55,7 +55,7 @@ export function DailyRewards({ start, onClose }: { start: DailyGame; onClose: ()
 
   useEffect(() => {
     if (phase !== "playing" || !result) return;
-    const duration = !animated ? 0 : game === "wheel" ? 3000 : 1600;
+    const duration = !animated ? 0 : game === "wheel" ? 3200 : 700;
     const timer = window.setTimeout(() => setPhase("revealed"), duration);
     return () => window.clearTimeout(timer);
   }, [phase, result, animated, game]);
@@ -93,7 +93,7 @@ export function DailyRewards({ start, onClose }: { start: DailyGame; onClose: ()
     onSuccess: (outcome) => {
       if (!outcome.ok) {
         setPhase("idle");
-        setSelectedEgg(null);
+        setSelectedEgg(4);
         setClaimError(outcome.message);
         toast.error(outcome.message);
         return;
@@ -110,7 +110,7 @@ export function DailyRewards({ start, onClose }: { start: DailyGame; onClose: ()
   });
 
   const resetGame = () => {
-    setSelectedEgg(null);
+    setSelectedEgg(4);
     setResult(null);
     setPhase("idle");
     setRotation(0);
@@ -158,20 +158,24 @@ export function DailyRewards({ start, onClose }: { start: DailyGame; onClose: ()
   const closeResult = () => {
     setResult(null);
     setPhase("idle");
-    setSelectedEgg(null);
+    setSelectedEgg(4);
     setRotation(0);
   };
   const busy = startTask.isPending || submitTask.isPending;
   const claiming = claim.isPending || phase === "playing";
-  const canSelectEgg = Boolean(settings?.enabled && !claiming && (!needsTask || taskVerified));
-  const primaryLabel = !settings?.enabled ? "Reward unavailable" : game === "egg" && (!needsTask || taskVerified) ? "Select any Golden Egg" : needsTask && !taskVerified ? "Complete Task to Unlock" : game === "wheel" ? "Spin & Claim" : game === "envelope" ? "Open & Claim" : "Claim Reward";
+  const canSelectEgg = Boolean(settings?.enabled && !claiming && phase === "idle");
+  const primaryLabel = result ? "Come back tomorrow" : "Claim";
+  const selectEgg = (eggIndex: number) => {
+    setSelectedEgg(eggIndex);
+    if (needsTask && !taskVerified) openTask();
+  };
 
   return (
     <Dialog.Root open onOpenChange={(open) => { if (!open) onClose(); }}>
       <Dialog.Portal>
-        <Dialog.Overlay className={`fixed inset-0 z-[85] ${taskOpen ? "bg-background/35" : "bg-background/45 backdrop-blur-sm"}`} />
+        <Dialog.Overlay className={`fixed inset-0 z-[85] ${taskOpen ? "bg-background/35" : "bg-background/80"}`} />
         <Dialog.Content data-testid="daily-reward-dialog" className="fixed inset-0 z-[90] overflow-y-auto px-3 pb-6 pt-3 text-foreground outline-none">
-          <div className={`reward-game-panel relative mx-auto w-full max-w-sm rounded-3xl p-3 ${taskOpen ? "hidden" : ""}`}>
+          <div className={`relative mx-auto w-full max-w-sm ${taskOpen ? "hidden" : ""}`}>
             <Dialog.Close aria-label="Close rewards" className="absolute right-0 top-2 z-10 grid h-8 w-8 place-items-center rounded-full border-2 border-home-gold text-home-gold"><X className="h-4 w-4" /></Dialog.Close>
             <div className="relative mx-auto w-64 max-w-[75%]">
               <img src={crown.url} alt="" width={256} height={128} className="mx-auto h-16 w-32 object-contain" />
@@ -188,8 +192,9 @@ export function DailyRewards({ start, onClose }: { start: DailyGame; onClose: ()
             </Dialog.Description>
             <RewardCountdown />
             {rewards.isError ? <Link to="/login" onClick={onClose} className="mx-auto mt-3 block w-48 rounded-full bg-home-gold py-2 text-center text-sm font-extrabold text-home-bg">Sign In</Link> : null}
-            <RewardGameVisual game={game} eggCount={settings?.egg_count ?? 8} selectedEgg={selectedEgg} phase={phase} canSelectEgg={canSelectEgg} rotation={rotation} animated={animated} onEggSelect={requestClaim} />
-            <button type="button" disabled={!settings?.enabled || claiming || rewards.isPending || rewards.isError || (game === "egg" && canSelectEgg)} onClick={() => requestClaim()} className="mx-auto mt-2 block w-56 rounded-full bg-linear-to-b from-home-gold to-home-gold/70 py-2 text-sm font-extrabold text-home-bg disabled:cursor-not-allowed disabled:opacity-60">{claiming ? "Verifying reward…" : primaryLabel}</button>
+            <RewardGameVisual game={game} eggCount={settings?.egg_count ?? 8} selectedEgg={selectedEgg} phase={phase} canSelectEgg={canSelectEgg} rotation={rotation} animated={animated} onEggSelect={selectEgg} />
+            {result && phase === "revealed" ? <p translate="no" className="text-center text-sm font-bold text-home-gold">Today's prize: {money(result.reward_amount)} (added)</p> : null}
+            <button type="button" disabled={!settings?.enabled || claiming || rewards.isPending || rewards.isError || Boolean(result)} onClick={() => requestClaim(game === "egg" ? selectedEgg ?? 4 : undefined)} className="mx-auto mt-2 block w-56 rounded-full bg-linear-to-b from-home-gold to-home-gold/70 py-2 text-sm font-extrabold text-home-bg disabled:cursor-not-allowed disabled:opacity-60">{claiming ? "Claiming…" : primaryLabel}</button>
             {claimError ? <p role="alert" className="mx-auto mt-2 max-w-xs rounded-lg border border-home-gold/30 bg-home-surface p-2 text-center text-xs text-home-gold">{claimError}</p> : null}
             <div className="mx-auto mt-3 w-full max-w-xs" aria-label={`Task progress ${taskPercent.toFixed(2)} percent`}>
               <div className="reward-task-progress relative h-5" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(taskPercent)}>
@@ -200,7 +205,7 @@ export function DailyRewards({ start, onClose }: { start: DailyGame; onClose: ()
             <RewardWinnersTicker rows={rewards.data?.summary.recent ?? []} accountName={rewards.data?.summary.account?.nickname || rewards.data?.summary.account?.uid || "Member"} reducedMotion={reducedMotion} />
           </div>
           {settings ? <RewardTaskDialog open={taskOpen} settings={settings} customTask={customTask} task={task} busy={busy} onOpenChange={setTaskOpen} onStart={() => startTask.mutate({ data: { rewardType: game } })} onSubmit={() => { if (task) submitTask.mutate({ data: { sessionId: task.id } }); }} /> : null}
-          <RewardResultDialog claim={result} open={phase === "revealed"} onClose={closeResult} />
+          <RewardResultDialog claim={result} open={phase === "revealed" && game !== "egg"} onClose={closeResult} />
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>

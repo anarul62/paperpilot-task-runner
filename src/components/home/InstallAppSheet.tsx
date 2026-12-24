@@ -3,7 +3,7 @@ import { X } from "lucide-react";
 import { toast } from "sonner";
 import { useBranding } from "@/lib/branding";
 import { getSiteConfig } from "@/lib/site.functions";
-import { promptInstall } from "@/lib/pwa-install";
+import { isInstalledApp, promptInstall } from "@/lib/pwa-install";
 
 type Step = "none" | "install";
 
@@ -13,10 +13,14 @@ export function InstallAppSheet() {
   const [apkUrl, setApkUrl] = useState("");
 
   useEffect(() => {
-    let show = false;
+    if (isInstalledApp()) return;
+    let show = true;
     try {
-      show = window.sessionStorage.getItem("rdx_install") === "1";
-      if (show) window.sessionStorage.removeItem("rdx_install");
+      show = window.sessionStorage.getItem("rdx_install") === "1" || window.sessionStorage.getItem("rdx_install_seen") !== "1";
+      if (show) {
+        window.sessionStorage.removeItem("rdx_install");
+        window.sessionStorage.setItem("rdx_install_seen", "1");
+      }
     } catch {
       /* ignore */
     }
@@ -48,7 +52,7 @@ export function InstallAppSheet() {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end bg-black/50">
+    <div role="dialog" aria-modal="true" aria-label="অ্যাপ ডাউনলোড" data-testid="install-app-sheet" className="fixed inset-0 z-[100] flex items-end bg-black/50">
       <div className="w-full bg-[oklch(0.97_0.005_255)] px-4 pb-6 pt-4 shadow-[0_-10px_30px_-10px_rgba(0,0,0,0.6)]">
         <div className="flex items-start gap-3">
           <img

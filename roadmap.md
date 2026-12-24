@@ -1,3 +1,8 @@
+# Latest ZIP popup corrections
+- [x] Removed separate banner/Win playback controls; automatic banner, dot pause, clean Win artwork and desktop/mobile checked.
+- [x] Restored ZIP egg selection/Claim animation, task proportions and inline result; original Red Envelope prize frame rehosted. Selection/task safety tests pass. Signed-out screens checked on desktop/mobile; actual signed-in claim/result remains unverified because temporary test-member approval is unavailable.
+- [x] Restored automatic app-download sheet; first visit, close, no repeat on reload and desktop/mobile browser checks pass. All 154 tests and lint pass.
+
 # Website migration
 - [x] Match the latest supplied video: original hammer/broken-egg claim animation, live local-midnight countdown, framed vertically scrolling wins using only real reward history, pause/reduced-motion controls, and desktop/mobile browser verification. Real ৳7.25 referral-task claim, masked history, image decoding, overflow and console checks passed; 147 tests and lint pass.
 - [x] Match the third supplied image exactly for Golden Egg and Red Envelope task claims: transparent full-screen layout, crown/ribbon, overall percentage, compact requirement/action panel and numeric progress; real QA deposit tasks, Back/Close, mobile/desktop overflow and console checks passed with server verification and wallet settlement unchanged.
