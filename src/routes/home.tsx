@@ -10,6 +10,7 @@ import { showAccountCreated } from "@/lib/auth-toast";
 import { BottomNav } from "@/components/home/BottomNav";
 import { SupportButton } from "@/components/SupportButton";
 import { InstallAppSheet } from "@/components/home/InstallAppSheet";
+import { useHomeRewardPopup } from "@/components/home/use-home-reward-popup";
 import { DailyRewards } from "@/components/home/DailyRewards";
 import { DailyRewardsLauncher } from "@/components/home/DailyRewardsLauncher";
 import { PromoPopups } from "@/components/home/PromoPopups";
@@ -112,6 +113,7 @@ function HomePage() {
   
   const [locked, setLocked] = useState<string | null>(null);
   const [dailyGame, setDailyGame] = useState<DailyGame | null>(null);
+  const checkingRewardPopup = useHomeRewardPopup(setDailyGame);
   const headRef = useRef<HTMLDivElement>(null);
   const [headH, setHeadH] = useState(56);
   useEffect(() => {
@@ -213,7 +215,7 @@ function HomePage() {
 
   return (
     <div className="neon-page min-h-screen bg-home-bg pb-32 font-body">
-      <InstallAppSheet />
+      <InstallAppSheet deferred={checkingRewardPopup || dailyGame !== null} />
       {dailyGame ? <DailyRewards key={dailyGame} start={dailyGame} onClose={() => setDailyGame(null)} /> : null}
       <DownloadAppBar />
       <div ref={headRef} className="sticky top-0 z-[60]">

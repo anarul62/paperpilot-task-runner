@@ -13,6 +13,14 @@ describe("automatic ZIP app sheet", () => {
     await act(async () => { await vi.advanceTimersByTimeAsync(1500); });
     expect(screen.getByRole("dialog", { name: "অ্যাপ ডাউনলোড" })).toBeInTheDocument();
   });
+  it("waits until the reward popup closes before appearing", async () => {
+    const view = render(<InstallAppSheet deferred />);
+    await act(async () => { await vi.advanceTimersByTimeAsync(5000); });
+    expect(screen.queryByRole("dialog", { name: "অ্যাপ ডাউনলোড" })).not.toBeInTheDocument();
+    view.rerender(<InstallAppSheet deferred={false} />);
+    await act(async () => { await vi.advanceTimersByTimeAsync(1500); });
+    expect(screen.getByRole("dialog", { name: "অ্যাপ ডাউনলোড" })).toBeInTheDocument();
+  });
   it("does not repeat during the same browser session", async () => {
     window.sessionStorage.setItem("rdx_install_seen", "1");
     render(<InstallAppSheet />);

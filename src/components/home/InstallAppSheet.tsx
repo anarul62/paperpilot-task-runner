@@ -7,13 +7,13 @@ import { isInstalledApp, promptInstall } from "@/lib/pwa-install";
 
 type Step = "none" | "install";
 
-export function InstallAppSheet() {
+export function InstallAppSheet({ deferred = false }: { deferred?: boolean }) {
   const brand = useBranding();
   const [step, setStep] = useState<Step>("none");
   const [apkUrl, setApkUrl] = useState("");
 
   useEffect(() => {
-    if (isInstalledApp()) return;
+    if (deferred || isInstalledApp()) return;
     let show = true;
     try {
       show = window.sessionStorage.getItem("rdx_install") === "1" || window.sessionStorage.getItem("rdx_install_seen") !== "1";
@@ -29,7 +29,7 @@ export function InstallAppSheet() {
     const splashVisible = Boolean(document.querySelector("[data-splash]"));
     const id = window.setTimeout(() => setStep("install"), splashVisible ? 4100 : 1500);
     return () => window.clearTimeout(id);
-  }, []);
+  }, [deferred]);
 
   useEffect(() => {
     if (step !== "install") return;

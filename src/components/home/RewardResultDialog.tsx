@@ -9,7 +9,7 @@ export function RewardResultDialog({ claim, open, onClose }: { claim: RewardClai
     <Dialog.Root open={open && Boolean(claim)} onOpenChange={(value) => { if (!value) onClose(); }}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-[115] bg-black/80 backdrop-blur-sm" />
-        <Dialog.Content data-testid="reward-result-dialog" className="fixed left-1/2 top-1/2 z-[120] w-[calc(100%-3rem)] max-w-[340px] -translate-x-1/2 -translate-y-1/2 text-center outline-none">
+        <Dialog.Content data-testid="reward-result-dialog" className="fixed left-1/2 top-1/2 z-[120] w-[calc(100%_-_3rem)] max-w-[340px] -translate-x-1/2 -translate-y-1/2 text-center outline-none">
           <Dialog.Close aria-label="Close reward result" className="absolute -right-1 -top-10 grid h-8 w-8 place-items-center rounded-full border-2 border-white text-white"><X className="h-4 w-4" /></Dialog.Close>
           <Dialog.Title className="sr-only">অভিনন্দন! আপনি পেয়েছেন</Dialog.Title>
           <Dialog.Description className="sr-only">আপনার পুরস্কার ওয়ালেটে যোগ হয়েছে।</Dialog.Description>

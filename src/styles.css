@@ -1078,3 +1078,18 @@ body:not(:has(.admin-theme)) .bg-dep-card { background-color: color-mix(in oklch
 .reward-original-coupon { background: var(--reward-coupon); }
 .reward-original-label { color: var(--reward-on-color); text-shadow: 0 1px 2px var(--player-on-action); }
 .reward-original-badge { background: var(--destructive); color: var(--reward-on-color); }
+
+/* Original XX SS reward movement; only verified claims reveal an award. */
+@keyframes source-egg-bob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+@keyframes source-egg-shake { 0%,100% { transform: translateX(0) rotate(0); } 25% { transform: translateX(-3px) rotate(-4deg); } 75% { transform: translateX(3px) rotate(4deg); } }
+@keyframes source-egg-hammer { 0% { transform: translate(160%,-220%) rotate(70deg); opacity:0; } 12% { opacity:1; } 55% { transform: translate(0,0) rotate(45deg); opacity:1; } 80% { transform: translate(0,0) rotate(-28deg); opacity:1; } 100% { transform: translate(0,0) rotate(-20deg); opacity:0; } }
+@keyframes source-egg-amount { from { opacity:0; scale:.6; } to { opacity:1; scale:1; } }
+@keyframes source-envelope-zoom { 0% { transform:scale(.7); opacity:1; } 60% { transform:scale(1.6); opacity:1; } 100% { transform:scale(4.5); opacity:0; } }
+@keyframes source-envelope-rain { 0% { transform:translate3d(0,-32vh,0); opacity:0; } 6% { opacity:1; } 100% { transform:translate3d(0,78vh,0); opacity:1; } }
+.source-egg-bob { animation:source-egg-bob 1.8s ease-in-out infinite; }
+.source-egg-shake { animation:source-egg-shake 300ms ease-in-out 2; }
+.source-egg-hammer { animation:source-egg-hammer 900ms ease-in forwards; }
+.source-egg-amount { animation:source-egg-amount 320ms ease-out both; }
+.source-envelope-zoom { animation:source-envelope-zoom 1s ease-in forwards; }
+.source-rain-card { animation:source-envelope-rain 3.6s linear forwards; }
+@media (prefers-reduced-motion:reduce) { .source-egg-bob,.source-egg-shake,.source-egg-hammer,.source-egg-amount,.source-envelope-zoom,.source-rain-card { animation:none; } }

@@ -8,12 +8,12 @@ vi.mock("@/lib/rewards.functions", () => ({ loadMyRewards: calls.load, claimMyRe
 vi.mock("@/lib/user-data", () => ({ refreshBalanceFromDb: vi.fn() }));
 import { DailyRewards } from "./DailyRewards";
 
-function mount(taskRequired: boolean) {
+function mount(taskRequired: boolean, game: "egg" | "envelope" = "egg") {
   calls.load.mockResolvedValue({
-    settings: [{ reward_type: "egg", enabled: true, animation_enabled: true, egg_count: 8, task_required: taskRequired, task_description: "Complete your deposit task", verification_method: "verified_deposit" }],
+    settings: [{ reward_type: game, enabled: true, animation_enabled: true, egg_count: 8, task_required: taskRequired, task_description: "Complete your deposit task", verification_method: "verified_deposit" }],
     customTasks: [], summary: { recent: [], account: { uid: "1000000", nickname: "Test member" } },
   });
-  return render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })}><DailyRewards start="egg" onClose={vi.fn()} /></QueryClientProvider>);
+  return render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })}><DailyRewards start={game} onClose={vi.fn()} /></QueryClientProvider>);
 }
 
 afterEach(cleanup);
@@ -24,24 +24,82 @@ beforeEach(() => {
   window.matchMedia = vi.fn().mockReturnValue({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() });
 });
 
-describe("ZIP egg selection and secure Claim flow", () => {
-  it("selects an egg without crediting a reward, and sends Claim only when Claim is pressed", async () => {
+describe("source-project Claim-to-arm flow", () => {
+  it("arms with Claim, then submits once when the member taps an egg", async () => {
     mount(false);
     const egg = await screen.findByRole("button", { name: "Golden egg 2" });
+    expect(egg).toBeDisabled();
+    const claim = screen.getByRole("button", { name: "দাবি" });
+    await waitFor(() => expect(claim).toBeEnabled());
+    fireEvent.click(claim);
     await waitFor(() => expect(egg).toBeEnabled());
-    fireEvent.click(egg);
-    expect(egg).toHaveAttribute("aria-pressed", "true");
     expect(calls.claim).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: "দাবি" }));
+    fireEvent.click(egg);
+    fireEvent.click(egg);
     await waitFor(() => expect(calls.claim).toHaveBeenCalledTimes(1));
     expect(calls.claim).toHaveBeenCalledWith({ data: { rewardType: "egg", requestId: expect.any(String), taskSessionId: null } });
+    await screen.findByRole("alert");
+    expect(screen.queryByTestId("egg-hammer")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "দাবি" })).toBeEnabled();
   });
-  it("opens the required task on egg selection and never claims an unverified reward", async () => {
+  it("opens the required task on Claim and never arms unverified eggs", async () => {
     mount(true);
-    const egg = await screen.findByRole("button", { name: "Golden egg 3" });
-    await waitFor(() => expect(egg).toBeEnabled());
-    fireEvent.click(egg);
+    const claim = await screen.findByRole("button", { name: "দাবি" });
+    await waitFor(() => expect(claim).toBeEnabled());
+    fireEvent.click(claim);
     await waitFor(() => expect(calls.start).toHaveBeenCalledWith({ data: { rewardType: "egg" } }, expect.objectContaining({ client: expect.any(QueryClient) })));
     expect(calls.claim).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Back to reward" }));
+    expect(screen.getByRole("button", { name: "Golden egg 3" })).toBeDisabled();
   });
+  it("zooms into rain without a payout, and only claims when a card is picked", async () => {
+    mount(false, "envelope");
+    const claim = await screen.findByRole("button", { name: "দাবি" });
+    await waitFor(() => expect(claim).toBeEnabled());
+    fireEvent.click(claim);
+    expect(calls.claim).not.toHaveBeenCalled();
+    const cards = await screen.findAllByRole("button", { name: "কার্ড খুলুন" }, { timeout: 2000 });
+    const card = cards[0];
+    if (!card) throw new Error("No rain card");
+    fireEvent.click(card);
+    await waitFor(() => expect(calls.claim).toHaveBeenCalledTimes(1));
+    await screen.findByRole("alert");
+    expect(screen.queryByTestId("reward-result-dialog")).not.toBeInTheDocument();
+    const retryCards = screen.getAllByRole("button", { name: "কার্ড খুলুন" });
+    expect(retryCards[0]).toBeEnabled();
+  });
+  it("does not reveal an incomplete server claim", async () => {
+    calls.claim.mockResolvedValue({
+      id: "00000000-0000-4000-8000-000000000001", transaction_id: "RWD-QA", request_id: "00000000-0000-4000-8000-000000000002", task_session_id: null,
+      user_id: "00000000-0000-4000-8000-000000000003", user_uid: "1000000", username: "Test", reward_type: "egg", before_balance: 0, reward_amount: 7.25, after_balance: 7.25, status: "pending", created_at: "2026-12-24T00:00:00Z", completed_at: null,
+    });
+    mount(false);
+    const claim = await screen.findByRole("button", { name: "দাবি" });
+    await waitFor(() => expect(claim).toBeEnabled());
+    fireEvent.click(claim);
+    fireEvent.click(screen.getByRole("button", { name: "Golden egg 2" }));
+    await screen.findByRole("alert");
+    expect(screen.queryByTestId("egg-hammer")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("reward-result-dialog")).not.toBeInTheDocument();
+  });
+  it("shows the flying hammer and the original prize frame only after a completed claim", async () => {
+    calls.claim.mockResolvedValue({
+      id: "00000000-0000-4000-8000-000000000001", transaction_id: "RWD-QA", request_id: "00000000-0000-4000-8000-000000000002", task_session_id: null,
+      user_id: "00000000-0000-4000-8000-000000000003", user_uid: "1000000", username: "Test", reward_type: "egg", before_balance: 0, reward_amount: 7.25, after_balance: 7.25, status: "completed", created_at: "2026-12-24T00:00:00Z", completed_at: "2026-12-24T00:00:00Z",
+    });
+    mount(false);
+    const claim = await screen.findByRole("button", { name: "দাবি" });
+    await waitFor(() => expect(claim).toBeEnabled());
+    fireEvent.click(claim);
+    fireEvent.click(screen.getByRole("button", { name: "Golden egg 2" }));
+    await screen.findByTestId("egg-hammer");
+    expect(screen.queryByTestId("reward-result-dialog")).not.toBeInTheDocument();
+    await screen.findByTestId("egg-open-1");
+    await screen.findByTestId("reward-result-dialog", {}, { timeout: 4500 });
+    expect(screen.getByTestId("reward-result-dialog")).toHaveTextContent("৳7.25");
+    fireEvent.click(screen.getByRole("button", { name: "ঠিক আছে" }));
+    await waitFor(() => expect(screen.queryByTestId("egg-open-1")).not.toBeInTheDocument());
+    expect(calls.claim).toHaveBeenCalledTimes(1);
+  });
+
 });

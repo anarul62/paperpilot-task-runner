@@ -51,6 +51,7 @@ export function CloudAuthForm({ register = false, recovery = false }: { register
         toast.error("রেজিস্ট্রেশন হয়েছে, তবে রেফারেল কোডটি সংযুক্ত করা যায়নি।");
       }
     }
+    try { window.sessionStorage.setItem("reward_popup_requested", "1"); } catch { /* Manual rewards still open normally. */ }
     await navigate({ to: "/home" });
   }
 

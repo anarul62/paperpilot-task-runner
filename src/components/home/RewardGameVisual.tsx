@@ -1,11 +1,13 @@
 import type { DailyGame } from "./daily-reward-art";
-import egg from "@/assets/v81-rw-egg.png.asset.json";
-import eggGlow from "@/assets/v81-rw-egg-glow2.png.asset.json";
-import eggBroken from "@/assets/v81-rw-egg-broken.png.asset.json";
-import hammer from "@/assets/v81-rw-hammer.png.asset.json";
+import egg from "@/assets/source-golden-egg-whole.webp.asset.json";
+import cushion from "@/assets/source-golden-egg-cushion.webp.asset.json";
+import { useEggReveal } from "./use-egg-reveal";
+import { money } from "@/lib/rewards";
+import eggBroken from "@/assets/source-golden-egg-broken.webp.asset.json";
+import hammer from "@/assets/source-golden-hammer.webp.asset.json";
 import sparkles from "@/assets/v81-rw-sparkles.png.asset.json";
 import wheel from "@/assets/v81-reward-symbol-wheel.png.asset.json";
-import envelope from "@/assets/v81-rw-envelope.gif.asset.json";
+import envelope from "@/assets/source-card-claim.gif.asset.json";
 
 export type RewardPhase = "idle" | "playing" | "revealed";
 const COINS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
@@ -37,6 +39,7 @@ export function RewardGameVisual({
   rotation,
   animated,
   onEggSelect,
+  rewardAmount,
 }: {
   game: DailyGame;
   eggCount: number;
@@ -46,8 +49,10 @@ export function RewardGameVisual({
   rotation: number;
   animated: boolean;
   onEggSelect: (index: number) => void;
+  rewardAmount?: number;
 }) {
   const playing = phase !== "idle";
+  const reveal = useEggReveal(game === "egg" && playing && rewardAmount !== undefined, selectedEgg, eggCount, animated);
   return (
     <div className="reward-game-visual relative mt-4 flex min-h-[260px] items-center justify-center">
       {game === "egg" ? (
@@ -56,19 +61,14 @@ export function RewardGameVisual({
           {eggRows(eggCount).map((row) => (
             <div key={row.join("-")} className="relative -mt-2 flex gap-2 first:mt-0">
               {row.map((value) => {
-                const cracking = selectedEgg === value && playing;
+                const isOpen = reveal.opened.includes(value);
+                const isWinner = isOpen && selectedEgg === value;
                 return (
-                  <button key={value} type="button" aria-label={`Golden egg ${value + 1}`} aria-pressed={selectedEgg === value} disabled={!canSelectEgg || phase === "playing"} onClick={() => onEggSelect(value)} className="relative h-[94px] w-[72px] transition active:scale-95 disabled:cursor-not-allowed">
-                    <img src={eggGlow.url} alt="" width={72} height={94} style={{ animationDelay: `${value * 0.2}s` }} className={`absolute inset-0 m-auto h-full w-full scale-[1.2] object-contain ${animated ? "egg-glow" : ""}`} />
-                    {cracking ? (
-                      <span data-testid="egg-cracking" className="absolute inset-0" aria-hidden="true">
-                        <img src={egg.url} alt="" width={72} height={94} className={`absolute inset-0 h-full w-full object-contain brightness-75 ${animated && phase === "playing" ? "egg-shake" : ""}`} />
-                        <img src={eggBroken.url} alt="" width={93} height={74} className="absolute left-1/2 top-[8%] w-[85%] -translate-x-1/2 object-contain" />
-                        {animated && phase === "playing" ? <img src={hammer.url} alt="" width={86} height={67} className="egg-hammer absolute -right-5 -top-3 w-14 object-contain" /> : null}
-                      </span>
-                    ) : (
-                      <img src={egg.url} alt="Golden egg" width={72} height={94} style={{ animationDelay: `${value * 0.25}s` }} className={`relative h-full w-full object-contain drop-shadow-[0_6px_10px_rgba(0,0,0,0.6)] ${animated ? "egg-sway" : ""}`} />
-                    )}
+                  <button key={value} type="button" aria-label={`Golden egg ${value + 1}`} aria-pressed={selectedEgg === value} disabled={!canSelectEgg} onClick={() => onEggSelect(value)} className="relative h-[min(12.5dvh,112px)] w-[104px] max-w-[29vw] shrink-0 active:scale-95 disabled:cursor-not-allowed">
+                    <img src={cushion.url} alt="" width={104} height={112} className="pointer-events-none absolute inset-0 h-full w-full object-contain" />
+                    <img data-testid={isOpen ? `egg-open-${value}` : undefined} src={isOpen ? eggBroken.url : egg.url} alt="" width={104} height={112} className={`pointer-events-none absolute inset-0 h-full w-full object-contain ${animated ? isOpen ? "source-egg-shake" : "source-egg-bob" : ""} ${isWinner ? "drop-shadow-[0_0_14px_rgba(255,210,80,0.9)]" : isOpen ? "brightness-75" : "drop-shadow-[0_0_12px_rgba(255,190,60,0.5)]"}`} />
+                    {isWinner && rewardAmount !== undefined ? <span translate="no" className="source-egg-amount pointer-events-none absolute left-1/2 top-[30%] z-10 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-full bg-home-hot px-1.5 text-[15px] font-extrabold text-home-gold ring-2 ring-home-gold">{money(rewardAmount)}</span> : null}
+                    {reveal.hitting && selectedEgg === value ? <img data-testid="egg-hammer" src={hammer.url} alt="" width={65} height={65} className="source-egg-hammer pointer-events-none absolute -right-[18%] -top-[22%] z-20 w-[62%] origin-bottom-right" /> : null}
                   </button>
                 );
               })}

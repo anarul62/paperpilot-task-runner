@@ -1,3 +1,8 @@
+# Source-project reward parity
+- [x] Adopted source egg artwork, Claim-to-arm, 720ms hit, 900ms flying hammer, sequential reveal and original prize frame; completed-claim and reduced-motion tests pass. Other eggs show no invented amounts.
+- [x] Adopted source envelope zoom and clickable rain; Claim only submits after picking a card, failure allows retry, and incomplete claims never reveal a prize. Tests pass.
+- [x] Added login-triggered reward appearance with deferred app-download popup; sequence tests, 163 tests, lint and build pass. Desktop/mobile source images decode and tabs/close/signed-out protection checked in the browser. Actual signed-in claim and login-popup sequence still require a verified member session; no real payout was made.
+
 # Latest ZIP popup corrections
 - [x] Removed separate banner/Win playback controls; automatic banner, dot pause, clean Win artwork and desktop/mobile checked.
 - [x] Restored ZIP egg selection/Claim animation, task proportions and inline result; original Red Envelope prize frame rehosted. Selection/task safety tests pass. Signed-out screens checked on desktop/mobile; actual signed-in claim/result remains unverified because temporary test-member approval is unavailable.

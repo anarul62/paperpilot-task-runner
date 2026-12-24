@@ -9,14 +9,16 @@ import { DAILY_REWARD_TABS, type DailyGame } from "./daily-reward-art";
 import { RewardGameVisual, type RewardPhase } from "./RewardGameVisual";
 import { RewardTaskDialog } from "./RewardTaskDialog";
 import { RewardResultDialog } from "./RewardResultDialog";
+import { EnvelopeRain } from "./EnvelopeRain";
+import { eggRevealDuration } from "./use-egg-reveal";
+import sourceCard from "@/assets/source-card-red.png.asset.json";
 import { RewardCountdown } from "./RewardCountdown";
 import { RewardWinnersTicker } from "./RewardWinnersTicker";
 import { claimMyReward, loadMyRewards, startMyRewardTask, submitMyRewardTask } from "@/lib/rewards.functions";
 import { parseRewardClaimResponse, rewardError, money, type RewardClaim, type RewardTask } from "@/lib/rewards";
 import { extraTaskProgressPercent } from "@/lib/reward-extra-tasks";
 import { refreshBalanceFromDb } from "@/lib/user-data";
-import crown from "@/assets/v81-rw-crown.png.asset.json";
-import ribbon from "@/assets/v81-rw-ribbon2.png.asset.json";
+import crown from "@/assets/source-reward-crown.png.asset.json";
 
 export function DailyRewards({ start, onClose }: { start: DailyGame; onClose: () => void }) {
   const queryClient = useQueryClient();
@@ -25,7 +27,9 @@ export function DailyRewards({ start, onClose }: { start: DailyGame; onClose: ()
   const submitTaskFn = useServerFn(submitMyRewardTask);
   const claimFn = useServerFn(claimMyReward);
   const [game, setGame] = useState(start);
-  const [selectedEgg, setSelectedEgg] = useState<number | null>(4);
+  const [selectedEgg, setSelectedEgg] = useState<number | null>(null);
+  const [armed, setArmed] = useState(false);
+  const [envelopeView, setEnvelopeView] = useState<"main" | "zoom" | "rain">("main");
   const [tasks, setTasks] = useState<Partial<Record<DailyGame, RewardTask>>>({});
   const [taskOpen, setTaskOpen] = useState(false);
   const [result, setResult] = useState<RewardClaim | null>(null);
@@ -55,10 +59,16 @@ export function DailyRewards({ start, onClose }: { start: DailyGame; onClose: ()
 
   useEffect(() => {
     if (phase !== "playing" || !result) return;
-    const duration = !animated ? 0 : game === "wheel" ? 3200 : 700;
+    const duration = !animated ? 0 : game === "wheel" ? 3200 : game === "egg" ? eggRevealDuration(settings?.egg_count ?? 8) : 650;
     const timer = window.setTimeout(() => setPhase("revealed"), duration);
     return () => window.clearTimeout(timer);
-  }, [phase, result, animated, game]);
+  }, [phase, result, animated, game, settings?.egg_count]);
+
+  useEffect(() => {
+    if (envelopeView !== "zoom") return;
+    const timer = window.setTimeout(() => setEnvelopeView("rain"), animated ? 1000 : 0);
+    return () => window.clearTimeout(timer);
+  }, [envelopeView, animated]);
 
   const startTask = useMutation({
     mutationFn: startTaskFn,
@@ -85,7 +95,9 @@ export function DailyRewards({ start, onClose }: { start: DailyGame; onClose: ()
   const claim = useMutation({
     mutationFn: async (input: Parameters<typeof claimFn>[0]) => {
       try {
-        return { ok: true, claim: parseRewardClaimResponse(await claimFn(input)) } as const;
+        const completed = parseRewardClaimResponse(await claimFn(input));
+        if (completed.status !== "completed") throw new Error("Reward claim is not completed");
+        return { ok: true, claim: completed } as const;
       } catch (error) {
         return { ok: false, message: rewardError(error) } as const;
       }
@@ -93,7 +105,8 @@ export function DailyRewards({ start, onClose }: { start: DailyGame; onClose: ()
     onSuccess: (outcome) => {
       if (!outcome.ok) {
         setPhase("idle");
-        setSelectedEgg(4);
+        setSelectedEgg(null);
+        setArmed(false);
         setClaimError(outcome.message);
         toast.error(outcome.message);
         return;
@@ -110,14 +123,17 @@ export function DailyRewards({ start, onClose }: { start: DailyGame; onClose: ()
   });
 
   const resetGame = () => {
-    setSelectedEgg(4);
+    setSelectedEgg(null);
+    setArmed(false);
     setResult(null);
     setPhase("idle");
     setRotation(0);
     setClaimError("");
     setTaskOpen(false);
+    setEnvelopeView("main");
   };
   const selectGame = (next: DailyGame) => {
+    if (claim.isPending || phase === "playing") return;
     setGame(next);
     resetGame();
   };
@@ -146,28 +162,32 @@ export function DailyRewards({ start, onClose }: { start: DailyGame; onClose: ()
       return;
     }
     if (game === "egg" && eggIndex === undefined) {
-      toast.info("Select any Golden Egg");
+      setArmed(true);
+      return;
+    }
+    if (game === "envelope" && envelopeView === "main") {
+      setEnvelopeView("zoom");
       return;
     }
     if (eggIndex !== undefined) {
       setSelectedEgg(eggIndex);
-      setPhase("playing");
     }
     claim.mutate({ data: { rewardType: game, requestId: crypto.randomUUID(), taskSessionId: taskVerified ? task.id : null } });
   };
   const closeResult = () => {
     setResult(null);
     setPhase("idle");
-    setSelectedEgg(4);
+    setSelectedEgg(null);
+    setArmed(false);
     setRotation(0);
+    if (game === "envelope") setEnvelopeView("rain");
   };
   const busy = startTask.isPending || submitTask.isPending;
   const claiming = claim.isPending || phase === "playing";
-  const canSelectEgg = Boolean(settings?.enabled && !claiming && phase === "idle");
+  const canSelectEgg = Boolean(settings?.enabled && !claiming && phase === "idle" && armed);
   const primaryLabel = result ? "Come back tomorrow" : "Claim";
   const selectEgg = (eggIndex: number) => {
-    setSelectedEgg(eggIndex);
-    if (needsTask && !taskVerified) openTask();
+    if (canSelectEgg) requestClaim(eggIndex);
   };
 
   return (
@@ -178,34 +198,34 @@ export function DailyRewards({ start, onClose }: { start: DailyGame; onClose: ()
           <div className={`relative mx-auto w-full max-w-sm ${taskOpen ? "hidden" : ""}`}>
             <Dialog.Close aria-label="Close rewards" className="absolute right-0 top-2 z-10 grid h-8 w-8 place-items-center rounded-full border-2 border-home-gold text-home-gold"><X className="h-4 w-4" /></Dialog.Close>
             <div className="relative mx-auto w-64 max-w-[75%]">
-              <img src={crown.url} alt="" width={256} height={128} className="mx-auto h-16 w-32 object-contain" />
-              <div className="relative -mt-3"><img src={ribbon.url} alt="" width={512} height={128} className="h-16 w-full object-contain" /><Dialog.Title className="absolute inset-0 flex items-center justify-center text-sm font-extrabold">Rewards</Dialog.Title></div>
+              <img src={crown.url} alt="" width={256} height={128} className="mx-auto h-[11dvh] max-h-36 w-auto object-contain" />
+              <Dialog.Title className="relative mx-auto -mt-3 w-[90%] bg-linear-to-b from-home-hot to-home-hot/80 py-1 text-center text-[17px] font-extrabold text-white shadow-lg [clip-path:polygon(6%_0,94%_0,100%_100%,0_100%)]">পুরস্কার</Dialog.Title>
             </div>
-            <div className="mt-2 flex items-center justify-center gap-3" role="group" aria-label="Daily reward games">
+            <div className={`mt-2 flex items-center justify-center gap-3 ${game === "envelope" && envelopeView !== "main" ? "hidden" : ""}`} role="group" aria-label="Daily reward games">
               <button type="button" aria-label="Previous reward" onClick={() => move(-1)} className="h-8 w-6 text-home-gold"><ChevronLeft /></button>
               {DAILY_REWARD_TABS.map((item) => <button key={item.id} type="button" aria-label={item.label} aria-pressed={game === item.id} onClick={() => selectGame(item.id)} className={`h-12 w-16 border-b-2 p-0 ${game === item.id ? "border-home-gold" : "border-transparent opacity-60"}`}><img src={item.icon} alt="" width={64} height={48} className="h-full w-full object-contain" /></button>)}
               <button type="button" aria-label="Next reward" onClick={() => move(1)} className="h-8 w-6 text-home-gold"><ChevronRight /></button>
             </div>
-            <h2 className="mt-2 text-center text-sm font-extrabold text-home-gold">{tab?.title}</h2>
-            <Dialog.Description className="mx-auto mt-2 max-w-xs text-center text-xs text-home-muted">
+            <h2 className={`mt-2 text-center text-sm font-extrabold text-home-gold ${game === "envelope" && envelopeView !== "main" ? "hidden" : ""}`}>{tab?.title}</h2>
+            <Dialog.Description className={rewards.isError ? "mx-auto mt-2 max-w-xs text-center text-xs text-home-muted" : "sr-only"}>
               {rewards.isPending ? "Loading secure reward settings…" : rewards.isError ? "Sign in to claim server-verified rewards and update your real wallet." : !settings?.enabled ? "This reward is currently disabled by the administrator." : needsTask ? "Complete your ticket task to unlock the reward." : "Your server-verified reward is ready."}
             </Dialog.Description>
-            <RewardCountdown />
+            {game !== "envelope" || envelopeView === "main" ? <RewardCountdown /> : null}
             {rewards.isError ? <Link to="/login" onClick={onClose} className="mx-auto mt-3 block w-48 rounded-full bg-home-gold py-2 text-center text-sm font-extrabold text-home-bg">Sign In</Link> : null}
-            <RewardGameVisual game={game} eggCount={settings?.egg_count ?? 8} selectedEgg={selectedEgg} phase={phase} canSelectEgg={canSelectEgg} rotation={rotation} animated={animated} onEggSelect={selectEgg} />
+            {game === "envelope" && envelopeView === "zoom" ? <div className="grid h-[min(60dvh,650px)] place-items-center"><img src={sourceCard.url} alt="কার্ড খোলা হচ্ছে" width={115} height={160} className={animated ? "source-envelope-zoom h-40 w-auto" : "h-40 w-auto"} /></div> : game === "envelope" && envelopeView === "rain" ? <EnvelopeRain onPick={() => requestClaim()} busy={claiming || Boolean(result)} animated={animated} /> : <RewardGameVisual game={game} eggCount={settings?.egg_count ?? 8} selectedEgg={selectedEgg} phase={phase} canSelectEgg={canSelectEgg} rotation={rotation} animated={animated} onEggSelect={selectEgg} {...(result ? { rewardAmount: result.reward_amount } : {})} />}
             {result && phase === "revealed" ? <p translate="no" className="text-center text-sm font-bold text-home-gold">Today's prize: {money(result.reward_amount)} (added)</p> : null}
-            <button type="button" disabled={!settings?.enabled || claiming || rewards.isPending || rewards.isError || Boolean(result)} onClick={() => requestClaim(game === "egg" ? selectedEgg ?? 4 : undefined)} className="mx-auto mt-2 block w-56 rounded-full bg-linear-to-b from-home-gold to-home-gold/70 py-2 text-sm font-extrabold text-home-bg disabled:cursor-not-allowed disabled:opacity-60">{claiming ? "Claiming…" : primaryLabel}</button>
+            <button type="button" disabled={!settings?.enabled || claiming || rewards.isPending || rewards.isError || Boolean(result)} onClick={() => requestClaim()} className={`mx-auto mt-2 block w-56 rounded-full bg-linear-to-b from-home-gold to-home-gold/70 py-2 text-sm font-extrabold text-home-bg disabled:cursor-not-allowed disabled:opacity-60 ${game === "egg" && (armed || result) || game === "envelope" && envelopeView !== "main" ? "invisible" : ""}`}>{claiming ? "Claiming…" : primaryLabel}</button>
             {claimError ? <p role="alert" className="mx-auto mt-2 max-w-xs rounded-lg border border-home-gold/30 bg-home-surface p-2 text-center text-xs text-home-gold">{claimError}</p> : null}
-            <div className="mx-auto mt-3 w-full max-w-xs" aria-label={`Task progress ${taskPercent.toFixed(2)} percent`}>
+            <div className={`mx-auto mt-3 w-full max-w-xs ${game === "envelope" && envelopeView !== "main" ? "hidden" : ""}`} aria-label={`Task progress ${taskPercent.toFixed(2)} percent`}>
               <div className="reward-task-progress relative h-5" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(taskPercent)}>
                 <span style={{ width: `${taskPercent}%` }} />
                 <strong className="absolute inset-y-0 right-2 flex items-center text-[10px] tabular-nums text-foreground">{taskPercent.toFixed(2)}%</strong>
               </div>
             </div>
-            <RewardWinnersTicker rows={rewards.data?.summary.recent ?? []} accountName={rewards.data?.summary.account?.nickname || rewards.data?.summary.account?.uid || "Member"} reducedMotion={reducedMotion} />
+            {game !== "envelope" || envelopeView === "main" ? <RewardWinnersTicker rows={rewards.data?.summary.recent ?? []} accountName={rewards.data?.summary.account?.nickname || rewards.data?.summary.account?.uid || "Member"} reducedMotion={reducedMotion} /> : null}
           </div>
           {settings ? <RewardTaskDialog open={taskOpen} settings={settings} customTask={customTask} task={task} busy={busy} onOpenChange={setTaskOpen} onStart={() => startTask.mutate({ data: { rewardType: game } })} onSubmit={() => { if (task) submitTask.mutate({ data: { sessionId: task.id } }); }} /> : null}
-          <RewardResultDialog claim={result} open={phase === "revealed" && game !== "egg"} onClose={closeResult} />
+          <RewardResultDialog claim={result} open={phase === "revealed"} onClose={closeResult} />
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>
