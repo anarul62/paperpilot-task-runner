@@ -32,7 +32,7 @@ export function RewardWinnersTicker({ rows, accountName, reducedMotion }: { rows
         ) : <p className="text-center text-[11px] font-bold text-home-muted">No completed wins yet</p>}
       </div>
       {canScroll ? (
-        <button type="button" aria-label={playing ? "Pause win scroll" : "Play win scroll"} title={playing ? "Pause win scroll" : "Play win scroll"} onClick={() => setPlaying((current) => !current)} className="absolute right-1 top-1 grid h-7 w-7 place-items-center rounded-full border border-home-gold/40 bg-background/75 text-home-gold shadow-sm">
+        <button type="button" aria-label={playing ? "উইন স্ক্রল থামান" : "উইন স্ক্রল চালান"} onClick={() => setPlaying((current) => !current)} className="absolute right-1 top-1 grid h-7 w-7 place-items-center rounded-full border border-home-gold/40 bg-background/75 text-home-gold shadow-sm">
           {playing ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
         </button>
       ) : null}

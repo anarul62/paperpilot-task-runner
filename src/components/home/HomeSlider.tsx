@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { Pause, Play } from "lucide-react";
 
 export type HomeBanner = { url: string; alt: string };
 
@@ -131,8 +132,8 @@ export function HomeSlider({ banners }: { banners: HomeBanner[] }) {
             }`}
           />
         ))}
-        <button type="button" onClick={() => setPaused((value) => !value)} className="ml-2 rounded-full border border-home-gold/40 px-2 py-0.5 text-[10px] font-bold text-home-gold">
-          {paused ? "Play banners" : "Pause banners"}
+        <button type="button" aria-label={paused ? "ব্যানার চালান" : "ব্যানার থামান"} onClick={() => setPaused((value) => !value)} className="ml-2 grid h-6 w-6 place-items-center rounded-full border border-home-gold/40 text-home-gold">
+          {paused ? <Play className="h-3 w-3" /> : <Pause className="h-3 w-3" />}
         </button>
       </div>
     </section>

@@ -1,0 +1,16 @@
+const MIN_MEMBER_UID = 1_000_000;
+const MEMBER_UID_RANGE = 9_000_000;
+
+/** Numeric member IDs start at seven digits and may grow beyond them. */
+export function memberUidFromSequence(value: number): string {
+  if (!Number.isSafeInteger(value) || value < MIN_MEMBER_UID) {
+    throw new RangeError("Member UID must be an integer of at least seven digits.");
+  }
+  return String(value).padStart(7, "0");
+}
+
+/** Legacy administrator tools use a numeric seven-digit value too. */
+export function randomMemberUid(randomValue: number): string {
+  const normalized = Number.isFinite(randomValue) ? Math.abs(Math.trunc(randomValue)) : 0;
+  return memberUidFromSequence(MIN_MEMBER_UID + (normalized % MEMBER_UID_RANGE));
+}

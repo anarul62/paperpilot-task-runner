@@ -17,7 +17,7 @@ export const loadCloudAccount = createServerFn({ method: 'POST' })
     if (error) throw new Error('Could not load your account.');
     if (existing) return existing;
     const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
-    const { data, error: insertError } = await supabaseAdmin.from('app_accounts').upsert({ user_id: context.userId, email: loginNumber ? null : email, phone: contact, nickname: contact, uid: context.userId, joined: new Date().toISOString().slice(0,10) }, { onConflict: 'user_id', ignoreDuplicates: true }).select('uid,phone,nickname,wallet,balance,demo,test_account,joined').maybeSingle();
+    const { data, error: insertError } = await supabaseAdmin.from('app_accounts').upsert({ user_id: context.userId, email: loginNumber ? null : email, phone: contact, nickname: contact, joined: new Date().toISOString().slice(0,10) }, { onConflict: 'user_id', ignoreDuplicates: true }).select('uid,phone,nickname,wallet,balance,demo,test_account,joined').maybeSingle();
     if (insertError) throw new Error('Could not create your account.');
     if (data) return data;
     const { data: account, error: readError } = await context.supabase.from('app_accounts').select('uid,phone,nickname,wallet,balance,demo,test_account,joined').eq('user_id',context.userId).single();

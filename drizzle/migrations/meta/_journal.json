@@ -43,6 +43,13 @@
       "when": 1798027727490,
       "tag": "0005_index_extra_task_reward_type",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798130220462,
+      "tag": "0006_sequential_member_uids",
+      "breakpoints": true
     }
   ]
 }

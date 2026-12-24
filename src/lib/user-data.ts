@@ -2,6 +2,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { loadCloudAccount } from "./cloud-account.functions";
 import { refCodeOf } from "./referral-code";
 import { mobileLoginEmail } from "./phone-auth";
+import { randomMemberUid } from "./member-uid";
 import { cloudProfilePatch } from './cloud-profile';
 import {
   getAccountState,
@@ -25,7 +26,11 @@ function write(key: string, value: string) { temporaryCache.set(key, value); }
 function writeSession(phone: string) { write(SESSION_KEY, phone); }
 function clearSession() { temporaryCache.clear(); }
 function readSession() { return read(SESSION_KEY); }
-export function generateUid() { return crypto.randomUUID(); }
+export function generateUid() {
+  const values = new Uint32Array(1);
+  crypto.getRandomValues(values);
+  return randomMemberUid(values[0] ?? 0);
+}
 export async function restoreSessionFromDb(): Promise<Account | null> {
   const { data } = await supabase.auth.getSession();
   if (!data.session) { clearSession(); return null; }
