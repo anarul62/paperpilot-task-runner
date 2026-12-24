@@ -19,6 +19,7 @@ import { parseRewardClaimResponse, rewardError, money, type RewardClaim, type Re
 import { extraTaskProgressPercent } from "@/lib/reward-extra-tasks";
 import { refreshBalanceFromDb } from "@/lib/user-data";
 import crown from "@/assets/source-reward-crown.png.asset.json";
+import { RewardEligibility } from "./RewardEligibility";
 
 export function DailyRewards({ start, onClose }: { start: DailyGame; onClose: () => void }) {
   const queryClient = useQueryClient();
@@ -39,6 +40,7 @@ export function DailyRewards({ start, onClose }: { start: DailyGame; onClose: ()
   const [reducedMotion, setReducedMotion] = useState(false);
   const rewards = useQuery({ queryKey: ["daily-rewards"], queryFn: () => loadRewards(), retry: false });
   const settings = rewards.data?.settings.find((item) => item.reward_type === game);
+  const criteria = rewards.data?.criteria?.find((item) => item.reward_type === game);
   const customTask = rewards.data?.customTasks.find((item) => item.reward_type === game);
   const task = tasks[game];
   const taskVerified = task?.status === "verified" && (!customTask || task.custom_task_id === customTask.id);
@@ -118,6 +120,7 @@ export function DailyRewards({ start, onClose }: { start: DailyGame; onClose: ()
       if (game === "wheel") setRotation(1800 + (next.reward_amount % 8) * 45);
       if (next.task_session_id && task) setTasks((current) => ({ ...current, [game]: { ...task, status: "used" } }));
       void queryClient.invalidateQueries({ queryKey: ["daily-rewards"] });
+      void queryClient.invalidateQueries({ queryKey: ["my-turnover"] });
       void refreshBalanceFromDb().catch(() => { /* The server summary remains authoritative. */ });
     },
   });
@@ -159,6 +162,10 @@ export function DailyRewards({ start, onClose }: { start: DailyGame; onClose: ()
     }
     if (needsTask && !taskVerified) {
       openTask();
+      return;
+    }
+    if (criteria && !criteria.eligible) {
+      setClaimError("ক্লেইমের আগে নিচের ডিপোজিট, ইনভাইট বা টার্নওভারের শর্ত পূরণ করুন।");
       return;
     }
     if (game === "egg" && eggIndex === undefined) {
@@ -208,7 +215,7 @@ export function DailyRewards({ start, onClose }: { start: DailyGame; onClose: ()
             </div>
             <h2 className={`mt-2 text-center text-sm font-extrabold text-home-gold ${game === "envelope" && envelopeView !== "main" ? "hidden" : ""}`}>{tab?.title}</h2>
             <Dialog.Description className={rewards.isError ? "mx-auto mt-2 max-w-xs text-center text-xs text-home-muted" : "sr-only"}>
-              {rewards.isPending ? "Loading secure reward settings…" : rewards.isError ? "Sign in to claim server-verified rewards and update your real wallet." : !settings?.enabled ? "This reward is currently disabled by the administrator." : needsTask ? "Complete your ticket task to unlock the reward." : "Your server-verified reward is ready."}
+              {rewards.isPending ? "Loading secure reward settings…" : rewards.isError ? "Sign in to claim server-verified rewards and update your real wallet." : !settings?.enabled ? "This reward is currently disabled by the administrator." : needsTask ? "Complete your ticket task to unlock the reward." : criteria && !criteria.eligible ? "Complete the claim requirements below before receiving a reward." : "Your server-verified reward is ready."}
             </Dialog.Description>
             {game !== "envelope" || envelopeView === "main" ? <RewardCountdown /> : null}
             {rewards.isError ? <Link to="/login" onClick={onClose} className="mx-auto mt-3 block w-48 rounded-full bg-home-gold py-2 text-center text-sm font-extrabold text-home-bg">Sign In</Link> : null}
@@ -216,6 +223,7 @@ export function DailyRewards({ start, onClose }: { start: DailyGame; onClose: ()
             {result && phase === "revealed" ? <p translate="no" className="text-center text-sm font-bold text-home-gold">Today's prize: {money(result.reward_amount)} (added)</p> : null}
             <button type="button" disabled={!settings?.enabled || claiming || rewards.isPending || rewards.isError || Boolean(result)} onClick={() => requestClaim()} className={`mx-auto mt-2 block w-56 rounded-full bg-linear-to-b from-home-gold to-home-gold/70 py-2 text-sm font-extrabold text-home-bg disabled:cursor-not-allowed disabled:opacity-60 ${game === "egg" && (armed || result) || game === "envelope" && envelopeView !== "main" ? "invisible" : ""}`}>{claiming ? "Claiming…" : primaryLabel}</button>
             {claimError ? <p role="alert" className="mx-auto mt-2 max-w-xs rounded-lg border border-home-gold/30 bg-home-surface p-2 text-center text-xs text-home-gold">{claimError}</p> : null}
+            {settings && criteria && (game !== "envelope" || envelopeView === "main") ? <RewardEligibility settings={settings} criteria={criteria} /> : null}
             <div className={`mx-auto mt-3 w-full max-w-xs ${game === "envelope" && envelopeView !== "main" ? "hidden" : ""}`} aria-label={`Task progress ${taskPercent.toFixed(2)} percent`}>
               <div className="reward-task-progress relative h-5" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(taskPercent)}>
                 <span style={{ width: `${taskPercent}%` }} />

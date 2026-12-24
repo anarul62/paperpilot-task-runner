@@ -1,17 +1,21 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { ReactNode } from "react";
 
 const calls = vi.hoisted(() => ({ load: vi.fn(), claim: vi.fn(), start: vi.fn(), submit: vi.fn() }));
 vi.mock("@tanstack/react-start", () => ({ useServerFn: (fn: unknown) => fn }));
+vi.mock("@tanstack/react-router", () => ({ Link: ({ children, to, ...props }: { children: ReactNode; to: string }) => <a href={to} {...props}>{children}</a> }));
 vi.mock("@/lib/rewards.functions", () => ({ loadMyRewards: calls.load, claimMyReward: calls.claim, startMyRewardTask: calls.start, submitMyRewardTask: calls.submit }));
 vi.mock("@/lib/user-data", () => ({ refreshBalanceFromDb: vi.fn() }));
 import { DailyRewards } from "./DailyRewards";
+import type { RewardCriteria } from "@/lib/turnover";
 
-function mount(taskRequired: boolean, game: "egg" | "envelope" = "egg") {
+function mount(taskRequired: boolean, game: "egg" | "envelope" = "egg", criteria?: RewardCriteria) {
   calls.load.mockResolvedValue({
     settings: [{ reward_type: game, enabled: true, animation_enabled: true, egg_count: 8, task_required: taskRequired, task_description: "Complete your deposit task", verification_method: "verified_deposit" }],
     customTasks: [], summary: { recent: [], account: { uid: "1000000", nickname: "Test member" } },
+    criteria: criteria ? [criteria] : [],
   });
   return render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })}><DailyRewards start={game} onClose={vi.fn()} /></QueryClientProvider>);
 }
@@ -25,6 +29,24 @@ beforeEach(() => {
 });
 
 describe("source-project Claim-to-arm flow", () => {
+  it("does not arm or submit a claim when the verified deposit criterion is incomplete", async () => {
+    mount(false, "egg", { reward_type: "egg", eligible: false, deposit: 0, referrals: 0, turnover: 0, missing: ["deposit"], mode: "all" });
+    const claim = await screen.findByRole("button", { name: "দাবি" });
+    await waitFor(() => expect(claim).toBeEnabled());
+    fireEvent.click(claim);
+    await screen.findByRole("alert");
+    expect(screen.getByRole("button", { name: "Golden egg 2" })).toBeDisabled();
+    expect(calls.claim).not.toHaveBeenCalled();
+  });
+  it("does not start envelope rain when required valid referrals are missing", async () => {
+    mount(false, "envelope", { reward_type: "envelope", eligible: false, deposit: 200, referrals: 9, turnover: 0, missing: ["referrals"], mode: "all" });
+    const claim = await screen.findByRole("button", { name: "দাবি" });
+    await waitFor(() => expect(claim).toBeEnabled());
+    fireEvent.click(claim);
+    await screen.findByRole("alert");
+    expect(screen.queryByRole("button", { name: "কার্ড খুলুন" })).not.toBeInTheDocument();
+    expect(calls.claim).not.toHaveBeenCalled();
+  });
   it("arms with Claim, then submits once when the member taps an egg", async () => {
     mount(false);
     const egg = await screen.findByRole("button", { name: "Golden egg 2" });

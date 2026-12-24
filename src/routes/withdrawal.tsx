@@ -1,12 +1,12 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
+import { useMutation } from "@tanstack/react-query";
 import { ChevronLeft, Eye, EyeOff, MessageCircle, NotepadText, Plus, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import bkashLogo from "@/assets/v81-restored-bkash-logo.png.asset.json";
 import nagadLogo from "@/assets/v81-restored-nagad-logo.png.asset.json";
 import {
-  addWithdrawal,
-  adjustBalance,
   generateOrderNumber,
   getPhone,
   getWithdrawals,
@@ -32,6 +32,8 @@ import {
   getMyWithdrawalReset,
 } from "@/lib/withdrawals.functions";
 import { getWithdrawMethods, type WithdrawMethodKey, type WithdrawMethods } from "@/lib/withdraw-methods.functions";
+import { TurnoverSummary } from "@/components/home/TurnoverSummary";
+import { confirmPendingWithdrawal, withdrawalSubmissionError } from "@/lib/withdrawal-submission";
 
 
 
@@ -72,6 +74,8 @@ const ADDR_RE: Partial<Record<WithdrawMethodKey, RegExp>> = {
 
 function WithdrawalPage() {
   const navigate = useNavigate();
+  const submitRequest = useServerFn(createWithdrawalRequest);
+  const submission = useMutation({ mutationFn: (input: Parameters<typeof submitRequest>[0]) => confirmPendingWithdrawal(() => submitRequest(input)) });
   const [tab, setTab] = useState<WithdrawMethodKey>("nagad");
   const [enabled, setEnabled] = useState<WithdrawMethods | null>(null);
   const visibleTabs = tabs.filter((t) => (enabled ? enabled[t.id] : isBd(t.id)));
@@ -186,7 +190,7 @@ function WithdrawalPage() {
 
   const addrOk = isBd(tab) || Boolean(ADDR_RE[tab]?.test(wallet.trim()));
   const methodOn = enabled ? enabled[tab] : isBd(tab);
-  const canSubmit = methodOn && addrOk && Boolean(wallet) && Number(amount) >= 100 && password.length > 0;
+  const canSubmit = !submission.isPending && methodOn && addrOk && Boolean(wallet) && Number(amount) >= 100 && password.length > 0;
 
   /** Stores the player's address on this device AND on the server so admins can see/modify it. */
   const saveUsdtAddress = (notify = false) => {
@@ -275,35 +279,26 @@ function WithdrawalPage() {
       return;
     }
 
-    const demo = isDemoAccount();
     const channel = cur.channel;
     const order = generateOrderNumber();
-    const status = demo ? ("success" as const) : ("pending" as const);
-
-    addWithdrawal({
-      channel,
-      amount: Number(amount),
-      status,
-      type: cur.usdt ? "USDT" : "E-wallet",
-      order,
-    });
-    // Mirror into the database so the admin panel sees every withdrawal request.
-    void createWithdrawalRequest({
+    try {
+    await submission.mutateAsync({
       data: {
         order,
         phone: getPhone(),
         wallet: walletName ? `${wallet.trim()} | ${walletName}`.slice(0, 80) : wallet.trim(),
         channel,
         amount: Number(amount),
-        status,
+        status: "pending",
       },
-    }).catch(() => undefined);
-
-    setBalance(adjustBalance(-Number(amount)));
-    toast.success(demo ? "উত্তোলন সম্পন্ন হয়েছে" : "উত্তোলন রিকোয়েস্ট জমা হয়েছে");
+    });
+    toast.success("উত্তোলন রিকোয়েস্ট জমা হয়েছে");
     setAmount("");
     setPassword("");
     navigate({ to: "/withdrawal-record" }).catch(() => undefined);
+    } catch (error) {
+      toast.error(withdrawalSubmissionError(error));
+    }
   };
 
 
@@ -339,6 +334,7 @@ function WithdrawalPage() {
       </header>
 
       <form onSubmit={submit} className="mx-auto w-full max-w-md">
+        <TurnoverSummary />
         <div className="flex items-center overflow-x-auto border-b border-dep-border bg-dep-card [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {visibleTabs.length === 0 ? (
             <p className="flex-1 py-3 text-center text-[14px] text-dep-muted">No withdrawal method available</p>

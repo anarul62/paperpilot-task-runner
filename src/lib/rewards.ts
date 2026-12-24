@@ -26,6 +26,14 @@ export const rewardSettingsSchema = z.object({
   winning_probability: z.number().min(0).max(100),
   daily_claim_limit: z.number().int().min(1).max(100),
   eligibility: z.enum(["all", "depositors", "wallet_linked"]),
+  require_deposit: z.boolean().default(true),
+  minimum_deposit: z.number().min(0).max(1_000_000).default(0),
+  minimum_referrals: z.number().int().min(0).max(100_000).default(0),
+  require_depositor_referrals: z.boolean().default(false),
+  referral_minimum_deposit: z.number().min(0).max(1_000_000).default(0),
+  minimum_turnover: z.number().min(0).max(1_000_000).default(0),
+  criteria_mode: z.enum(["all", "any"]).default("all"),
+  bonus_turnover_multiplier: z.number().min(0).max(1000).default(0),
   cooldown_seconds: z.number().int().min(0).max(86_400),
   expires_at: z.string().max(40).nullable().refine(
     (value) => !value || Number.isFinite(Date.parse(value)),
@@ -186,6 +194,8 @@ export function rewardError(error: unknown): string {
     [/verified task/i, "Task যাচাই সম্পন্ন না হওয়া পর্যন্ত Claim করা যাবে না।"],
     [/expired/i, "এই Reward বা Task-এর মেয়াদ শেষ হয়েছে।"],
     [/disabled|not available/i, "এই Reward এখন বন্ধ আছে।"],
+    [/criteria incomplete/i, "ক্লেইমের আগে নির্ধারিত ডিপোজিট, ইনভাইট বা টার্নওভারের শর্ত পূরণ করুন।"],
+    [/turnover requirement/i, "বাকি টার্নওভার পূরণ হলে উত্তোলন করতে পারবেন।"],
     [/verified deposit/i, "যাচাইকৃত Deposit পাওয়া যায়নি।"],
     [/wallet/i, "আগে Withdrawal Wallet যুক্ত করুন।"],
   ];

@@ -1,0 +1,2 @@
+CREATE INDEX IF NOT EXISTS app_accounts_referrer_created_idx ON public.app_accounts(referred_by,created_at,user_id) WHERE user_id IS NOT NULL AND demo=false;
+CREATE INDEX IF NOT EXISTS deposit_orders_qualified_user_created_idx ON public.deposit_orders(user_id,created_at) INCLUDE(amount,paid_money) WHERE credited=true AND status IN ('paid','success','completed');

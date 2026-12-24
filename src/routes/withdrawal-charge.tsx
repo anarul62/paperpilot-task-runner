@@ -1,19 +1,19 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
+import { useMutation } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
 import { ChevronLeft, Calculator, Percent, Wallet, ShieldAlert, ClipboardList, Timer, BadgeDollarSign } from "lucide-react";
 import { toast } from "sonner";
 import {
   addAgentPending,
-  addWithdrawal,
-  adjustBalance,
   generateOrderNumber,
   getBalance,
   getPhone,
   getWallet,
-  isDemoAccount,
   lockCashoutCharge,
 } from "@/lib/user-data";
 import { createWithdrawalRequest } from "@/lib/withdrawals.functions";
+import { confirmPendingWithdrawal, withdrawalSubmissionError } from "@/lib/withdrawal-submission";
 
 import { getCashoutCharge, getManualDepositBlocked } from "@/lib/accounts.functions";
 import { createPayOrder, getGatewayStatus } from "@/lib/lgpay.functions";
@@ -69,6 +69,8 @@ const bn = (n: number) =>
 
 function WithdrawalChargePage() {
   const navigate = useNavigate();
+  const submitRequest = useServerFn(createWithdrawalRequest);
+  const submission = useMutation({ mutationFn: (input: Parameters<typeof submitRequest>[0]) => confirmPendingWithdrawal(() => submitRequest(input)) });
   const { channel = "nagad", amount = 0, free = 0 } = Route.useSearch();
   const isFree = free === 1;
   const isBkash = channel === "bkash";
@@ -348,20 +350,13 @@ function WithdrawalChargePage() {
               <button
                 type="button"
                 disabled={busy}
-                onClick={() => {
+                onClick={async () => {
+                  if (busy || submission.isPending) return;
                   setBusy(true);
-                  const demo = isDemoAccount();
                   const ch = isBkash ? "bKash" : "নগদ";
                   const order = generateOrderNumber();
-                  const status = demo ? ("success" as const) : ("pending" as const);
-                  addWithdrawal({
-                    channel: ch,
-                    amount,
-                    status,
-                    type: "E-wallet",
-                    order,
-                  });
-                  void createWithdrawalRequest({
+                  try {
+                  await submission.mutateAsync({
                     data: {
                       order,
                       phone: getPhone(),
@@ -371,14 +366,17 @@ function WithdrawalChargePage() {
                       })(),
                       channel: ch,
                       amount,
-                      status,
+                      status: "pending",
                     },
-                  }).catch(() => undefined);
-                  adjustBalance(-amount);
+                  });
                   setConfirm(false);
-                  setBusy(false);
-                  toast.success(demo ? "উত্তোলন সম্পন্ন হয়েছে" : "উত্তোলন রিকোয়েস্ট জমা হয়েছে");
+                  toast.success("উত্তোলন রিকোয়েস্ট জমা হয়েছে");
                   navigate({ to: "/withdrawal-record" }).catch(() => undefined);
+                  } catch (error) {
+                    toast.error(withdrawalSubmissionError(error));
+                  } finally {
+                    setBusy(false);
+                  }
                 }}
                 className="flex-1 rounded-xl bg-[oklch(0.42_0.11_155)] py-3 text-[15px] font-bold text-white active:scale-95 disabled:opacity-60"
               >

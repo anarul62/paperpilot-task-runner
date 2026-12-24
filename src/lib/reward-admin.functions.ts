@@ -47,18 +47,12 @@ export const saveRewardSettings = createServerFn({ method: "POST" })
       ...data.settings,
       expires_at: data.settings.expires_at ? new Date(data.settings.expires_at).toISOString() : null,
     };
-    const { error } = await supabaseAdmin
-      .from("reward_settings")
-      .update({ ...settings, updated_at: new Date().toISOString() })
-      .eq("reward_type", data.settings.reward_type);
-    if (error) throw new Error("Reward settings were not saved");
-    await supabaseAdmin.from("reward_audit_log").insert({
-      actor: context.userId,
-      action: "reward_settings_updated",
-      reward_type: data.settings.reward_type,
-      details: { settings },
+    const { data: saved, error } = await supabaseAdmin.rpc("save_reward_control", {
+      p_settings: settings,
+      p_actor: context.userId,
     });
-    return settings;
+    if (error) throw new Error("Reward settings were not saved");
+    return rewardSettingsSchema.parse(saved);
   });
 
 export const reviewRewardTask = createServerFn({ method: "POST" })

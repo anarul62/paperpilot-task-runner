@@ -815,8 +815,10 @@ export type Database = {
       reward_settings: {
         Row: {
           animation_enabled: boolean
+          bonus_turnover_multiplier: number
           cooldown_seconds: number
           created_at: string
+          criteria_mode: string
           daily_claim_limit: number
           daily_task_limit: number
           egg_count: number
@@ -826,6 +828,12 @@ export type Database = {
           individual_reward: number
           max_reward: number
           min_reward: number
+          minimum_deposit: number
+          minimum_referrals: number
+          minimum_turnover: number
+          referral_minimum_deposit: number
+          require_deposit: boolean
+          require_depositor_referrals: boolean
           reward_type: string
           task_description: string
           task_enabled: boolean
@@ -842,8 +850,10 @@ export type Database = {
         ComputedFields: never
         Insert: {
           animation_enabled?: boolean
+          bonus_turnover_multiplier?: number
           cooldown_seconds?: number
           created_at?: string
+          criteria_mode?: string
           daily_claim_limit?: number
           daily_task_limit?: number
           egg_count?: number
@@ -853,6 +863,12 @@ export type Database = {
           individual_reward?: number
           max_reward?: number
           min_reward?: number
+          minimum_deposit?: number
+          minimum_referrals?: number
+          minimum_turnover?: number
+          referral_minimum_deposit?: number
+          require_deposit?: boolean
+          require_depositor_referrals?: boolean
           reward_type: string
           task_description?: string
           task_enabled?: boolean
@@ -868,8 +884,10 @@ export type Database = {
         }
         Update: {
           animation_enabled?: boolean
+          bonus_turnover_multiplier?: number
           cooldown_seconds?: number
           created_at?: string
+          criteria_mode?: string
           daily_claim_limit?: number
           daily_task_limit?: number
           egg_count?: number
@@ -879,6 +897,12 @@ export type Database = {
           individual_reward?: number
           max_reward?: number
           min_reward?: number
+          minimum_deposit?: number
+          minimum_referrals?: number
+          minimum_turnover?: number
+          referral_minimum_deposit?: number
+          require_deposit?: boolean
+          require_depositor_referrals?: boolean
           reward_type?: string
           task_description?: string
           task_enabled?: boolean
@@ -1250,6 +1274,84 @@ export type Database = {
         }
         Relationships: []
       }
+      turnover_contributions: {
+        Row: {
+          category: string
+          percentage: number
+        }
+        ComputedFields: never
+        Insert: {
+          category: string
+          percentage?: number
+        }
+        Update: {
+          category?: string
+          percentage?: number
+        }
+        Relationships: []
+      }
+      turnover_obligations: {
+        Row: {
+          completed: number
+          created_at: string
+          id: string
+          multiplier: number
+          principal: number
+          required: number
+          source_id: string
+          source_type: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          completed?: number
+          created_at?: string
+          id?: string
+          multiplier: number
+          principal: number
+          required: number
+          source_id: string
+          source_type: string
+          user_id: string
+        }
+        Update: {
+          completed?: number
+          created_at?: string
+          id?: string
+          multiplier?: number
+          principal?: number
+          required?: number
+          source_id?: string
+          source_type?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      turnover_settings: {
+        Row: {
+          deposit_multiplier: number
+          enabled: boolean
+          id: boolean
+          updated_at: string
+          withdrawal_lock: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          deposit_multiplier?: number
+          enabled?: boolean
+          id?: boolean
+          updated_at?: string
+          withdrawal_lock?: boolean
+        }
+        Update: {
+          deposit_multiplier?: number
+          enabled?: boolean
+          id?: boolean
+          updated_at?: string
+          withdrawal_lock?: boolean
+        }
+        Relationships: []
+      }
       usdt_settings: {
         Row: {
           addresses: NonNullable<Json>
@@ -1296,6 +1398,57 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      verified_turnover_events: {
+        Row: {
+          category: string
+          contribution: number
+          created_at: string
+          currency_code: string
+          event_id: string
+          id: string
+          occurred_at: string
+          provider: string
+          qualifying_amount: number
+          stake: number
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          category: string
+          contribution: number
+          created_at?: string
+          currency_code?: string
+          event_id: string
+          id?: string
+          occurred_at: string
+          provider: string
+          qualifying_amount: number
+          stake: number
+          user_id: string
+        }
+        Update: {
+          category?: string
+          contribution?: number
+          created_at?: string
+          currency_code?: string
+          event_id?: string
+          id?: string
+          occurred_at?: string
+          provider?: string
+          qualifying_amount?: number
+          stake?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "verified_turnover_events_category_fkey"
+            columns: ["category"]
+            isOneToOne: false
+            referencedRelation: "turnover_contributions"
+            referencedColumns: ["category"]
+          },
+        ]
       }
       website_settings: {
         Row: {
@@ -1415,7 +1568,19 @@ export type Database = {
         }
         Returns: Json
       }
+      reward_criteria_status: {
+        Args: { p_reward_type: string; p_user_id?: string }
+        Returns: Json
+      }
       reward_user_summary: { Args: Record<PropertyKey, never>; Returns: Json }
+      save_reward_control: {
+        Args: { p_actor: string; p_settings: Json }
+        Returns: Json
+      }
+      save_turnover_control: {
+        Args: { p_actor: string; p_contributions: Json; p_settings: Json }
+        Returns: Json
+      }
       start_reward_task: { Args: { p_reward_type: string }; Returns: Json }
       submit_reward_task: { Args: { p_session_id: string }; Returns: Json }
       support_dashboard_counts: {
@@ -1434,6 +1599,7 @@ export type Database = {
         }
         Returns: Json
       }
+      turnover_user_summary: { Args: Record<PropertyKey, never>; Returns: Json }
     }
     Enums: {
       [_ in never]: never

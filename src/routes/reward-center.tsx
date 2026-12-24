@@ -6,6 +6,7 @@ import { ChevronLeft, ChevronRight, Copy, Crown, Pencil, RotateCw } from "lucide
 import { toast } from "sonner";
 import { BottomNav } from "@/components/home/BottomNav";
 import { RewardWalletSummary } from "@/components/home/RewardWalletSummary";
+import { TurnoverSummary } from "@/components/home/TurnoverSummary";
 import { loadMyRewards } from "@/lib/rewards.functions";
 import { SupportButton } from "@/components/SupportButton";
 import avatar from "@/assets/v81-restored-profile-picture.webp.asset.json";
@@ -192,6 +193,7 @@ function RewardCenterPage() {
         </section>
 
         {rewardQuery.data ? <RewardWalletSummary summary={rewardQuery.data.summary} /> : null}
+        <TurnoverSummary />
 
         <div className="mt-3 grid grid-cols-2 gap-3">
           {cards.map((c) => (

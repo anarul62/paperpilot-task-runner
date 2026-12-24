@@ -50,6 +50,34 @@
       "when": 1798130220462,
       "tag": "0006_sequential_member_uids",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798135265020,
+      "tag": "0007_reward_criteria_and_turnover",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798135321414,
+      "tag": "0008_turnover_atomic_events_and_rule_saves",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798135724528,
+      "tag": "0009_turnover_withdrawal_release_guard",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798135863181,
+      "tag": "0010_reward_eligibility_lookup_indexes",
+      "breakpoints": true
     }
   ]
 }

@@ -1,3 +1,12 @@
+# Complete platform controls
+- [x] Add per-reward verified-deposit, cumulative minimum deposit, direct/qualified referrals, verified-turnover thresholds and all/any mode; check at the claim insert before wallet credit. Preserve task checks and original animations.
+- [x] Add prospective turnover obligations, deduplicated verified-event allocation, contribution percentages, audited settings and withdrawal guard; default turnover off, no historical balance rewrite.
+- [x] Remove local simulated withdrawal success/debits from both real request paths; only a server-confirmed pending record can show submission success. Provider-disabled failures preserve the balance.
+- [x] 189 tests and lint pass, including 13 real PostgreSQL rule tests in an isolated in-memory test database and two mocked admin form save/retry tests. Desktop/mobile public claim protection and turnover sign-in messaging pass; latest build is OK. No real money or external provider event was sent.
+- [ ] Verify new admin saves and member claim/withdrawal screens as signed-in users: waits for an approved member/admin session unavailable outside the editor.
+- [ ] Live turnover/provider integration and settlement reversals: waits for official sandbox provider documentation, credentials and supported settled/void event contracts. Do not enable live money.
+- [ ] Remaining full-platform brief (three panels, maker-checker, withdrawal password/2FA, financial double-entry settlement, wallet rotation, rebate/VIP/agent engines, fraud review and handover): waits for the owner's launch jurisdictions/licensing requirements, provider contracts, maker-checker thresholds, commission/rebate rules and production/staging release targets. No cosmetic switches should imply these systems are operational.
+
 # Source-project reward parity
 - [x] Adopted source egg artwork, Claim-to-arm, 720ms hit, 900ms flying hammer, sequential reveal and original prize frame; completed-claim and reduced-motion tests pass. Other eggs show no invented amounts.
 - [x] Adopted source envelope zoom and clickable rain; Claim only submits after picking a card, failure allows retry, and incomplete claims never reveal a prize. Tests pass.

@@ -8,6 +8,7 @@ import {
   rewardUserSummarySchema,
 } from "./rewards";
 import { extraRewardTaskSchema } from "./reward-extra-tasks";
+import { rewardCriteriaSchema } from "./turnover";
 
 export const loadMyRewards = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -16,16 +17,23 @@ export const loadMyRewards = createServerFn({ method: "POST" })
       { data: settings, error: settingsError },
       { data: summary, error: summaryError },
       { data: customTasks, error: customTasksError },
+      criteria,
     ] = await Promise.all([
       context.supabase.from("reward_settings").select("*"),
       context.supabase.rpc("reward_user_summary"),
       context.supabase.from("reward_custom_tasks").select("*").eq("enabled", true).or(`expires_at.is.null,expires_at.gt.${new Date().toISOString()}`),
+      Promise.all(["egg", "wheel", "envelope"].map(async (type) => {
+        const { data, error } = await context.supabase.rpc("reward_criteria_status", { p_reward_type: type });
+        if (error) throw new Error("Reward eligibility is unavailable");
+        return rewardCriteriaSchema.parse(data);
+      })),
     ]);
     if (settingsError || summaryError || customTasksError) throw new Error("Reward data is unavailable");
     return {
       settings: z.array(rewardSettingsSchema).parse(settings ?? []),
       summary: rewardUserSummarySchema.parse(summary),
       customTasks: z.array(extraRewardTaskSchema).parse(customTasks ?? []),
+      criteria,
     };
   });
 
