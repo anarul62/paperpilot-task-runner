@@ -401,6 +401,22 @@ export type Database = {
         }
         Relationships: []
       }
+      member_app_downloads: {
+        Row: {
+          created_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       member_notifications: {
         Row: {
           body: string
@@ -780,14 +796,17 @@ export type Database = {
           created_by: string
           enabled: boolean
           expires_at: string | null
+          game_category: string
           id: string
           instructions: string
           referral_min_deposit: number
           referral_requirement: string
+          repeat_mode: string
           reward_amount: number
           reward_type: string
           target_value: number
           task_type: string
+          task_url: string
           title: string
           updated_at: string
           user_id: string
@@ -798,14 +817,17 @@ export type Database = {
           created_by?: string
           enabled?: boolean
           expires_at?: string | null
+          game_category?: string
           id?: string
           instructions?: string
           referral_min_deposit?: number
           referral_requirement?: string
+          repeat_mode?: string
           reward_amount: number
           reward_type: string
           target_value: number
           task_type: string
+          task_url?: string
           title?: string
           updated_at?: string
           user_id: string
@@ -815,14 +837,17 @@ export type Database = {
           created_by?: string
           enabled?: boolean
           expires_at?: string | null
+          game_category?: string
           id?: string
           instructions?: string
           referral_min_deposit?: number
           referral_requirement?: string
+          repeat_mode?: string
           reward_amount?: number
           reward_type?: string
           target_value?: number
           task_type?: string
+          task_url?: string
           title?: string
           updated_at?: string
           user_id?: string
@@ -844,6 +869,7 @@ export type Database = {
           cooldown_seconds: number
           created_at: string
           criteria_mode: string
+          criteria_period: string
           daily_claim_limit: number
           daily_task_limit: number
           egg_count: number
@@ -853,10 +879,12 @@ export type Database = {
           individual_reward: number
           max_reward: number
           min_reward: number
+          minimum_bet: number
           minimum_deposit: number
           minimum_referrals: number
           minimum_turnover: number
           referral_minimum_deposit: number
+          require_app_download: boolean
           require_deposit: boolean
           require_depositor_referrals: boolean
           reward_type: string
@@ -879,6 +907,7 @@ export type Database = {
           cooldown_seconds?: number
           created_at?: string
           criteria_mode?: string
+          criteria_period?: string
           daily_claim_limit?: number
           daily_task_limit?: number
           egg_count?: number
@@ -888,10 +917,12 @@ export type Database = {
           individual_reward?: number
           max_reward?: number
           min_reward?: number
+          minimum_bet?: number
           minimum_deposit?: number
           minimum_referrals?: number
           minimum_turnover?: number
           referral_minimum_deposit?: number
+          require_app_download?: boolean
           require_deposit?: boolean
           require_depositor_referrals?: boolean
           reward_type: string
@@ -913,6 +944,7 @@ export type Database = {
           cooldown_seconds?: number
           created_at?: string
           criteria_mode?: string
+          criteria_period?: string
           daily_claim_limit?: number
           daily_task_limit?: number
           egg_count?: number
@@ -922,10 +954,12 @@ export type Database = {
           individual_reward?: number
           max_reward?: number
           min_reward?: number
+          minimum_bet?: number
           minimum_deposit?: number
           minimum_referrals?: number
           minimum_turnover?: number
           referral_minimum_deposit?: number
+          require_app_download?: boolean
           require_deposit?: boolean
           require_depositor_referrals?: boolean
           reward_type?: string
@@ -949,6 +983,7 @@ export type Database = {
           custom_task_id: string | null
           expires_at: string
           fixed_reward: number
+          game_category: string
           id: string
           progress: number
           referral_min_deposit: number
@@ -969,6 +1004,7 @@ export type Database = {
           custom_task_id?: string | null
           expires_at: string
           fixed_reward?: number
+          game_category?: string
           id?: string
           progress?: number
           referral_min_deposit?: number
@@ -988,6 +1024,7 @@ export type Database = {
           custom_task_id?: string | null
           expires_at?: string
           fixed_reward?: number
+          game_category?: string
           id?: string
           progress?: number
           referral_min_deposit?: number
@@ -1581,6 +1618,7 @@ export type Database = {
         }
         Returns: Json
       }
+      mark_app_download: { Args: Record<PropertyKey, never>; Returns: Json }
       next_member_uid: { Args: Record<PropertyKey, never>; Returns: string }
       reward_admin_claims: {
         Args: {

@@ -85,6 +85,13 @@
       "when": 1798140984756,
       "tag": "0011_numeric_member_uids",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1798141566723,
+      "tag": "0012_reward_tick_rules_and_task_channels",
+      "breakpoints": true
     }
   ]
 }
