@@ -78,9 +78,8 @@ export function DailyRewards({ start, onClose }: { start: DailyGame; onClose: ()
   }, [envelopeView, animated]);
 
   const submitTask = useMutation({
-    mutationFn: submitTaskFn,
-    onSuccess: (outcome, variables) => {
-      const sessionId = variables.data.sessionId;
+    mutationFn: async (sessionId: string) => ({ sessionId, outcome: await submitTaskFn({ data: { sessionId } }) }),
+    onSuccess: ({ sessionId, outcome }) => {
       setTasks((current) => Object.fromEntries(Object.entries(current).map(([key, item]) => [key, item.id === sessionId
         ? { ...item, status: outcome.status, progress: outcome.progress ?? item.progress, target_value: outcome.target ?? item.target_value, ...(outcome.verified ? { verified_at: new Date().toISOString() } : {}) }
         : item])));
@@ -99,13 +98,13 @@ export function DailyRewards({ start, onClose }: { start: DailyGame; onClose: ()
       setTasks((current) => ({ ...current, [created.reward_type]: created }));
       setTaskOpen(true);
       // Real progress is read as soon as the ticket opens, so the bar never starts at a stale zero.
-      if (created.status === "started" && created.verification_method === "automatic") submitTask.mutate({ data: { sessionId: created.id } });
+      if (created.status === "started" && created.verification_method === "automatic") submitTask.mutate(created.id);
     },
     onError: (error) => toast.error(rewardError(error)),
   });
   const appDownload = useAppDownload(() => {
     void queryClient.invalidateQueries({ queryKey: ["daily-rewards"] });
-    if (task?.task_type === "app_download" && task.status === "started") submitTask.mutate({ data: { sessionId: task.id } });
+    if (task?.task_type === "app_download" && task.status === "started") submitTask.mutate(task.id);
   });
   const claim = useMutation({
     mutationFn: async (input: Parameters<typeof claimFn>[0]) => {
@@ -164,7 +163,7 @@ export function DailyRewards({ start, onClose }: { start: DailyGame; onClose: ()
     if (!task || !["started", "pending", "verified"].includes(task.status) || (customTask && task.custom_task_id !== customTask.id)) {
       startTask.mutate({ data: { rewardType: game } });
     } else if (task.status !== "verified" && ["automatic", "verified_deposit"].includes(task.verification_method)) {
-      submitTask.mutate({ data: { sessionId: task.id } });
+      submitTask.mutate(task.id);
     }
   };
   const requestClaim = (eggIndex?: number) => {
@@ -246,7 +245,7 @@ export function DailyRewards({ start, onClose }: { start: DailyGame; onClose: ()
             </div>
             {game !== "envelope" || envelopeView === "main" ? <RewardWinnersTicker rows={rewards.data?.summary.recent ?? []} accountName={rewards.data?.summary.account?.nickname || rewards.data?.summary.account?.uid || "Member"} reducedMotion={reducedMotion} /> : null}
           </div>
-          {settings ? <RewardTaskDialog open={taskOpen} settings={settings} customTask={customTask} task={task} busy={busy} onOpenChange={setTaskOpen} onStart={() => startTask.mutate({ data: { rewardType: game } })} onSubmit={() => { if (task) submitTask.mutate({ data: { sessionId: task.id } }); }} onDownload={() => void appDownload.download()} /> : null}
+          {settings ? <RewardTaskDialog open={taskOpen} settings={settings} customTask={customTask} task={task} busy={busy} onOpenChange={setTaskOpen} onStart={() => startTask.mutate({ data: { rewardType: game } })} onSubmit={() => { if (task) submitTask.mutate(task.id); }} onDownload={() => void appDownload.download()} /> : null}
           {criteria ? <RewardCriteriaDialog open={criteriaOpen} criteria={criteria} downloading={appDownload.pending} onOpenChange={setCriteriaOpen} onDownload={() => void appDownload.download()} /> : null}
           <RewardResultDialog claim={result} open={phase === "revealed"} onClose={closeResult} />
         </Dialog.Content>

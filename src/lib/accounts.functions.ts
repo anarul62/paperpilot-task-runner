@@ -1,3 +1,4 @@
+import { MEMBER_UID_PATTERN } from "./member-uid";
 import { rejectLegacyCredentials, requireMigrationAdmin, requireMigrationUser } from "./migration-access";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
@@ -65,7 +66,7 @@ export const patchAppAccount = createServerFn({ method: "POST" })
         withdrawalBlockMessage: z.string().max(500).optional(),
         cashoutCharge: z.number().min(0).max(100000000).nullable().optional(),
         newPassword: z.string().max(80).optional(),
-        newUid: z.string().regex(/^\d{5,9}$/).optional(),
+        newUid: z.string().regex(MEMBER_UID_PATTERN).optional(),
       })
       .parse(d),
   )

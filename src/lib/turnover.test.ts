@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { turnoverControlSchema, turnoverProgress } from "./turnover";
+import { requirementsPercent, rewardCriteriaSchema, turnoverControlSchema, turnoverProgress } from "./turnover";
 import { rewardSettingsSchema } from "./rewards";
 
 describe("turnover administration", () => {
@@ -27,5 +27,17 @@ describe("turnover administration", () => {
     expect(rewardSettingsSchema.shape.minimum_referrals.parse(10)).toBe(10);
     expect(rewardSettingsSchema.shape.minimum_referrals.safeParse(2.5).success).toBe(false);
     expect(rewardSettingsSchema.shape.minimum_deposit.safeParse(-1).success).toBe(false);
+  });
+  it("shows the ticket percentage as the average of all rules, or the best rule when any one is enough", () => {
+    const rows = [{ done: true, target: 200, progress: 200 }, { done: false, target: 10, progress: 5 }];
+    expect(requirementsPercent(rows, "all")).toBe(75);
+    expect(requirementsPercent(rows, "any")).toBe(100);
+    expect(requirementsPercent([], "all")).toBe(100);
+  });
+  it("reads rule progress for deposit, app download and daily bet from the server status", () => {
+    const status = rewardCriteriaSchema.parse({ reward_type: "egg", eligible: false, deposit: 50, referrals: 0, turnover: 0, bet: 20, app_download: false, missing: ["deposit", "app_download", "bet"], mode: "all", period: "daily", personal_task: false,
+      requirements: [{ key: "deposit", done: false, target: 100, progress: 50, amount: 100 }, { key: "app_download", done: false, target: 1, progress: 0, amount: 0 }, { key: "bet", done: false, target: 200, progress: 20, amount: 200 }] });
+    expect(status.requirements.map((row) => row.key)).toEqual(["deposit", "app_download", "bet"]);
+    expect(status.period).toBe("daily");
   });
 });

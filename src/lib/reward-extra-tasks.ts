@@ -1,3 +1,4 @@
+import { MEMBER_UID_PATTERN } from "./member-uid";
 import { z } from "zod";
 import type { RewardTask } from "./rewards";
 
@@ -90,7 +91,7 @@ export const extraRewardTaskInputSchema = extraRewardTaskShape.pick({
   game_category: true,
   task_url: true,
   repeat_mode: true,
-}).extend({ uid: z.string().trim().regex(/^\d{5,9}$/, "Member UID is a 5 to 9 digit number") }).refine(validReferralDeposit, {
+}).extend({ uid: z.string().trim().regex(MEMBER_UID_PATTERN, "Member UID is a 5 to 9 digit number") }).refine(validReferralDeposit, {
   message: "A referred member's required deposit must be greater than zero",
   path: ["referral_min_deposit"],
 }).refine((value) => value.task_type !== "category_bet" || value.game_category !== "", {

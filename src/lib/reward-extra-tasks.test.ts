@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { extraRewardTaskInputSchema, extraRewardTaskSchema, extraTaskProgressPercent, extraTaskTerms } from "./reward-extra-tasks";
+import { channelFields, channelOf, extraRewardTaskInputSchema, extraRewardTaskSchema, extraTaskProgressPercent, extraTaskTerms } from "./reward-extra-tasks";
 import { rewardTaskSchema } from "./rewards";
 
 const task = {
@@ -47,5 +47,17 @@ describe("UID extra reward tasks", () => {
   it("never shows progress above the administrator's target", () => {
     expect(extraTaskProgressPercent(150, 100)).toBe(100);
     expect(extraTaskProgressPercent(25, 100)).toBe(25);
+  });
+  it("maps the Valid Refer & Deposit channel to a referral whose member must deposit", () => {
+    const fields = channelFields("valid_referral", { target_value: 3, referral_min_deposit: 200 });
+    expect(fields).toEqual({ task_type: "referral", referral_requirement: "deposit", referral_min_deposit: 200, target_value: 3 });
+    expect(channelOf(fields)).toBe("valid_referral");
+    expect(channelFields("free", { target_value: 500, referral_min_deposit: 200 })).toMatchObject({ task_type: "free", target_value: 1, referral_min_deposit: 0 });
+  });
+  it("accepts a Lucky Wheel task, requires a category for category bets and a numeric UID", () => {
+    expect(extraRewardTaskInputSchema.safeParse({ ...task, uid: "1000001", reward_type: "wheel", task_type: "free", target_value: 1 }).success).toBe(true);
+    expect(extraRewardTaskInputSchema.safeParse({ ...task, uid: "1000001", task_type: "category_bet" }).success).toBe(false);
+    expect(extraRewardTaskInputSchema.safeParse({ ...task, uid: "1000001", task_type: "category_bet", game_category: "slots" }).success).toBe(true);
+    expect(extraRewardTaskInputSchema.safeParse({ ...task, uid: "5632cdc1-d355-4d21-b95c-938237310668" }).success).toBe(false);
   });
 });
