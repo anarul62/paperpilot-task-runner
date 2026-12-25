@@ -17,7 +17,7 @@ const SHORTCUTS = [
 ];
 
 /** Archive floating launcher with user-controlled slides and original artwork. */
-export function DailyRewardsLauncher<T extends FeaturedGame>({ featured, events, onOpen, onPlay }: { featured: T[]; events: EventBanner[]; onOpen: (game: DailyGame) => void; onPlay: (game: T) => void }) {
+export function DailyRewardsLauncher<T extends FeaturedGame>({ featured, events, onOpen, onPlay, onEvent }: { featured: T[]; events: EventBanner[]; onOpen: (game: DailyGame) => void; onPlay: (game: T) => void; onEvent?: () => void }) {
   const [expanded, setExpanded] = useState(false);
   const [hidden, setHidden] = useState(false);
   const [slide, setSlide] = useState(0);
@@ -25,6 +25,7 @@ export function DailyRewardsLauncher<T extends FeaturedGame>({ featured, events,
   const current = SHORTCUTS[slide % SHORTCUTS.length];
   const items = expanded ? SHORTCUTS : current ? [current] : [];
   const press = (key: string) => {
+    if (key === "events") onEvent?.();
     if (key === "featured" || key === "events") setPanel(key);
     else if (key === "egg" || key === "wheel" || key === "envelope") onOpen(key);
   };
@@ -40,12 +41,14 @@ export function DailyRewardsLauncher<T extends FeaturedGame>({ featured, events,
       {expanded ? <Link to="/promotion" aria-label="Promotion" className="block h-12 w-12"><img src={trophy.url} alt="" width={48} height={48} loading="lazy" className="h-full w-full object-contain" /></Link> : null}
     </aside>
     <Dialog.Root open={panel !== null} onOpenChange={(open) => { if (!open) setPanel(null); }}>
-      <Dialog.Portal><Dialog.Overlay className="fixed inset-0 z-[80] bg-background/45 backdrop-blur-md" /><Dialog.Content className="reward-light-glass fixed left-1/2 top-1/2 z-[85] max-h-[85dvh] w-[calc(100%_-_2rem)] max-w-sm -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-3xl p-4 text-foreground outline-none">
-        <Dialog.Close aria-label="Close shortcuts" className="absolute -right-1 -top-3 grid h-9 w-9 place-items-center rounded-full border border-foreground/30 bg-foreground/15 text-foreground backdrop-blur-md"><X className="h-5 w-5" /></Dialog.Close>
+      <Dialog.Portal><Dialog.Overlay className="fixed inset-0 z-[80] bg-background/45 backdrop-blur-md" /><Dialog.Content className="reward-light-glass featured-popup-glass fixed left-1/2 top-1/2 z-[85] w-[calc(100%_-_2rem)] max-w-sm -translate-x-1/2 -translate-y-1/2 rounded-3xl p-4 text-foreground outline-none">
+        <Dialog.Close aria-label="Close shortcuts" className="popup-close-control"><X className="h-5 w-5" /></Dialog.Close>
+        <div className="max-h-[75dvh] overflow-y-auto">
         <Dialog.Title className="mb-4 text-center featured-title font-display text-lg italic tracking-wide text-foreground">{panel === "featured" ? "FEATURED" : "Events"}</Dialog.Title>
         <Dialog.Description className="sr-only">Games and events from the site owner’s catalog.</Dialog.Description>
         {panel === "featured" ? <div className="featured-light-grid grid grid-cols-3 gap-3">{featured.slice(0, 9).map((game) => <button key={game.id ?? game.name} type="button" aria-label={game.name} onClick={() => { setPanel(null); onPlay(game); }} className="featured-game-tile relative aspect-square overflow-hidden rounded-xl shadow-lg transition active:scale-95"><span className="featured-play-label" aria-hidden="true">Play</span><img src={game.img} alt={game.name} width={104} height={104} loading="lazy" className="h-full w-full object-cover" /></button>)}{!featured.length ? <p className="col-span-3 py-10 text-center text-sm text-home-muted">No games yet</p> : null}</div> : null}
         {panel === "events" ? events.length ? <HomeSpecials matches={[]} events={events} games={featured} onPlay={(game) => { setPanel(null); onPlay(game); }} /> : <Link to="/promotion" className="block rounded-xl bg-home-bg py-10 text-center text-sm font-bold">Promotion ›</Link> : null}
+        </div>
       </Dialog.Content></Dialog.Portal>
     </Dialog.Root>
   </>;

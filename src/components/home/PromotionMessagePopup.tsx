@@ -6,42 +6,55 @@ import { useQuery } from "@tanstack/react-query";
 import { X } from "lucide-react";
 import { restoreSessionFromDb } from "@/lib/user-data";
 import { getMemberPromotionMessage } from "@/lib/promotion-message.functions";
-import { canShowPromotion } from "@/lib/promotion-message";
+import { visiblePromotions } from "@/lib/promotion-message";
 
-export function PromotionMessagePopup({ deferred, onOpenChange }: { deferred: boolean; onOpenChange: (open: boolean) => void }) {
+export function PromotionMessagePopup({ deferred, onOpenChange, eventRequest = 0 }: { deferred: boolean; onOpenChange: (open: boolean) => void; eventRequest?: number }) {
   const [uid, setUid] = useState("");
   const [open, setOpen] = useState(false);
+  const [index, setIndex] = useState(0);
+  const [trigger, setTrigger] = useState<"login" | "event">("login");
+  const [handledEvent, setHandledEvent] = useState(0);
+  const [loginChecked, setLoginChecked] = useState(false);
   const load = useServerFn(getMemberPromotionMessage);
   const query = useQuery({ queryKey: ["member-promotion-message", uid], queryFn: () => load(), enabled: Boolean(uid), retry: false, staleTime: 0 });
+  const messages = visiblePromotions(query.data ?? [], uid, trigger);
   useEffect(() => {
     let active = true;
     restoreSessionFromDb().then((account) => { if (active) setUid(account?.uid ?? ""); }).catch(() => { if (active) setUid(""); });
     return () => { active = false; };
   }, []);
   useEffect(() => {
-    if (!uid) return;
+    if (!uid || query.isError) { onOpenChange(false); return; }
     if (query.isPending) { onOpenChange(true); return; }
-    if (query.isError || !query.data) { onOpenChange(false); return; }
     if (deferred) return;
+    if (eventRequest > handledEvent) {
+      setHandledEvent(eventRequest); setLoginChecked(true); setTrigger("event"); setIndex(0);
+      const available = visiblePromotions(query.data ?? [], uid, "event").length > 0;
+      setOpen(available); onOpenChange(available); return;
+    }
+    if (loginChecked) return;
+    setLoginChecked(true);
     try {
       const key = `promotion_message_seen_${uid}`;
       const requested = window.sessionStorage.getItem("promotion_message_requested") === "1";
       const seen = !requested && window.sessionStorage.getItem(key) === "1";
-      if (canShowPromotion(query.data, true, seen)) { setOpen(true); onOpenChange(true); window.sessionStorage.setItem(key, "1"); }
-      if (!canShowPromotion(query.data, true, seen) && !open) onOpenChange(false);
+      const available = !seen && visiblePromotions(query.data ?? [], uid, "login").length > 0;
+      setTrigger("login"); setIndex(0); setOpen(available); onOpenChange(available);
+      if (available) window.sessionStorage.setItem(key, "1");
       window.sessionStorage.removeItem("promotion_message_requested");
     } catch { onOpenChange(false); }
-  }, [uid, query.data, query.isPending, query.isError, deferred, onOpenChange, open]);
-  const message = query.data;
+  }, [uid, query.data, query.isPending, query.isError, deferred, onOpenChange, loginChecked, eventRequest, handledEvent]);
+  const message = messages[index];
   if (!message) return null;
   return <Dialog.Root open={open} onOpenChange={(value) => { setOpen(value); onOpenChange(value); }}><Dialog.Portal>
-    <Dialog.Overlay className="fixed inset-0 z-[90] bg-background/75" />
+    <Dialog.Overlay className="fixed inset-0 z-[90] bg-background/75 backdrop-blur-md" />
     <Dialog.Content className="promotion-message-card fixed left-1/2 top-1/2 z-[95] w-[calc(100%_-_2rem)] max-w-sm -translate-x-1/2 -translate-y-1/2 rounded-xl p-4 outline-none">
-      <Dialog.Close aria-label="Close promotion message" className="absolute -top-12 right-0 grid h-9 w-9 place-items-center rounded-lg bg-foreground text-background"><X className="h-7 w-7" /></Dialog.Close>
+      <Dialog.Close aria-label="Close promotion message" className="popup-close-control"><X className="h-5 w-5" /></Dialog.Close>
       <Dialog.Title className="mb-4 text-center text-lg font-bold">{message.title || "Promotion"}</Dialog.Title>
       <Dialog.Description className="sr-only">Member promotion announcement</Dialog.Description>
-      <div className="max-h-[65dvh] overflow-y-auto"><img src={message.image_url} alt={message.title || "Promotion message"} width={600} height={800} className="h-auto w-full object-contain" /></div>
+      <div className="max-h-[60dvh] overflow-y-auto"><img src={message.image_url} alt={message.title || "Promotion message"} width={600} height={800} className="h-auto w-full object-contain" /></div>
       {message.destination ? <Dialog.Close asChild><Link to={message.destination} className="mt-4 block rounded-full bg-home-gold px-5 py-3 text-center font-bold text-home-bg">পরবর্তী →</Link></Dialog.Close> : null}
+      {messages.length > 1 ? <nav aria-label="Promotion images" className="mt-3 flex items-center justify-between gap-2"><button type="button" disabled={index === 0} onClick={() => setIndex((value) => value - 1)} className="rounded-full border border-current/30 px-3 py-2 disabled:opacity-40">Previous popup</button><span>{index + 1} / {messages.length}</span><button type="button" disabled={index === messages.length - 1} onClick={() => setIndex((value) => value + 1)} className="rounded-full border border-current/30 px-3 py-2 disabled:opacity-40">Next popup</button></nav> : null}
     </Dialog.Content>
   </Dialog.Portal></Dialog.Root>;
 }

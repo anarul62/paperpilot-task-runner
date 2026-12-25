@@ -1,0 +1,1 @@
+ALTER POLICY member_promotion_read ON public.promotion_announcements USING (enabled AND (target_user_id IS NULL OR target_user_id=(select auth.uid())));

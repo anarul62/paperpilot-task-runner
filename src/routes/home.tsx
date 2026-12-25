@@ -117,6 +117,7 @@ function HomePage() {
   const [dailyGame, setDailyGame] = useState<DailyGame | null>(null);
   const checkingRewardPopup = useHomeRewardPopup(setDailyGame);
   const [promotionOpen, setPromotionOpen] = useState(false);
+  const [promotionEventRequest, setPromotionEventRequest] = useState(0);
   const headRef = useRef<HTMLDivElement>(null);
   const [headH, setHeadH] = useState(56);
   useEffect(() => {
@@ -218,7 +219,7 @@ function HomePage() {
 
   return (
     <div className="neon-page min-h-screen bg-home-bg pb-32 font-body">
-      <PromotionMessagePopup deferred={checkingRewardPopup || dailyGame !== null} onOpenChange={setPromotionOpen} />
+      <PromotionMessagePopup deferred={checkingRewardPopup || dailyGame !== null} eventRequest={promotionEventRequest} onOpenChange={setPromotionOpen} />
       <InstallAppSheet deferred={checkingRewardPopup || dailyGame !== null || promotionOpen} />
       {dailyGame ? <DailyRewards key={dailyGame} start={dailyGame} onClose={() => setDailyGame(null)} /> : null}
       <DownloadAppBar />
@@ -493,7 +494,7 @@ function HomePage() {
         />
       ) : null}
 
-      <DailyRewardsLauncher featured={selectFeaturedGames(allGames)} events={special.events} onOpen={setDailyGame} onPlay={(game) => void openGame(game)} />
+      <DailyRewardsLauncher featured={selectFeaturedGames(allGames)} events={special.events} onEvent={() => setPromotionEventRequest((value) => value + 1)} onOpen={setDailyGame} onPlay={(game) => void openGame(game)} />
       <SupportButton />
       <BottomNav />
     </div>

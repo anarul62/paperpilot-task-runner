@@ -1,3 +1,9 @@
+# Multiple promotion popups and reference glass
+- [x] Fix unclipped close buttons and Featured shine using the supplied video; actual home checked at 393/1280 widths, Featured and Events close successfully.
+- [x] Add up to 30 independently configured images, UID targeting, separate login/Event controls and preserve prior settings; transactional save resolves account ownership and RLS hides other members’ images.
+- [x] Exercise manual popup browsing/closing, repeat Event opening, selected-image upload, multiple administrator saves, invalid-UID rollback and member privacy in tests. All 257 tests, lint and latest build passed.
+- [ ] Live owner-panel save/upload and signed-in login/Event popups await approved panel/member access; mocked UI and isolated PostgreSQL tests cover these actions, but no live targeted content was created.
+
 # Website Settings organization
 - [x] Add a compact 16-section dashboard, including promotion popup, with existing colors and actions preserved.
 - [x] Check all 16 section links, return navigation, URL selection, draft retention and existing save calls; 245 tests and lint passed. Rendered actual dashboard markup checked at 393/1280 widths with original blue buttons and no horizontal overflow. Live owner-panel save/upload remains unverified without an approved signed panel session.

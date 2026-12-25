@@ -711,6 +711,49 @@ export type Database = {
         }
         Relationships: []
       }
+      promotion_announcements: {
+        Row: {
+          destination: string
+          enabled: boolean
+          id: string
+          image_url: string
+          position: number
+          show_event: boolean
+          show_login: boolean
+          target_uid: string
+          target_user_id: string | null
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          destination?: string
+          enabled?: boolean
+          id: string
+          image_url?: string
+          position?: number
+          show_event?: boolean
+          show_login?: boolean
+          target_uid?: string
+          target_user_id?: string | null
+          title?: string
+          updated_at?: string
+        }
+        Update: {
+          destination?: string
+          enabled?: boolean
+          id?: string
+          image_url?: string
+          position?: number
+          show_event?: boolean
+          show_login?: boolean
+          target_uid?: string
+          target_user_id?: string | null
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       promotion_message_settings: {
         Row: {
           destination: string
@@ -1733,6 +1776,10 @@ export type Database = {
       save_extra_reward_task_control: {
         Args: { p_actor: string; p_task: Json }
         Returns: Json
+      }
+      save_promotion_announcements: {
+        Args: { items: Json }
+        Returns: undefined
       }
       save_reward_control: {
         Args: { p_actor: string; p_settings: Json }

@@ -113,6 +113,20 @@
       "when": 1798171745086,
       "tag": "0015_promotion_message_control",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1798175823382,
+      "tag": "0016_multiple_targeted_promotion_announcements",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1798175847150,
+      "tag": "0017_optimize_promotion_member_policy",
+      "breakpoints": true
     }
   ]
 }
