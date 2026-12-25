@@ -1107,6 +1107,7 @@ body:not(:has(.admin-theme)) .bg-dep-card { background-color: color-mix(in oklch
 .reward-original-coupon { background: var(--reward-coupon); }
 .reward-original-label { color: var(--reward-on-color); text-shadow: 0 1px 2px var(--player-on-action); }
 .reward-original-badge { background: var(--destructive); color: var(--reward-on-color); }
+.reward-center-progress-line { background-color: var(--reward-on-color); }
 
 /* Original XX SS reward movement; only verified claims reveal an award. */
 @keyframes source-egg-bob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }

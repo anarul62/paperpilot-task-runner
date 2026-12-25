@@ -188,7 +188,7 @@ function RewardCenterPage() {
             </button>
           </div>
           <div className="mt-1.5 flex items-center gap-2">
-            <span className="h-1.5 flex-1 rounded-full bg-dep-card" />
+            <span className="reward-center-progress-line h-1.5 flex-1 rounded-full" data-testid="reward-center-progress-line" />
             <span className="text-[13px] text-dep-muted">0 / 2</span>
           </div>
         </section>
