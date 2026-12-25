@@ -1,3 +1,12 @@
+# Gateway settings save correction
+- [x] Accept existing zero payment-method positions without weakening panel access or callback checks.
+- [x] Actual form test with the production validator passes for AstroPay credentials, gateway selection, activation and reopening; callback regressions pass.
+- [ ] Live owner-panel save and actual payment require approved access; no real money movement during checks.
+
+# Email domain follow-through
+- [x] Refresh managed helper and protected preview; install required packages and preserve server-only credentials.
+- [ ] Sending waits on correcting sender DNS in More → Emails; no message sent.
+
 # AstroPay BDT deposits
 - [x] Create order with the documented fields only (two-decimal amount, callbackUrl, channel) and read pay_url/order_id.
 - [x] Callback: POST only, mandatory signature, status 9/10, amount check, duplicate-safe single-step wallet credit; member deposit actions tied to the signed-in account.
@@ -104,7 +113,7 @@
 - [x] Disable unsafe legacy sign-in and unverified payment entry points.
 - [x] Check public desktop/mobile pages, tests, lint and typecheck.
 - [x] Prepare managed app email sending and verify protected preview access.
-- [ ] Email delivery: current sender notify.lz0cbbb4b3.lastzone.games is active and matches the managed helper. Actual delivery still waits for publication and an expected event-specific template/recipient.
+- [ ] Email delivery: sender notify.lz0cbbb4b3.lastzone.games matches the managed helper, but DNS checks currently need attention. Delivery waits for DNS correction, publication and an expected event-specific template/recipient.
 - [x] Mobile account activation: live test-account signup and subsequent login succeed without OTP/SMS. Weak-password rejection now shows the actual reason rather than a false length error and clears on editing. Optional referral linking remains; numbers are unverified login names and these accounts cannot use SMS/email password recovery.
 - [ ] Private member flows: waiting for a verified user to sign in; temporary test-account approval was unavailable.
 - [ ] Administrator activation: waiting for the owner email and verified ownership; legacy administrator sign-in remains disabled.

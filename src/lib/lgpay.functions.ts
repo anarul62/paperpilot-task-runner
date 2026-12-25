@@ -2,6 +2,7 @@ import { requireAstroDeposits, requireMigrationAdmin, requireMigrationUser, requ
 import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
 import { z } from "zod";
+import { paySettingsSchema } from "./pay-settings-schema";
 
 const splitPool = (raw: string) =>
   raw
@@ -50,44 +51,7 @@ export const getPaySettings = createServerFn({ method: "POST" })
 
 export const savePaySettings = createServerFn({ method: "POST" })
   .middleware([requireMigrationAdmin])
-  .inputValidator((d: unknown) =>
-    z
-      .object({
-        password: z.string(),
-        gateway_enabled: z.boolean().optional(),
-        normal_enabled: z.boolean().optional(),
-        api_url: z.string().max(300).optional(),
-        app_id: z.string().max(120).optional(),
-        secret_key: z.string().max(300).optional(),
-        merchant_name: z.string().max(120).optional(),
-        trade_bkash: z.string().max(60).optional(),
-        trade_nagad: z.string().max(60).optional(),
-        trade_inrupi: z.string().max(60).optional(),
-        manual_enabled: z.boolean().optional(),
-        manual_bkash_enabled: z.boolean().optional(),
-        manual_nagad_enabled: z.boolean().optional(),
-        manual_bkash_number: z.string().max(40).optional(),
-        manual_nagad_number: z.string().max(40).optional(),
-        manual_bkash_random: z.boolean().optional(),
-        manual_nagad_random: z.boolean().optional(),
-        manual_bkash_pool: z.string().max(300).optional(),
-        manual_nagad_pool: z.string().max(300).optional(),
-        order_nagad: z.number().int().min(1).max(99).optional(),
-        order_bkash: z.number().int().min(1).max(99).optional(),
-        order_sm_nagad: z.number().int().min(1).max(99).optional(),
-        order_sm_bkash: z.number().int().min(1).max(99).optional(),
-        provider: z.enum(["gopay", "astropay", "lgpay"]).optional(),
-        lg_api_url: z.string().max(300).optional(),
-        lg_app_id: z.string().max(120).optional(),
-        lg_secret_key: z.string().max(300).optional(),
-        lg_trade_bkash: z.string().max(60).optional(),
-        lg_trade_nagad: z.string().max(60).optional(),
-        astro_api_url: z.string().max(300).optional(),
-        astro_merchant_key: z.string().max(200).optional(),
-        astro_secret_key: z.string().max(200).optional(),
-      })
-      .parse(d),
-  )
+  .inputValidator((d: unknown) => paySettingsSchema.parse(d))
   .handler(async ({ data }) => {
     const { assertAdmin, saveSettings } = await import("./lgpay.server");
     const { password, ...patch } = data;
