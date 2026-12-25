@@ -1190,7 +1190,7 @@ body:not(:has(.admin-theme)) .bg-dep-card { background-color: color-mix(in oklch
 .deposit-reference-summary strong { display: block; font-size: 15px; margin-top: 4px; }
 .deposit-reference-summary button { font-size: 12px; color: var(--dep-red); }
 .deposit-bonus-value { color: #ec920c; }
-.deposit-promotion-banner { position: relative; isolation: isolate; min-height: 60px; margin-top: 12px; display: flex; align-items: center; padding: 10px 12px 10px 72px; }
+.deposit-promotion-banner { position: relative; isolation: isolate; min-height: 60px; margin-top: 12px; display: flex; align-items: center; padding: 10px 16px 10px max(82px, 20%); color: #80501d; }
 .deposit-promotion-banner img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; z-index: -1; }
 .deposit-promotion-banner strong, .deposit-promotion-banner span { display: block; font-size: 12px; }
 .deposit-reference-dialog { border-radius: 22px; background: var(--dep-card); width: calc(100% - 32px); max-width: 420px; border-color: var(--dep-border); animation: none; }
