@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
+import { toast } from "@/lib/i18n/toast";
 import { AdminCard, admBtn, admInput } from "./AdminShell";
 import { adminPass } from "@/lib/admin-data";
 import { getAdminPromotionAnnouncements, savePromotionAnnouncements } from "@/lib/promotion-message.functions";

@@ -13,7 +13,7 @@ import fbIcon from "@/assets/v81-restored-img_facebook.png.asset.json";
 import xIcon from "@/assets/v81-restored-twitter-BKLPUcTb.svg.asset.json";
 import tgIcon from "@/assets/v81-restored-img_tg.png.asset.json";
 import waIcon from "@/assets/v81-restored-img_wa.png.asset.json";
-import { toast } from "sonner";
+import { toast } from "@/lib/i18n/toast";
 import { SupportButton } from "@/components/SupportButton";
 import noData from "@/assets/v81-restored-no-data-Dd1z0Pfm.svg.asset.json";
 import { useBranding } from "@/lib/branding";

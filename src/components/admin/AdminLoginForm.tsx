@@ -85,7 +85,7 @@ export function AdminLoginForm({
         className="relative w-full max-w-sm rounded-3xl bg-adm-panel/80 px-6 py-9 shadow-[0_0_60px_-20px_var(--adm-blue)] backdrop-blur"
       >
         <h1 className="text-center text-[30px] font-extrabold text-adm-blue">Admin Panel</h1>
-        <p translate="no" className="mt-1 text-center text-[15px] text-foreground/75">শুধু মাস্টার অ্যাডমিন পাসওয়ার্ড দিন। সাইটে আগে লগইন করার দরকার নেই। মূল অ্যাডমিন হলে ব্যবহারকারীর নাম খালি রাখুন।</p>
+        <p className="mt-1 text-center text-[15px] text-foreground/75">শুধু মাস্টার অ্যাডমিন পাসওয়ার্ড দিন। সাইটে আগে লগইন করার দরকার নেই। মূল অ্যাডমিন হলে ব্যবহারকারীর নাম খালি রাখুন।</p>
 
         <label className="mt-7 flex items-center gap-3 rounded-2xl bg-adm-field/70 px-4 py-3.5">
           <input
@@ -112,7 +112,7 @@ export function AdminLoginForm({
           <Lock className="h-5 w-5 shrink-0 text-adm-blue" />
         </label>
 
-        {error ? <p role="alert" translate="no" className="mt-3 text-center text-[14px] text-adm-blue">{error}</p> : null}
+        {error ? <p role="alert" className="mt-3 text-center text-[14px] text-adm-blue">{error}</p> : null}
 
         <button
           type="submit"

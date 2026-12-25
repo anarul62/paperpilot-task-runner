@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { ChevronLeft, Calculator, Percent, Wallet, ShieldAlert, ClipboardList, Timer, BadgeDollarSign } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/i18n/toast";
 import {
   addAgentPending,
   generateOrderNumber,

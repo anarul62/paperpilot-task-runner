@@ -1,9 +1,6 @@
 /** @jsxImportSource react */
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
-import { patchToasts, setToastLanguage } from './toast-i18n';
 import { ALL_LANGUAGES, isLanguage, swapCurrency, translate, type Language } from './translate';
-
-patchToasts();
 
 export const LanguageContext = createContext<{ language: Language; setLanguage: (language: Language) => void; currency: string; available: Language[] }>({
   language: 'bn',
@@ -22,7 +19,6 @@ export function LanguageProvider({ children, currency = '৳', available = ALL_L
       if (isLanguage(saved)) updateLanguage(saved);
     } catch { /* Browsing remains available when storage is blocked. */ }
   }, []);
-  useEffect(() => { setToastLanguage(); }, [language, currency]);
   useEffect(() => {
     document.documentElement.lang = language;
     // Keep the layout left-to-right for every language; Urdu text still renders correctly.
@@ -37,5 +33,5 @@ export function LanguageProvider({ children, currency = '৳', available = ALL_L
 
 export function useLanguage() {
   const context = useContext(LanguageContext);
-  return { ...context, t: (text: string) => swapCurrency(translate(text, context.language), context.currency) };
+  return { ...context, locale: context.language === 'bn' ? 'bn-BD' : context.language === 'ur' ? 'ur-PK' : 'en-US', t: (text: string) => swapCurrency(translate(text, context.language), context.currency) };
 }

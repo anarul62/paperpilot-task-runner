@@ -1,7 +1,8 @@
+import { useLanguage } from "@/lib/i18n/context";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Check, X } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/i18n/toast";
 import { adminPass } from "@/lib/admin-data";
 import { reviewRewardTask } from "@/lib/reward-admin.functions";
 import { isRewardType, REWARD_LABELS } from "@/lib/rewards";
@@ -28,6 +29,7 @@ export type AdminRewardTask = {
 };
 
 export function AdminRewardTasks({ tasks }: { tasks: AdminRewardTask[] }) {
+  const { locale } = useLanguage();
   const queryClient = useQueryClient();
   const review = useServerFn(reviewRewardTask);
   const mutation = useMutation({
@@ -45,7 +47,7 @@ export function AdminRewardTasks({ tasks }: { tasks: AdminRewardTask[] }) {
       <p className="mt-1 text-sm text-adm-ink/70">Only pending manual-review tasks can be approved. UID extra tasks verify themselves from real deposit, referral or turnover records and appear here with their automatic verification method.</p>
       <ul className="mt-4 space-y-3">
         {tasks.length ? tasks.map((task) => (
-          <li key={task.id} className="rounded-xl border border-adm-border bg-adm-red-dark p-3" translate="no">
+          <li key={task.id} className="rounded-xl border border-adm-border bg-adm-red-dark p-3">
             <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
               <div className="min-w-0">
                 <p className="font-bold">{isRewardType(task.reward_type) ? REWARD_LABELS[task.reward_type] : task.reward_type} · {task.nickname || "Member"}</p>
@@ -55,7 +57,7 @@ export function AdminRewardTasks({ tasks }: { tasks: AdminRewardTask[] }) {
                 {task.task_url ? <a href={task.task_url} target="_blank" rel="noopener noreferrer" className="mt-1 inline-block break-all text-xs underline">View task link</a> : null}
                 <p className="mt-1 text-xs">Progress: {task.progress} / {task.target_value}</p>
                 <p className="mt-1 text-xs capitalize">Status: {task.status} · Method: {task.verification_method}</p>
-                <p className="mt-1 text-xs">Created: {new Date(task.created_at).toLocaleString("bn-BD")} · Expires: {new Date(task.expires_at).toLocaleString("bn-BD")}</p>
+                <p className="mt-1 text-xs">Created: {new Date(task.created_at).toLocaleString(locale)} · Expires: {new Date(task.expires_at).toLocaleString(locale)}</p>
               </div>
               {task.status === "pending" && task.verification_method === "manual_review" ? (
                 <div className="flex gap-2">

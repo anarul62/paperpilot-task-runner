@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Bell, CheckCircle2, Clock, Play, Save, Send, Wallet, BadgeCheck, History as HistoryIcon, Bot } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/i18n/toast";
 import { Switch } from "@/components/ui/switch";
 import { adminPass } from "@/lib/admin-data";
 import {

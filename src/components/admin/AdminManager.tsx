@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { toast } from "sonner";
+import { toast } from "@/lib/i18n/toast";
 import { AlertTriangle, Eye, EyeOff, Trash2, UserPlus, X } from "lucide-react";
 import { adminPass } from "@/lib/admin-data";
 import { ADMIN_PERMISSIONS } from "@/lib/admin-permissions";

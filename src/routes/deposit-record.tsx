@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { Copy } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/i18n/toast";
 
 import { NoData, RecordShell } from "@/components/records/RecordShell";
 import { Dropdown } from "@/components/records/Dropdown";

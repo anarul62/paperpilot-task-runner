@@ -1,4 +1,4 @@
-import { toast } from "sonner";
+import { toast } from "@/lib/i18n/toast";
 
 /** Copies text on desktop and mobile, with a fallback for browsers without the clipboard API. */
 export async function copyText(text: string) {

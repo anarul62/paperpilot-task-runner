@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { logSendMoneyEvent, logSendMoneyOpen } from "@/lib/send-money-log.functions";
 import { ChevronLeft, X } from "lucide-react";
 import copyIcon from "@/assets/v81-restored-copy-icon.png.asset.json";
-import { toast } from "sonner";
+import { toast } from "@/lib/i18n/toast";
 import { addDeposit, getPhone, getUid } from "@/lib/user-data";
 import { createManualDeposit, getGatewayStatus } from "@/lib/lgpay.functions";
 import bkashRing from "@/assets/v81-restored-bkash-circle-v2.png.asset.json";

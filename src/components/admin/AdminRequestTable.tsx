@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Check, ChevronLeft, ChevronRight, Copy, Search, X } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/i18n/toast";
 import type { MoneyRecord } from "@/lib/user-data";
 
 type Status = MoneyRecord["status"];

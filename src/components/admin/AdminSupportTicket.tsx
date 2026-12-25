@@ -1,6 +1,7 @@
+import { useLanguage } from "@/lib/i18n/context";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ChevronLeft, ImagePlus, Send, X } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/i18n/toast";
 import { adminPass } from "@/lib/admin-data";
 import { useBranding } from "@/lib/branding";
 import { AdminCard, admBtn, admInput } from "@/components/admin/AdminShell";
@@ -35,12 +36,13 @@ export function TicketStatusBadge({ status }: { status: SupportTicketStatus }) {
   );
 }
 
-const when = (iso: string) =>
-  new Date(iso).toLocaleString("bn-BD", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+const when = (iso: string, locale: string) =>
+  new Date(iso).toLocaleString(locale, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
 /** One ticket: full history, reply with text or image, mark In Progress and Close Ticket. */
 export function AdminSupportTicket({ ticketId, onBack }: { ticketId: string; onBack: () => void }) {
   const brand = useBranding();
+  const { locale } = useLanguage();
   const [ticket, setTicket] = useState<SupportTicket | null>(null);
   const [messages, setMessages] = useState<SupportChatMessage[]>([]);
   const [hasMore, setHasMore] = useState(false);
@@ -178,8 +180,8 @@ export function AdminSupportTicket({ ticketId, onBack }: { ticketId: string; onB
           <dl className="mb-2 grid grid-cols-2 gap-x-3 gap-y-1 rounded-xl border border-adm-border bg-adm-red-dark p-2 text-[12px] sm:grid-cols-4">
             <div><dt className="opacity-60">Ticket ID</dt><dd><button type="button" className="select-text font-bold underline decoration-dotted" onClick={() => void copyText(ticket.ticketNo)}>{ticket.ticketNo}</button></dd></div>
             <div className="min-w-0"><dt className="opacity-60">Session ID</dt><dd><button type="button" className="block max-w-full select-text truncate font-bold underline decoration-dotted" onClick={() => void copyText(ticket.sessionId)}>{ticket.sessionId}</button></dd></div>
-            <div><dt className="opacity-60">Created</dt><dd className="font-bold">{when(ticket.createdAt)}</dd></div>
-            <div><dt className="opacity-60">Closed</dt><dd className="font-bold">{ticket.closedAt ? when(ticket.closedAt) : "—"}</dd></div>
+            <div><dt className="opacity-60">Created</dt><dd className="font-bold">{when(ticket.createdAt, locale)}</dd></div>
+            <div><dt className="opacity-60">Closed</dt><dd className="font-bold">{ticket.closedAt ? when(ticket.closedAt, locale) : "—"}</dd></div>
           </dl>
         ) : null}
         <div className="flex-1 space-y-2 overflow-y-auto rounded-xl border border-adm-border bg-adm-red-dark p-3">
@@ -204,7 +206,7 @@ export function AdminSupportTicket({ ticketId, onBack }: { ticketId: string; onB
                   ) : null}
                   <div className={`mt-0.5 flex items-center justify-between gap-2 text-[10px] ${m.sender === "admin" ? "text-white/70" : "opacity-60"}`}>
                     <time translate="no">
-                      {m.sender === "admin" ? brand.siteName : "Player"} · {when(m.createdAt)}
+                      {m.sender === "admin" ? brand.siteName : "Player"} · {when(m.createdAt, locale)}
                     </time>
                     <CopyMessageButton text={m.body} />
                   </div>

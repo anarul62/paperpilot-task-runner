@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Settings2, Save, Plus, Trash2, ArrowLeft } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/i18n/toast";
 import { Button } from "@/components/ui/button";
 import { adminPass } from "@/lib/admin-data";
 import { getDepositConfig, saveDepositConfig } from "@/lib/deposit-config.functions";

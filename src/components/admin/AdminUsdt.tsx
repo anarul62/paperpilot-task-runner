@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { toast } from "sonner";
+import { toast } from "@/lib/i18n/toast";
 import { QRCodeSVG } from "qrcode.react";
 import { adminPass } from "@/lib/admin-data";
 import { BEP20_RE, PK_NUMBER_RE, TRC20_RE, getUsdtAdmin, saveUsdtAdmin, type UsdtConfig } from "@/lib/usdt.functions";

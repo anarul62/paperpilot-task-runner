@@ -1,7 +1,7 @@
 import { adminPass } from "@/lib/admin-data";
 
 
-import { toast } from "sonner";
+import { toast } from "@/lib/i18n/toast";
 import { AdminCard, AdminShell } from "@/components/admin/AdminShell";
 import { AdminStats } from "@/components/admin/AdminStats";
 import { AdminRequestTable } from "@/components/admin/AdminRequestTable";

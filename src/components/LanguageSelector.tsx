@@ -4,11 +4,14 @@ import { Button } from '@/components/ui/button';
 import { useLanguage } from '@/lib/i18n/context';
 import type { Language } from '@/lib/i18n/translate';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import usFlag from '@/assets/language-flag-us.svg.asset.json';
+import bdFlag from '@/assets/language-flag-bd.svg.asset.json';
+import pkFlag from '@/assets/language-flag-pk.png.asset.json';
 
 const options: { code: Language; label: string; flag: string }[] = [
-  { code: 'en', label: 'English', flag: "🇺🇸" },
-  { code: 'bn', label: 'বাংলা', flag: "🇧🇩" },
-  { code: 'ur', label: 'اردو', flag: "🇵🇰" },
+  { code: 'en', label: 'English', flag: usFlag.url },
+  { code: 'bn', label: 'বাংলা', flag: bdFlag.url },
+  { code: 'ur', label: 'اردو', flag: pkFlag.url },
 ];
 export function LanguageSelector() {
   const { language, setLanguage, available } = useLanguage();
@@ -16,7 +19,7 @@ export function LanguageSelector() {
   const [open, setOpen] = useState(false);
   const current = options.find(option => option.code === language) ?? options[1];
   if (!current || shown.length <= 1) return null;
-  const flag = (option: typeof current) => <span aria-hidden="true" className="text-xl leading-none">{option.flag}</span>;
+  const flag = (option: typeof current) => <img alt="" aria-hidden="true" src={option.flag} width={24} height={24} className="h-6 w-6 shrink-0 rounded-full object-cover ring-1 ring-home-gold/40" />;
   return <Popover open={open} onOpenChange={setOpen}>
     <PopoverTrigger asChild>
       <Button variant="ghost" size="sm" aria-label="Language" className="h-8 gap-1 px-1 text-home-gold" translate="no">

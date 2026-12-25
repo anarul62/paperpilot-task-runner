@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Save } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/i18n/toast";
 import { adminPass } from "@/lib/admin-data";
 import { saveRewardSettings } from "@/lib/reward-admin.functions";
 import { REWARD_LABELS, rewardSettingsSchema, type RewardSettings, type RewardType } from "@/lib/rewards";

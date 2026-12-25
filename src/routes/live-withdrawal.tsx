@@ -1,7 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ChevronLeft, Copy } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/i18n/toast";
 import { SupportButton } from "@/components/SupportButton";
 import { FakeWithdrawalProof, type ProofEntry } from "@/components/records/FakeWithdrawalProof";
 import { listLiveWithdrawals } from "@/lib/withdrawals.functions";

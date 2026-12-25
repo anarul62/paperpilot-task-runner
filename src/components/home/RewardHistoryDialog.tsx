@@ -1,8 +1,10 @@
+import { useLanguage } from "@/lib/i18n/context";
 import * as Dialog from "@radix-ui/react-dialog";
 import { ChevronRight, X } from "lucide-react";
 import { money, REWARD_LABELS, type RewardHistory } from "@/lib/rewards";
 
 export function RewardHistoryDialog({ rows }: { rows: RewardHistory[] }) {
+  const { locale } = useLanguage();
   return (
     <Dialog.Root>
       <Dialog.Trigger asChild>
@@ -31,16 +33,16 @@ export function RewardHistoryDialog({ rows }: { rows: RewardHistory[] }) {
             {rows.length ? (
               <ul className="space-y-2.5">
                 {rows.map((row) => (
-                  <li key={row.transaction_id} className="rounded-2xl border border-foreground/15 bg-background/35 p-3 text-[11px] backdrop-blur-md" translate="no">
+                  <li key={row.transaction_id} className="rounded-2xl border border-foreground/15 bg-background/35 p-3 text-[11px] backdrop-blur-md">
                     <div className="flex items-center justify-between gap-3">
                       <span className="font-bold">{REWARD_LABELS[row.reward_type]}</span>
                       <span className="shrink-0 font-extrabold text-home-gold">+{money(row.reward_amount)}</span>
                     </div>
-                    <p className="mt-1.5 break-all text-home-muted">{row.transaction_id}</p>
+                    <p translate="no" className="mt-1.5 break-all text-home-muted">{row.transaction_id}</p>
                     <div className="mt-2 grid grid-cols-2 gap-x-2 gap-y-1.5 text-home-muted">
                       <span>Before: {money(row.before_balance)}</span>
                       <span>After: {money(row.after_balance)}</span>
-                      <span>{new Date(row.created_at).toLocaleString("bn-BD")}</span>
+                      <span>{new Date(row.created_at).toLocaleString(locale)}</span>
                       <span className="capitalize">{row.status}</span>
                     </div>
                   </li>

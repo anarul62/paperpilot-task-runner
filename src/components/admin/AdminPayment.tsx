@@ -1,7 +1,7 @@
 import { Field, PoolEditor, fmtTime } from "./PaymentFields";
 import { adminPass } from "@/lib/admin-data";
 import { useEffect, useState } from "react";
-import { toast } from "sonner";
+import { toast } from "@/lib/i18n/toast";
 import { AdminCard } from "./AdminShell";
 import { Button } from "@/components/ui/button";
 import { getPaySettings, savePaySettings, listPayOrders, testPayGateway, testPayinCallbackFn } from "@/lib/lgpay.functions";

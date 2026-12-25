@@ -1,6 +1,7 @@
+import { useLanguage } from "@/lib/i18n/context";
 import { useEffect, useState } from "react";
 import { Download, Search } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/i18n/toast";
 import { adminPass } from "@/lib/admin-data";
 import { deliverFile } from "@/lib/file-download";
 import { money, REWARD_LABELS, type RewardAdminData, type RewardFilters } from "@/lib/rewards";
@@ -16,6 +17,7 @@ export function AdminRewardClaims({
   filters: RewardFilters;
   onFilters: (next: Partial<RewardFilters>) => void;
 }) {
+  const { locale } = useLanguage();
   const [draft, setDraft] = useState(filters);
   const [exportBlob, setExportBlob] = useState<Blob | null>(null);
   const [preparing, setPreparing] = useState(false);
@@ -73,7 +75,7 @@ export function AdminRewardClaims({
         <div className="mt-4 max-w-full overflow-x-auto rounded-xl border border-adm-border">
           <table className="w-full min-w-[1120px] border-collapse text-left text-xs">
             <thead className="bg-adm-red-dark"><tr>{["User ID", "Username", "Reward Type", "Before Balance", "Reward Amount", "After Balance", "Claim Date & Time", "Transaction ID", "Status"].map((heading) => <th key={heading} className="px-3 py-3">{heading}</th>)}</tr></thead>
-            <tbody>{report.rows.length ? report.rows.map((row) => <tr key={row.transaction_id} className="border-t border-adm-border" translate="no"><td className="px-3 py-3">{row.user_uid}</td><td className="px-3 py-3">{row.username}</td><td className="px-3 py-3">{REWARD_LABELS[row.reward_type]}</td><td className="px-3 py-3">{money(row.before_balance)}</td><td className="px-3 py-3 font-bold">{money(row.reward_amount)}</td><td className="px-3 py-3">{money(row.after_balance)}</td><td className="px-3 py-3">{new Date(row.created_at).toLocaleString("bn-BD")}</td><td className="px-3 py-3">{row.transaction_id}</td><td className="px-3 py-3 capitalize">{row.status}</td></tr>) : <tr><td colSpan={9} className="px-3 py-10 text-center">No real reward claims match these filters.</td></tr>}</tbody>
+            <tbody>{report.rows.length ? report.rows.map((row) => <tr key={row.transaction_id} className="border-t border-adm-border"><td translate="no" className="px-3 py-3">{row.user_uid}</td><td translate="no" className="px-3 py-3">{row.username}</td><td className="px-3 py-3">{REWARD_LABELS[row.reward_type]}</td><td className="px-3 py-3">{money(row.before_balance)}</td><td className="px-3 py-3 font-bold">{money(row.reward_amount)}</td><td className="px-3 py-3">{money(row.after_balance)}</td><td className="px-3 py-3">{new Date(row.created_at).toLocaleString(locale)}</td><td translate="no" className="px-3 py-3">{row.transaction_id}</td><td className="px-3 py-3 capitalize">{row.status}</td></tr>) : <tr><td colSpan={9} className="px-3 py-10 text-center">No real reward claims match these filters.</td></tr>}</tbody>
           </table>
         </div>
         <div className="mt-3 flex items-center justify-between gap-2">

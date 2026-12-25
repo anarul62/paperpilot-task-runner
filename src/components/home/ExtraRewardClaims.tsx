@@ -20,7 +20,7 @@ export function ExtraRewardClaims({ onSelect }: { onSelect?: (reward: RewardType
       <div className="mt-3 grid gap-2">
         {gifts.map((gift, index) => <button key={gift.id} type="button" aria-label={`অতিরিক্ত ${REWARD_LABELS[gift.reward_type]} দাবি করুন`} onClick={() => onSelect ? onSelect(gift.reward_type, gift.id) : setSelected({ reward: gift.reward_type, id: gift.id })} className="flex min-h-14 items-center justify-between gap-3 rounded-xl border border-home-gold/40 bg-home-surface px-3 py-2 text-sm font-bold text-home-gold">
           <img src={DAILY_REWARD_TABS.find((item) => item.id === gift.reward_type)?.icon} alt="" width={48} height={40} className="h-10 w-12 object-contain" />
-          <span className="min-w-0 flex-1 text-left" translate="no">{REWARD_LABELS[gift.reward_type]}</span>
+          <span className="min-w-0 flex-1 text-left">{REWARD_LABELS[gift.reward_type]}</span>
           <span>উপহার {index + 1} · দাবি করুন</span>
         </button>)}
       </div>

@@ -1,3 +1,8 @@
+# Whole-site language consistency
+- [x] Circular existing flag images, bidirectional catalog lookup, mixed popup children and localized notification calls.
+- [x] Verified configured English/Bengali choices, reload, original Golden Egg/offer dialogs, decoded circular ZIP flag images and administrator sign-in at 393/1280 widths. 281 tests cover all three languages, mixed popup children, notification messages, actual administrator gift forms, unchanged UIDs/amounts and existing financial rules; lint and build passed.
+- [ ] Live signed-in panel/member screens await approved access. Actual admin form, save/delete, Free gift and notification behavior is covered by isolated UI tests, not live account actions. User-authored chat and text embedded in images are intentionally unchanged.
+
 # Repeat Free gifts and retirement
 - [x] Give each new Free send its own identity; retain prior claims and ordinary task rules.
 - [x] Add admin Delete with confirmation; preserve financial history.

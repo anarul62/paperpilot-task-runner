@@ -1,7 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { ChevronDown, ChevronLeft, Heart, Search, X } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/i18n/toast";
 import { listGameCategories, listSiteGames } from "@/lib/site.functions";
 import { allCategories } from "@/lib/game-center";
 import { gameSlug } from "@/lib/game-slug";

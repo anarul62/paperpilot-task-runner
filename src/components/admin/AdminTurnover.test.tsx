@@ -1,3 +1,4 @@
+import { EnglishLanguage } from "@/test/EnglishLanguage";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -19,7 +20,7 @@ beforeEach(() => {
 afterEach(cleanup);
 
 function mount() {
-  return render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><AdminTurnover /></QueryClientProvider>);
+  return render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><AdminTurnover /></QueryClientProvider>, { wrapper: EnglishLanguage });
 }
 
 describe("turnover control form", () => {

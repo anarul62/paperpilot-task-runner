@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/i18n/toast";
 import { DEFAULT_SUPPORT_CONFIG, type SupportConfig, type SupportTopic } from "@/lib/support-config";
 import { adminPass } from "@/lib/admin-data";
 import { AdminCard, admBtn, admInput } from "@/components/admin/AdminShell";

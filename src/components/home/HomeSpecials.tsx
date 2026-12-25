@@ -1,5 +1,5 @@
 import { useNavigate } from "@tanstack/react-router";
-import { toast } from "sonner";
+import { toast } from "@/lib/i18n/toast";
 import { findTarget, flagUrl, type EventBanner, type LiveMatch } from "@/lib/home-specials";
 import { useLanguage } from "@/lib/i18n/context";
 

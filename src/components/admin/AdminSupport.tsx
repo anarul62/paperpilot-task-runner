@@ -1,3 +1,4 @@
+import { useLanguage } from "@/lib/i18n/context";
 import { useCallback, useEffect, useState } from "react";
 import { Headphones, MessagesSquare, Search, Wallet } from "lucide-react";
 import type { SupportCounts, SupportTopic } from "@/lib/support-config";
@@ -13,6 +14,7 @@ export function AdminSupport() {
   const [tickets, setTickets] = useState<SupportTicket[]>([]);
   const [counts, setCounts] = useState<SupportCounts>({ deposit: 0, withdraw: 0, members: 0 });
   const [filter, setFilter] = useState<"" | SupportTopic>("");
+  const { locale } = useLanguage();
   const [tab, setTab] = useState<"inbox" | "replies">("inbox");
   const [view, setView] = useState<"active" | "closed">("active");
   const [search, setSearch] = useState("");
@@ -122,7 +124,7 @@ export function AdminSupport() {
                   </span>
                 </span>
                 <time translate="no" className="shrink-0 text-[11px] opacity-60">
-                  {new Date(ticket.lastAt).toLocaleString("bn-BD", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
+                  {new Date(ticket.lastAt).toLocaleString(locale, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
                 </time>
               </button>
             </li>

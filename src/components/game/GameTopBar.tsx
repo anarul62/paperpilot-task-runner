@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useNavigate, useRouter } from "@tanstack/react-router";
 import { ArrowLeft, ChevronDown, ChevronUp, Heart, Home, Maximize, Search, BookHeart } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/i18n/toast";
 import gift from "@/assets/v81-restored-icon-game-gift.png.asset.json";
 
 export function GameTopBar({ balance = 0 }: { balance?: number }) {

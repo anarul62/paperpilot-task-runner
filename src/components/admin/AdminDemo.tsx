@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { toast } from "sonner";
+import { toast } from "@/lib/i18n/toast";
 import { Minus, Plus, RotateCcw, Send, Trash2, UserPlus } from "lucide-react";
 import { AdminCard, admBtn, admInput } from "@/components/admin/AdminShell";
 import type { Account } from "@/lib/user-data";

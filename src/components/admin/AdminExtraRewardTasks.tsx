@@ -1,8 +1,9 @@
+import { useLanguage } from "@/lib/i18n/context";
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Pencil, Save, Trash2, UserRoundPlus } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/i18n/toast";
 import { adminPass } from "@/lib/admin-data";
 import { deleteExtraRewardTask, saveExtraRewardTask } from "@/lib/reward-admin.functions";
 import { channelFields, channelOf, extraRewardTaskInputSchema, extraTaskTargetLabel, hasFixedTarget, isTaskChannel, TASK_CHANNELS, type AdminExtraRewardTask, type ExtraRewardTaskInput } from "@/lib/reward-extra-tasks";
@@ -54,6 +55,7 @@ function inputFromTask(task: AdminExtraRewardTask): ExtraRewardTaskInput {
 }
 
 export function AdminExtraRewardTasks({ tasks, total, page, onPage }: { tasks: AdminExtraRewardTask[]; total: number; page: number; onPage: (page: number) => void }) {
+  const { locale, t } = useLanguage();
   const queryClient = useQueryClient();
   const saveFn = useServerFn(saveExtraRewardTask);
   const deleteFn = useServerFn(deleteExtraRewardTask);
@@ -82,7 +84,7 @@ export function AdminExtraRewardTasks({ tasks, total, page, onPage }: { tasks: A
     onError: () => toast.error("Extra task was not deleted"),
   });
   const remove = (task: AdminExtraRewardTask) => {
-    if (window.confirm("Delete this extra reward? It will no longer be claimable. Completed claims and wallet credits will remain unchanged.")) deletion.mutate({ data: { password: adminPass(), taskId: task.id } });
+    if (window.confirm(t("Delete this extra reward? It will no longer be claimable. Completed claims and wallet credits will remain unchanged."))) deletion.mutate({ data: { password: adminPass(), taskId: task.id } });
   };
   const channel = channelOf(draft);
   const save = () => {
@@ -130,8 +132,8 @@ export function AdminExtraRewardTasks({ tasks, total, page, onPage }: { tasks: A
       <section className="rounded-2xl border border-adm-border bg-adm-panel p-4">
         <h3 className="text-lg font-bold">Assigned Extra Tasks</h3>
         <ul className="mt-3 space-y-3">
-          {tasks.length ? tasks.map((task) => <li key={task.id} className="grid gap-3 rounded-xl border border-adm-border bg-adm-red-dark p-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center" translate="no">
-            <div className="min-w-0 text-sm"><p className="font-bold">UID {task.user_uid} · {task.username || "Member"} · {REWARD_LABELS[task.reward_type]}</p><p className="mt-1">{TASK_CHANNELS.find((item) => item.id === channelOf(task))?.label}{task.game_category ? ` (${task.game_category})` : ""} · Target {task.target_value} · Reward {money(task.reward_amount)} · {task.repeat_mode === "once" ? "One time" : "Daily"} · {task.enabled ? "Enabled" : "Disabled"}</p>{task.task_type === "referral" ? <p className="mt-1 text-xs">{task.referral_requirement === "signup" ? "Signup only" : `Each referral deposits at least ${money(task.referral_min_deposit)}`}</p> : null}<p className="mt-1 break-words text-xs">{task.title} · Expires: {task.expires_at ? new Date(task.expires_at).toLocaleString("bn-BD") : "Never"}</p></div>
+          {tasks.length ? tasks.map((task) => <li key={task.id} className="grid gap-3 rounded-xl border border-adm-border bg-adm-red-dark p-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+            <div className="min-w-0 text-sm"><p className="font-bold">UID <span translate="no">{task.user_uid}</span> · <span translate="no">{task.username || "Member"}</span> · {REWARD_LABELS[task.reward_type]}</p><p className="mt-1">{TASK_CHANNELS.find((item) => item.id === channelOf(task))?.label}{task.game_category ? ` (${task.game_category})` : ""} · Target {task.target_value} · Reward {money(task.reward_amount)} · {task.repeat_mode === "once" ? "One time" : "Daily"} · {task.enabled ? "Enabled" : "Disabled"}</p>{task.task_type === "referral" ? <p className="mt-1 text-xs">{task.referral_requirement === "signup" ? "Signup only" : `Each referral deposits at least ${money(task.referral_min_deposit)}`}</p> : null}<p className="mt-1 break-words text-xs">{task.title} · Expires: {task.expires_at ? new Date(task.expires_at).toLocaleString(locale) : "Never"}</p></div>
             <div className="flex flex-wrap gap-2"><button type="button" className={admBtn} onClick={() => edit(task)}><Pencil className="h-4 w-4" />Edit</button><button type="button" className={admBtn} disabled={mutation.isPending} onClick={() => mutation.mutate({ data: { password: adminPass(), task: { ...inputFromTask(task), enabled: !task.enabled } } })}>{task.enabled ? "Disable" : "Enable"}</button><button type="button" className={admBtn} disabled={deletion.isPending} onClick={() => remove(task)}><Trash2 className="h-4 w-4" />Delete</button>{task.task_type === "free" ? <button type="button" className={admBtn} onClick={() => { const fresh = inputFromTask(task); delete fresh.id; setDraft({ ...fresh, enabled: true, expires_at: null }); setDate(""); }}>Prepare another gift</button> : null}</div>
           </li>) : <li className="py-8 text-center text-sm">No UID extra tasks assigned yet.</li>}
         </ul>

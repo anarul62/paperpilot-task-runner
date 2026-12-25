@@ -74,8 +74,8 @@ describe("source-project Claim-to-arm flow", () => {
     const ticket = await screen.findByTestId("reward-criteria-dialog");
     expect(ticket).toHaveTextContent("আমানত পরিমাণ - যেহেতু টিকিটের দাবি ≥ ৳ 100");
     expect(within(ticket).getByRole("link", { name: "জমা" })).toHaveAttribute("href", "/deposit");
-    expect(within(ticket).getByRole("progressbar", { name: "Task completion percentage" })).toHaveAttribute("aria-valuenow", "0");
-    fireEvent.click(within(ticket).getByRole("button", { name: "Back to reward" }));
+    expect(within(ticket).getByRole("progressbar", { name: "কাজ সম্পন্নের শতাংশ" })).toHaveAttribute("aria-valuenow", "0");
+    fireEvent.click(within(ticket).getByRole("button", { name: "পুরস্কারে ফিরে যান" }));
     expect(screen.getByRole("button", { name: "Golden egg 2" })).toBeDisabled();
     expect(calls.claim).not.toHaveBeenCalled();
   });
@@ -86,7 +86,7 @@ describe("source-project Claim-to-arm flow", () => {
     fireEvent.click(claim);
     const ticket = await screen.findByTestId("reward-criteria-dialog");
     expect(within(ticket).getByRole("link", { name: "আমন্ত্রণ" })).toHaveAttribute("href", "/invite-friends");
-    expect(within(ticket).getByRole("progressbar", { name: "Task completion percentage" })).toHaveAttribute("aria-valuenow", "95");
+    expect(within(ticket).getByRole("progressbar", { name: "কাজ সম্পন্নের শতাংশ" })).toHaveAttribute("aria-valuenow", "95");
     expect(screen.queryByRole("button", { name: "কার্ড খুলুন" })).not.toBeInTheDocument();
     expect(calls.claim).not.toHaveBeenCalled();
   });
@@ -114,7 +114,7 @@ describe("source-project Claim-to-arm flow", () => {
     fireEvent.click(claim);
     await waitFor(() => expect(calls.start).toHaveBeenCalledWith({ data: { rewardType: "egg" } }, expect.objectContaining({ client: expect.any(QueryClient) })));
     expect(calls.claim).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: "Back to reward" }));
+    fireEvent.click(screen.getByRole("button", { name: "পুরস্কারে ফিরে যান" }));
     expect(screen.getByRole("button", { name: "Golden egg 3" })).toBeDisabled();
   });
   it("zooms into rain without a payout, and only claims when a card is picked", async () => {

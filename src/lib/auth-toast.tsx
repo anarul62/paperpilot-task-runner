@@ -1,4 +1,4 @@
-import { toast } from "sonner";
+import { toast } from "@/lib/i18n/toast";
 
 /** Red top banner used for failed login attempts (auto-dismiss in 2s). */
 export function showLoginFailed() {

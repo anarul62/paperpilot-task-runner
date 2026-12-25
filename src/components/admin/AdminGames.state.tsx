@@ -1,6 +1,6 @@
 import { adminPass } from "@/lib/admin-data";
 import { useEffect, useState } from "react";
-import { toast } from "sonner";
+import { toast } from "@/lib/i18n/toast";
 import { Code2, Gamepad2, Link2, List } from "lucide-react";
 import { admInput } from "./AdminShell";
 import { addSiteGame, addSiteGamesFromCode, deleteSiteGame, deleteAllSiteGames, listSiteGames, setSiteGameLock, setSiteGameLaunchUrl, updateSiteGame } from "@/lib/site.functions";

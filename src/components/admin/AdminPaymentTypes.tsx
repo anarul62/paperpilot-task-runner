@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { toast } from "sonner";
+import { toast } from "@/lib/i18n/toast";
 import { Pencil, RotateCcw, Trash2 } from "lucide-react";
 import bkashLogo from "@/assets/v81-restored-bkash-logo.png.asset.json";
 import nagadLogo from "@/assets/v81-restored-nagad-logo.png.asset.json";

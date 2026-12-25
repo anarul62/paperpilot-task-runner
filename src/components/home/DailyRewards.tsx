@@ -4,7 +4,7 @@ import { Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/i18n/toast";
 import { DAILY_REWARD_TABS, type DailyGame } from "./daily-reward-art";
 import { RewardGameVisual, type RewardPhase } from "./RewardGameVisual";
 import { RewardTaskDialog } from "./RewardTaskDialog";
@@ -249,7 +249,7 @@ export function DailyRewards({ start, onClose, extraOnly = false, giftId }: { st
             {game !== "envelope" || envelopeView === "main" ? <RewardCountdown /> : null}
             {rewards.isError ? <Link to="/login" onClick={onClose} className="mx-auto mt-3 block w-48 rounded-full bg-home-gold py-2 text-center text-sm font-extrabold text-home-bg">Sign In</Link> : null}
             {game === "envelope" && envelopeView === "zoom" ? <div className="grid h-[min(60dvh,650px)] place-items-center"><img src={sourceCard.url} alt="কার্ড খোলা হচ্ছে" width={115} height={160} className={animated ? "source-envelope-zoom h-40 w-auto" : "h-40 w-auto"} /></div> : game === "envelope" && envelopeView === "rain" ? <EnvelopeRain onPick={() => requestClaim()} busy={claiming || Boolean(result)} animated={animated} /> : <RewardGameVisual game={game} eggCount={settings?.egg_count ?? 8} selectedEgg={selectedEgg} phase={phase} canSelectEgg={canSelectEgg} rotation={rotation} animated={animated} onEggSelect={selectEgg} {...(result ? { rewardAmount: result.reward_amount } : {})} />}
-            {result && phase === "revealed" ? <p translate="no" className="text-center text-sm font-bold text-home-gold">Today's prize: {money(result.reward_amount)} (added)</p> : null}
+            {result && phase === "revealed" ? <p className="text-center text-sm font-bold text-home-gold">Today's prize: {money(result.reward_amount)} (added)</p> : null}
             <button type="button" disabled={!settings?.enabled || claiming || rewards.isPending || rewards.isError || Boolean(result)} onClick={() => requestClaim()} className={`mx-auto mt-2 block w-56 rounded-full bg-linear-to-b from-home-gold to-home-gold/70 py-2 text-sm font-extrabold text-home-bg disabled:cursor-not-allowed disabled:opacity-60 ${game === "egg" && (armed || result) || game === "envelope" && envelopeView !== "main" ? "invisible" : ""}`}>{claiming ? "Claiming…" : primaryLabel}</button>
             {claimError ? <p role="alert" className="mx-auto mt-2 max-w-xs rounded-lg border border-home-gold/30 bg-home-surface p-2 text-center text-xs text-home-gold">{claimError}</p> : null}
             <div className={`mx-auto mt-3 w-full max-w-xs ${game === "envelope" && envelopeView !== "main" ? "hidden" : ""}`} aria-label={`Task progress ${taskPercent.toFixed(2)} percent`}>

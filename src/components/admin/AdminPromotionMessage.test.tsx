@@ -1,3 +1,4 @@
+import { EnglishLanguage } from "@/test/EnglishLanguage";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -9,7 +10,7 @@ vi.mock("@/lib/branding.functions", () => ({ uploadWebsiteImage: calls.upload })
 vi.mock("./AdminShell", () => ({ admBtn: "button", admInput: "input", AdminCard: ({ children }: { children: React.ReactNode }) => <section>{children}</section> }));
 import { AdminPromotionMessage } from "./AdminPromotionMessage";
 const initial = { id: "default", target_uid: "", show_login: true, show_event: true, position: 0, enabled: false, title: "", image_url: "", destination: "" };
-function mount() { return render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })}><AdminPromotionMessage /></QueryClientProvider>); }
+function mount() { return render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })}><AdminPromotionMessage /></QueryClientProvider>, { wrapper: EnglishLanguage }); }
 afterEach(cleanup);
 beforeEach(() => { vi.clearAllMocks(); calls.load.mockResolvedValue([initial]); calls.save.mockImplementation(({ data }) => Promise.resolve(data.messages)); });
 describe("promotion message administrator control", () => {

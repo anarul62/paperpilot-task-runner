@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { toast } from "sonner";
+import { toast } from "@/lib/i18n/toast";
 import { adminPass } from "@/lib/admin-data";
 import { getWithdrawMethods, saveWithdrawMethods, type WithdrawMethodKey, type WithdrawMethods } from "@/lib/withdraw-methods.functions";
 import { AdminCard } from "./AdminShell";

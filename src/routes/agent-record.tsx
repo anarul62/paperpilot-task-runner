@@ -1,7 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { ChevronLeft, Copy } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/i18n/toast";
 import { SupportButton } from "@/components/SupportButton";
 import { getAgentRecords } from "@/lib/user-data";
 import noData from "@/assets/v81-restored-no-data-Dd1z0Pfm.svg.asset.json";

@@ -3,7 +3,7 @@ import { AdminPromotionMessage } from "./AdminPromotionMessage";
 import { useWebsiteSection, WebsiteSettingsNavigation, WebsiteSettingsSection } from "./WebsiteSettingsNavigation";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "@tanstack/react-router";
-import { toast } from "sonner";
+import { toast } from "@/lib/i18n/toast";
 import { ArrowDown, ArrowUp, ImagePlus, RotateCcw, Trash2 } from "lucide-react";
 import { AdminCard, admBtn, admInput } from "@/components/admin/AdminShell";
 import { adminPass } from "@/lib/admin-data";

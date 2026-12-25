@@ -1,7 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ChevronLeft, CheckCircle2, Loader2 } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/i18n/toast";
 import { SupportButton } from "@/components/SupportButton";
 import { getPayOrder, submitTrxId, claimPaidOrder } from "@/lib/lgpay.functions";
 import {

@@ -9,7 +9,7 @@ import { seoHead } from "@/lib/seo";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { ChevronLeft, Copy, X } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/i18n/toast";
 import { BottomNav } from "@/components/home/BottomNav";
 import { WinnerLeaderboard, RecentWinners } from "@/components/home/WinnersBoard";
 import { SupportButton } from "@/components/SupportButton";

@@ -4,7 +4,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, Check } from "lucide-react";
 import { SupportButton } from "@/components/SupportButton";
-import { toast } from "sonner";
+import { toast } from "@/lib/i18n/toast";
 import {
   addDeposit,
   adjustBalance,

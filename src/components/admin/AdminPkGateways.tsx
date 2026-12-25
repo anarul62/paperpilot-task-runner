@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { toast } from "sonner";
+import { toast } from "@/lib/i18n/toast";
 import { Eye, EyeOff } from "lucide-react";
 import { adminPass } from "@/lib/admin-data";
 import { getPkGatewaysAdmin, savePkGatewaysAdmin, type PkGateways } from "@/lib/pk-gateways.functions";

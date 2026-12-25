@@ -1,3 +1,4 @@
+import { EnglishLanguage } from "@/test/EnglishLanguage";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -11,7 +12,7 @@ const message = { id: "default", target_uid: "", show_login: true, show_event: t
 function mount(deferred = false) {
  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
  const onOpen = vi.fn();
- return { ...render(<QueryClientProvider client={client}><PromotionMessagePopup deferred={deferred} onOpenChange={onOpen} /></QueryClientProvider>), onOpen, client };
+ return { ...render(<QueryClientProvider client={client}><PromotionMessagePopup deferred={deferred} onOpenChange={onOpen} /></QueryClientProvider>, { wrapper: EnglishLanguage }), onOpen, client };
 }
 beforeEach(() => { vi.clearAllMocks(); window.sessionStorage.clear(); calls.account.mockResolvedValue({ uid: "1000000" }); calls.load.mockResolvedValue([message]); });
 afterEach(cleanup);

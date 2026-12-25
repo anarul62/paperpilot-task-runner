@@ -1,6 +1,6 @@
 import { adminPass } from "@/lib/admin-data";
 import { useEffect, useRef, useState } from "react";
-import { toast } from "sonner";
+import { toast } from "@/lib/i18n/toast";
 import { UploadCloud } from "lucide-react";
 import { AdminCard, admBtn, admInput } from "./AdminShell";
 import { getSiteConfig, saveApkLink, uploadApkFile } from "@/lib/site.functions";

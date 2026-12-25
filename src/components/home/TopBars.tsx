@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { ChevronDown, ChevronRight, Download, Menu, RefreshCw, Star, X } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/i18n/toast";
 import { useBranding } from "@/lib/branding";
 import defaultAvatar from "@/assets/v81-restored-em-profile.png.asset.json";
 import pmAccount from "@/assets/v81-restored-pm-account.png.asset.json";

@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { ChevronLeft, ChevronRight, Copy, Crown, Pencil, RotateCw } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/i18n/toast";
 import { BottomNav } from "@/components/home/BottomNav";
 import { RewardWalletSummary } from "@/components/home/RewardWalletSummary";
 import { PromoPopups } from "@/components/home/PromoPopups";

@@ -1,6 +1,6 @@
 
 
-import { toast } from "sonner";
+import { toast } from "@/lib/i18n/toast";
 import { Code2, Link2, Lock, LockOpen, Search, Trash2, Upload } from "lucide-react";
 import { AdminCard, admBtn, admInput } from "./AdminShell";
 

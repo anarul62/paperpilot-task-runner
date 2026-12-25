@@ -15,7 +15,7 @@ import {
   User,
   X,
 } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/i18n/toast";
 import { useBranding } from "@/lib/branding";
 import earnIcon from "@/assets/v81-restored-menu-megaphone.png.asset.json";
 import depositIcon from "@/assets/v81-restored-menu-deposit.png.asset.json";

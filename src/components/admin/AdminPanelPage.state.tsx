@@ -1,7 +1,7 @@
 import { adminPass } from "@/lib/admin-data";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState, useRef } from "react";
-import { toast } from "sonner";
+import { toast } from "@/lib/i18n/toast";
 import { type AdminSection } from "@/components/admin/AdminShell";
 
 

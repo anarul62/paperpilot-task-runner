@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { toast } from "sonner";
+import { toast } from "@/lib/i18n/toast";
 import { markMyAppDownload } from "@/lib/app-download.functions";
 import { getSiteConfig } from "@/lib/site.functions";
 import { isInstalledApp, promptInstallResult } from "@/lib/pwa-install";

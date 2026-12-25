@@ -12,7 +12,7 @@ import {
   ShieldCheck,
   MessageSquare,
 } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/i18n/toast";
 import { getSiteConfig } from "@/lib/site.functions";
 import { BottomNav } from "@/components/home/BottomNav";
 import { SupportButton } from "@/components/SupportButton";

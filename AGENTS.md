@@ -39,6 +39,7 @@ use the editor.
 ## Migration access
 - Turnover is event-driven and prospective: only verified, deduplicated server-side provider events fulfill locked obligations; settings and their audit records save atomically, to prevent simulated or duplicate wagering credit.
 - Keep the archive's i18n JSX runtime configured in TypeScript and the React compiler, so language changes reach literal page text as well as explicit translation calls.
+- UI notifications use the shared i18n toast adapter; keep Sonner's singleton unchanged and read language at the event, so member and panel notices follow the same selection without server-global state.
 - Preserve Cloud access controls when adopting archive UI updates; source-side balances and simulated prizes are not authoritative.
 - Render the supplied arcade navigation with existing CDN image pointers and retain owner-configured artwork, so styling imports do not replace media hosting or branding.
 - Imported member actions must verify Cloud identity and account ownership; administrator actions require a server-verified signed panel session independent of member sign-in, with existing per-admin permission checks retained.
