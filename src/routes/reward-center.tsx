@@ -1,14 +1,17 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { ChevronLeft, ChevronRight, Copy, Crown, Pencil, RotateCw } from "lucide-react";
+import { ChevronLeft, ChevronRight, Copy, Pencil, RotateCw } from "lucide-react";
 import { toast } from "@/lib/i18n/toast";
 import { BottomNav } from "@/components/home/BottomNav";
 import { RewardWalletSummary } from "@/components/home/RewardWalletSummary";
 import { PromoPopups } from "@/components/home/PromoPopups";
 import { TurnoverSummary } from "@/components/home/TurnoverSummary";
 import { loadMyRewards } from "@/lib/rewards.functions";
+import { loadMyVip } from "@/lib/vip.functions";
+import { vipLevel } from "@/lib/vip";
+import vipMedal from "@/assets/vip-reference-medal.png.asset.json";
 import { SupportButton } from "@/components/SupportButton";
 import avatar from "@/assets/v81-restored-profile-picture.webp.asset.json";
 import giftIcon from "@/assets/v81-restored-gift-icon.png.asset.json";
@@ -75,6 +78,9 @@ function RewardCenterPage() {
   const [nickname, setNick] = useState("");
   const [spin, setSpin] = useState(false);
   const loadRewards = useServerFn(loadMyRewards);
+  const loadVip = useServerFn(loadMyVip);
+  const vipQuery = useQuery({ queryKey: ["my-vip"], queryFn: () => loadVip(), retry: false });
+  const currentVip = vipQuery.data ? vipLevel(vipQuery.data.control, vipQuery.data.totals) : 0;
   const rewardQuery = useQuery({ queryKey: ["daily-rewards"], queryFn: () => loadRewards(), retry: false });
   const balance = rewardQuery.data?.summary.account?.demo === false ? rewardQuery.data.summary.account.balance : 0;
 
@@ -176,16 +182,15 @@ function RewardCenterPage() {
           </div>
 
           <div className="mt-3 flex items-center justify-between">
-            <span className="flex items-center gap-1.5 text-[15px] font-bold">
-              <Crown className="h-5 w-5" /> VIP0
-            </span>
-            <button
-              type="button"
-              onClick={() => toast.success("Benefits শীঘ্রই যুক্ত হচ্ছে")}
+            <Link to="/vip" className="flex min-h-11 items-center gap-1.5 text-[15px] font-bold" data-testid="reward-center-vip-link">
+              <img src={vipMedal.url} alt="" width={28} height={32} className="h-8 w-7 object-contain" /> VIP{currentVip}
+            </Link>
+            <Link
+              to="/vip"
               className="flex items-center gap-0.5 text-[14px] text-dep-muted active:scale-95"
             >
               Benefits <ChevronRight className="h-4 w-4" />
-            </button>
+            </Link>
           </div>
           <div className="mt-1.5 flex items-center gap-2">
             <span className="reward-center-progress-line h-1.5 flex-1 rounded-full" data-testid="reward-center-progress-line" />

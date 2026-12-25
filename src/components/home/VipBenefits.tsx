@@ -5,7 +5,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { loadMyVip } from "@/lib/vip.functions";
 import { vipLevel, vipProgress } from "@/lib/vip";
-import medal from "@/assets/v81-restored-vip-medal.png.asset.json";
+import medal from "@/assets/vip-reference-medal.png.asset.json";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 export function VipBenefits() {
   const load = useServerFn(loadMyVip);
