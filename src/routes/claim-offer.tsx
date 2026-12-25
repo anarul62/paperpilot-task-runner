@@ -4,6 +4,8 @@ import { ChevronLeft, Info } from "lucide-react";
 import { BottomNav } from "@/components/home/BottomNav";
 import { SupportButton } from "@/components/SupportButton";
 import avatar from "@/assets/v81-restored-profile-picture.webp.asset.json";
+import envelope from "@/assets/source-card-red.png.asset.json";
+import wheel from "@/assets/v81-reward-symbol-wheel.png.asset.json";
 import { getAvatar, getPhone } from "@/lib/user-data";
 
 export const Route = createFileRoute("/claim-offer")({
@@ -27,22 +29,22 @@ export const Route = createFileRoute("/claim-offer")({
 type Voucher = {
   name: string;
   reward: string;
-  tile: string;
-  band: string;
+  artwork: string;
+  theme: string;
 };
 
 const vouchers: Voucher[] = [
   {
     name: "Temu Coupon",
     reward: "শেয়ার করে জিতুন",
-    tile: "bg-gradient-to-br from-[oklch(0.72_0.19_45)] to-[oklch(0.65_0.21_35)]",
-    band: "bg-gradient-to-b from-[oklch(0.96_0.03_60)] to-[oklch(0.99_0.005_60)]",
+    artwork: envelope.url,
+    theme: "claim-voucher-envelope",
   },
   {
     name: "Lucky Draw",
     reward: "দৈনিক পুরস্কার",
-    tile: "bg-gradient-to-br from-[oklch(0.68_0.24_350)] to-[oklch(0.62_0.24_345)]",
-    band: "bg-gradient-to-b from-[oklch(0.95_0.03_350)] to-[oklch(0.99_0.006_350)]",
+    artwork: wheel.url,
+    theme: "claim-voucher-wheel",
   },
 ];
 
@@ -58,8 +60,8 @@ function ClaimOfferPage() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-dep-bg pb-24 text-dep-text">
-      <header className="flex items-center gap-2 bg-dep-card px-3 py-3">
+    <div className="claim-offer-page min-h-screen pb-24 text-dep-text">
+      <header className="claim-offer-header flex items-center gap-2 px-3 py-3">
         <button
           type="button"
           aria-label="ব্যাক"
@@ -72,72 +74,57 @@ function ClaimOfferPage() {
         <span className="h-6 w-6" />
       </header>
 
-      <div className="mx-auto w-full max-w-md px-3 py-3">
-        <section className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[oklch(0.72_0.16_240)] to-[oklch(0.62_0.19_250)] px-4 py-5">
-          <span className="absolute -right-6 top-2 h-20 w-20 rounded-full bg-dep-card/10" />
-          <span className="absolute bottom-0 right-10 h-14 w-14 rounded-full bg-dep-card/10" />
-          <div className="relative flex items-center gap-4">
-            <img
-              src={photo || avatar.url}
-              alt="প্রোফাইল ছবি"
-              width={128}
-              height={128}
-              className="h-16 w-16 rounded-full border-2 border-dep-card object-cover"
-            />
-            <div className="text-dep-card">
-              <p className="text-[18px] font-bold">{phone}</p>
-              <p className="text-[24px] font-extrabold">৳ 0.00</p>
-            </div>
+      <main className="claim-offer-content">
+        <section className="claim-profile">
+          <img
+            src={photo || avatar.url}
+            alt="প্রোফাইল ছবি"
+            width={64}
+            height={64}
+            fetchPriority="high"
+            className="claim-profile-avatar"
+          />
+          <div className="min-w-0">
+            <p className="claim-profile-phone" data-no-translate>{phone}</p>
+            <p className="claim-profile-balance">৳ 0.00</p>
           </div>
         </section>
-      </div>
 
-      {vouchers.map((v) => (
-        <section key={v.name} className={`${v.band} mb-2 py-4`}>
-          <div className="mx-auto flex w-full max-w-md items-center gap-3 px-3">
-            <div
-              className={`grid h-32 w-28 shrink-0 place-items-center rounded-2xl px-2 text-center text-dep-card ${v.tile}`}
-            >
-              <span>
-                <span className="block text-[13px] font-bold leading-4">REWARD</span>
-                <span className="block text-[13px] font-bold leading-4">VOUCHER</span>
-                <span className="mt-1 block text-[15px] font-extrabold">{v.name}</span>
-                <span className="mt-1 block text-[12px]">যাচাই অপেক্ষমাণ</span>
-              </span>
-            </div>
-
-            <div className="min-w-0 flex-1">
-              <p className="text-[15px] text-dep-muted">Reward :</p>
-              <p className="mt-0.5 text-[16px] font-bold">{v.reward}</p>
-              <button
-                type="button"
-                onClick={() => setInfo(v.name)}
-                className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-dep-card px-3 py-1.5 text-[13px] font-semibold shadow-sm active:scale-95"
-              >
-                Description
-                <Info className="h-4 w-4 text-[oklch(0.72_0.19_45)]" />
-              </button>
-              {info === v.name ? (
-                <p className="mt-2 text-[12px] leading-5 text-dep-muted">
-                  ভাউচারের শর্ত ও পুরস্কার প্রদান যাচাই না হওয়া পর্যন্ত দাবি বন্ধ রয়েছে।
-                </p>
-              ) : null}
-            </div>
-
-            <div className="shrink-0 text-center">
-              <p className="text-[12px] text-dep-muted">Due Date</p>
-              <p className="mt-1 text-[13px] font-bold text-dep-muted">যাচাই অপেক্ষমাণ</p>
-              <button
-                type="button"
-                disabled
-                className="mt-2 rounded-lg bg-[oklch(0.65_0.17_150)] px-4 py-2 text-[15px] font-bold text-dep-card active:scale-95"
-              >
-                Claim unavailable
-              </button>
-            </div>
-          </div>
-        </section>
-      ))}
+        <div className="claim-voucher-list">
+          {vouchers.map((v) => (
+            <section key={v.name} className={`claim-voucher ${v.theme}`} aria-label={v.name}>
+              <div className="claim-voucher-ticket">
+                <span className="claim-voucher-name">{v.name}</span>
+                <img src={v.artwork} alt="" width={72} height={76} />
+                <span className="claim-voucher-caption">{v.reward}</span>
+              </div>
+              <div className="claim-voucher-details">
+                <div className="claim-voucher-due">
+                  <span>Due Date</span>
+                  <strong>যাচাই অপেক্ষমাণ</strong>
+                </div>
+                <div className="claim-voucher-clock" aria-label="যাচাই অপেক্ষমাণ">
+                  <span>--</span><b>:</b><span>--</span><b>:</b><span>--</span>
+                </div>
+                <button type="button" disabled className="claim-voucher-button">Claim unavailable</button>
+                <button
+                  type="button"
+                  onClick={() => setInfo(info === v.name ? null : v.name)}
+                  aria-expanded={info === v.name}
+                  className="claim-voucher-description"
+                >
+                  Description <Info className="h-3 w-3" />
+                </button>
+                {info === v.name ? (
+                  <p className="claim-voucher-info">
+                    ভাউচারের শর্ত ও পুরস্কার প্রদান যাচাই না হওয়া পর্যন্ত দাবি বন্ধ রয়েছে।
+                  </p>
+                ) : null}
+              </div>
+            </section>
+          ))}
+        </div>
+      </main>
 
       <SupportButton />
       <BottomNav />
