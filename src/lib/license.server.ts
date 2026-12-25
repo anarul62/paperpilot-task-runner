@@ -4,18 +4,19 @@
  * Every domain the site runs on is checked against the License Hub
  * (Domain Guardian). Only domains added to this license key in the hub are
  * allowed; any other domain gets the "Unlicensed domain" page. The check runs
- * on the server (see src/server.ts), so it cannot be skipped from the browser.
+ * on the server (see src/start.ts), so it cannot be skipped from the browser.
  */
+
+import { randomBytes } from "node:crypto";
+import { LICENSE_PUBLIC_KEY, verifyLicenseResponse } from "./license-signature.server";
+import { renderLicenseBlockPage } from "./license-page.server";
+export { renderLicenseBlockPage };
 
 const DEFAULT_LICENSE_KEY = "3YA58-HXH7Z-N3TDU-F4UF8-AT6UX";
 const DEFAULT_LICENSE_VERIFY_URL = "https://agentpanel.us.cc/api/public/v1/licenses/verify";
 
 function env(name: string): string {
-  try {
-    return (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.[name] ?? "".trim();
-  } catch {
-    return "";
-  }
+  return process.env[name]?.trim() ?? "";
 }
 
 /** License key — override with LICENSE_KEY in .env. */
@@ -32,15 +33,6 @@ export function getLicenseVerifyUrl(): string {
 }
 export const LICENSE_KEY = DEFAULT_LICENSE_KEY;
 export const LICENSE_VERIFY_URL = DEFAULT_LICENSE_VERIFY_URL;
-
-/** How long a verdict is reused before asking the hub again. */
-const VALID_TTL_MS = 10 * 60 * 1000;
-const INVALID_TTL_MS = 60 * 1000;
-/** If the hub is unreachable, a domain verified within this window keeps working. */
-const GRACE_MS = 24 * 60 * 60 * 1000;
-
-type Verdict = { valid: boolean; checkedAt: number; lastValidAt: number };
-const cache = new Map<string, Verdict>();
 
 export function normalizeHost(hostHeader: string | null | undefined): string {
   const raw = (hostHeader ?? "").trim();
@@ -69,76 +61,36 @@ export async function isLicensedHost(
   if (!host) return false;
   if (isDevHost(host)) return true;
 
-  const cached = cache.get(host);
-  if (cached && now - cached.checkedAt < (cached.valid ? VALID_TTL_MS : INVALID_TTL_MS)) {
-    return cached.valid;
-  }
-
   try {
+    const licenseKey = getLicenseKey();
+    const nonce = randomBytes(24).toString("base64url");
     const res = await fetcher(getLicenseVerifyUrl(), {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ license_key: getLicenseKey(), domain: host }),
+      body: JSON.stringify({ license_key: licenseKey, domain: host, nonce }),
       signal: AbortSignal.timeout(8000),
     });
-    // 5xx / 429 = hub problem, not a verdict about this domain.
-    if (res.status >= 500 || res.status === 429) throw new Error(`hub ${res.status}`);
-    const body = parseMigrationValue0((await res.json().catch(() => ({}))));
-    const valid = res.ok && body.valid === true;
-    cache.set(host, {
-      valid,
-      checkedAt: now,
-      lastValidAt: valid ? now : (cached?.lastValidAt ?? 0),
-    });
-    return valid;
+    const signed = verifyLicenseResponse(await res.json(), res.status, LICENSE_PUBLIC_KEY,
+      { licenseKey, domain: host, nonce }, now);
+    return res.status === 200 && signed?.response["valid"] === true;
   } catch {
-    // Hub unreachable: keep a recently verified domain running, block otherwise.
-    const ok = !!cached && cached.lastValidAt > 0 && now - cached.lastValidAt < GRACE_MS;
-    cache.set(host, {
-      valid: ok,
-      checkedAt: now - (ok ? VALID_TTL_MS - INVALID_TTL_MS : 0),
-      lastValidAt: cached?.lastValidAt ?? 0,
-    });
-    return ok;
+    return false;
   }
 }
 
-export function clearLicenseCache() {
-  cache.clear();
+/** Compatibility export; request verdicts are deliberately not shared across visitors. */
+export function clearLicenseCache() {}
+
+/** Provider callbacks and managed email endpoints authenticate themselves. */
+export function requiresDomainLicense(path: string): boolean {
+  return !path.startsWith("/lovable/") && !path.startsWith("/api/public/");
 }
 
-export function renderLicenseBlockPage(host: string): string {
-  return `<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>License required</title>
-<style>
-  body{margin:0;min-height:100vh;display:grid;place-items:center;background:#07130c;color:#e8d9a0;font-family:system-ui,sans-serif}
-  .box{max-width:420px;padding:32px;text-align:center;border:1px solid #8a6d1f;border-radius:16px;background:#0d1f14}
-  h1{font-size:22px;margin:0 0 12px;color:#f0c93f}
-  p{font-size:14px;line-height:1.6;margin:8px 0;color:#c9bd8f}
-  code{color:#f0c93f}
-</style>
-</head>
-<body>
-  <div class="box">
-    <h1>Unlicensed domain</h1>
-    <p>This software is licensed to specific domains only.</p>
-    <p><code>${host.replace(/[<>&"]/g, "")}</code> is not covered by the license.</p>
-    <p>Contact the license owner to activate this domain.</p>
-  </div>
-</body>
-</html>`;
+export async function checkDomainLicenseRequest(request: Request, fetcher: typeof fetch = fetch) {
+  const url = new URL(request.url);
+  if (!requiresDomainLicense(url.pathname) || await isLicensedHost(url.host, fetcher)) return null;
+  return new Response(renderLicenseBlockPage(url.hostname), {
+    status: 403,
+    headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" },
+  });
 }
-
-function parseMigrationValue0(input: unknown): { valid?: unknown } {
-  
-  if (!migrationScoped23(input)) throw new Error("Invalid imported data");
-  return input;
-}
-
-function migrationRecord(value: unknown): value is Record<string, unknown> { return value !== null && typeof value === "object" && !Array.isArray(value); }
-
-function migrationScoped23(value: unknown): value is { valid?: unknown } { return (migrationRecord(value) && (value["valid"] === undefined || true)); }

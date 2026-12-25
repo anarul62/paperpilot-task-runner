@@ -1,3 +1,10 @@
+# ZIP license system and cryptographic upgrade
+- [x] Restore original license screen, images and contact links.
+- [x] Verify pinned Ed25519 signatures and bind each response to its domain, nonce, license key hash, HTTP status and expiry; unsigned responses fail closed.
+- [x] Apply the guard to app requests including protected operations, preserving managed email and provider callbacks' own verification.
+- [x] All 321 tests and lint pass; build OK. Original license UI and image decoding checked at 393/1280 widths using the actual renderer with a test denial response; development home remains accessible. Live licensing was not requested.
+- [ ] Live licensed-domain verification awaits the owner's activated domain and valid license; no production license verdict was requested.
+
 # Gateway settings save correction
 - [x] Accept existing zero payment-method positions without weakening panel access or callback checks.
 - [x] Actual form test with the production validator passes for AstroPay credentials, gateway selection, activation and reopening; callback regressions pass.
@@ -5,7 +12,7 @@
 
 # Email domain follow-through
 - [x] Refresh managed helper and protected preview; install required packages and preserve server-only credentials.
-- [ ] Sending waits on correcting sender DNS in More → Emails; no message sent.
+- [x] Sender domain active and project email setup complete; no message sent.
 
 # AstroPay BDT deposits
 - [x] Create order with the documented fields only (two-decimal amount, callbackUrl, channel) and read pay_url/order_id.
@@ -113,7 +120,7 @@
 - [x] Disable unsafe legacy sign-in and unverified payment entry points.
 - [x] Check public desktop/mobile pages, tests, lint and typecheck.
 - [x] Prepare managed app email sending and verify protected preview access.
-- [ ] Email delivery: sender notify.lz0cbbb4b3.lastzone.games matches the managed helper, but DNS checks currently need attention. Delivery waits for DNS correction, publication and an expected event-specific template/recipient.
+- [ ] Email delivery: sender domain is active and matches the managed helper; an actual send awaits publication and an expected event-specific template/recipient.
 - [x] Mobile account activation: live test-account signup and subsequent login succeed without OTP/SMS. Weak-password rejection now shows the actual reason rather than a false length error and clears on editing. Optional referral linking remains; numbers are unverified login names and these accounts cannot use SMS/email password recovery.
 - [ ] Private member flows: waiting for a verified user to sign in; temporary test-account approval was unavailable.
 - [ ] Administrator activation: waiting for the owner email and verified ownership; legacy administrator sign-in remains disabled.

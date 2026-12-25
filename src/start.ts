@@ -3,6 +3,12 @@ import { createStart, createCsrfMiddleware, createMiddleware } from "@tanstack/r
 import { renderErrorPage } from "./lib/error-page";
 import { attachSupabaseAuth } from "@/integrations/supabase/auth-attacher";
 
+const licenseMiddleware = createMiddleware().server(async ({ next, request }) => {
+  const { checkDomainLicenseRequest } = await import("./lib/license.server");
+  const denied = await checkDomainLicenseRequest(request);
+  return denied ?? next();
+});
+
 const errorMiddleware = createMiddleware().server(async ({ next, request }) => {
   if (new URL(request.url).pathname.startsWith("/lovable/")) return next();
   try {
@@ -34,5 +40,5 @@ const csrfMiddleware = createCsrfMiddleware({
 // project did not intentionally replace it.
 export const startInstance = createStart(() => ({
   functionMiddleware: [attachSupabaseAuth],
-  requestMiddleware: [errorMiddleware, csrfMiddleware],
+  requestMiddleware: [errorMiddleware, csrfMiddleware, licenseMiddleware],
 }));

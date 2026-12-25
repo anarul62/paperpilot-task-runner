@@ -72,3 +72,5 @@ Common findings:
 
 - Promotion announcement settings use their own Cloud table and signed panel website permission, rather than shared banner metadata, to prevent unrelated branding saves from removing them.
 - VIP configuration uses signed-panel reward permission and optimistic version checks; member progress reads only owner-scoped verified totals, never client balances or simulated wagers.
+
+- Domain licensing uses the ZIP warning screen and pinned Ed25519 response verification bound to domain, key hash, nonce, status and expiry; app request middleware enforces it, while managed email and public provider endpoints retain their own caller verification. Never accept unsigned legacy tokens or cache request verdicts across visitors.
