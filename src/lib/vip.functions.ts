@@ -4,8 +4,9 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireMigrationAdmin } from "./migration-access";
 import { vipControlSchema, vipTotalsSchema } from "./vip";
 export const loadMyVip = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const [rules, totals] = await Promise.all([
-    context.supabase.from("vip_control").select("enabled,levels,version").eq("id", true).single(),
+    supabaseAdmin.from("vip_control").select("enabled,levels,version").eq("id", true).single(),
     context.supabase.rpc("my_vip_totals"),
   ]);
   if (rules.error || totals.error) throw new Error("VIP data could not be loaded");

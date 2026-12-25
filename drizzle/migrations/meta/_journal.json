@@ -176,6 +176,13 @@
       "when": 1798192307672,
       "tag": "0024_configurable_vip_levels",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1798196951226,
+      "tag": "0025_restrict_vip_control_reads",
+      "breakpoints": true
     }
   ]
 }
