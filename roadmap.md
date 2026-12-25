@@ -1,3 +1,8 @@
+# Winner artwork restoration
+- [x] Check latest ZIP winner logic and reuse original podium, crowns, rank badges and winner GIF without generating winners or amounts. Restore home and promotion sections.
+- [x] Desktop/mobile home and promotion sections, original image decoding, overflow and runtime checks passed. All 228 tests, lint and build passed.
+- [ ] Public winner/prize records: waits for owner approval of which member prize details may be published; private reward claims remain private.
+
 # Current reward task upgrade
 - [x] Continue unfinished reward work after the domain request; active sender notify.lz0cbbb4b3.lastzone.games matched to the managed helper.
 - [x] Convert long member IDs to numeric sequential UIDs; retain private old-to-new mapping and linked records.

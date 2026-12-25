@@ -1,12 +1,9 @@
 import media__promo_icons_cashback_png from "@/assets/v81-restored-public-promo-icons-cashback.png.asset.json";
 import media__promo_icons_gift_box_webp from "@/assets/v81-restored-public-promo-icons-gift-box.webp.asset.json";
 import media__promo_icons_offers_png from "@/assets/v81-restored-public-promo-icons-offers.png.asset.json";
-import media__promo_icons_rank_stage_webp from "@/assets/v81-restored-public-promo-icons-rank-stage.webp.asset.json";
 import media__promo_icons_refer_hand_png from "@/assets/v81-restored-public-promo-icons-refer-hand.png.asset.json";
 import media__promo_icons_referral_png from "@/assets/v81-restored-public-promo-icons-referral.png.asset.json";
-import media__promo_icons_trophy_png from "@/assets/v81-restored-public-promo-icons-trophy.png.asset.json";
 import media__promo_icons_watch_gif from "@/assets/v81-restored-public-promo-icons-watch.gif.asset.json";
-import media__promo_icons_winner_gif from "@/assets/v81-restored-public-promo-icons-winner.gif.asset.json";
 import { loadPageSeo } from "@/lib/seo-loader";
 import { seoHead } from "@/lib/seo";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
@@ -14,6 +11,7 @@ import { useEffect, useMemo, useState } from "react";
 import { ChevronLeft, Copy, X } from "lucide-react";
 import { toast } from "sonner";
 import { BottomNav } from "@/components/home/BottomNav";
+import { WinnerLeaderboard, RecentWinners } from "@/components/home/WinnersBoard";
 import { SupportButton } from "@/components/SupportButton";
 import { useBranding } from "@/lib/branding";
 import megaphone from "@/assets/v81-restored-em-nav-promo.png.asset.json";
@@ -161,11 +159,7 @@ function PromotionPage() {
           আপনার কোড: <span className="font-extrabold text-home-gold">{code}</span>
         </button>
 
-        <section className="mt-5" aria-label="Winner leaderboard">
-          <h2 className="flex items-center gap-2 text-[16px] font-bold"><img src={media__promo_icons_trophy_png.url} alt="" width={24} height={24} className="h-6 w-6 object-contain" /> টপ উইনার লিডারবোর্ড</h2>
-          <img src={media__promo_icons_rank_stage_webp.url} alt="" width={1920} height={683} loading="lazy" className="mt-8 aspect-[1920/683] w-full object-contain" />
-          <p className="mt-3 rounded-xl bg-home-surface p-4 text-center text-sm text-home-muted">যাচাইকৃত বিজয়ীদের রেকর্ড অপেক্ষমাণ</p>
-        </section>
+        <WinnerLeaderboard />
 
         <h2 className="mt-5 flex items-center gap-2 text-[16px] font-bold">
           <img src={media__promo_icons_refer_hand_png.url} alt="" className="h-6 w-6 object-contain" /> রেফার করুন ও আয় করুন
@@ -204,10 +198,7 @@ function PromotionPage() {
           </div>
         </div>
 
-        <section className="mt-5" aria-label="Recent winners">
-          <h2 className="flex items-center gap-2 text-[16px] font-bold"><img src={media__promo_icons_winner_gif.url} alt="" width={28} height={28} className="h-7 w-7 object-contain" /> সাম্প্রতিক বিজয়ীরা</h2>
-          <p className="mt-3 rounded-xl bg-home-surface p-4 text-center text-sm text-home-muted">যাচাইকৃত পুরস্কারের রেকর্ড পাওয়া গেলে এখানে দেখানো হবে।</p>
-        </section>
+        <RecentWinners />
       </div>
 
       {popup ? (
