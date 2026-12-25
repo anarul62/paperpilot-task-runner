@@ -2,6 +2,8 @@
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { isAdminSessionWithCsrf, isSameOriginRequest } from "./admin-session.server";
 import { gopaySign } from "./md5";
+import { astroDepositsReady, providerVerificationReady } from "./provider-readiness";
+import { z } from "zod";
 
 
 export type PaySettings = {
@@ -251,12 +253,13 @@ const ASTRO_METHOD: Record<MethodKey, string> = {
 /** Creates an AstroPay collection (pay-in) order and returns the hosted checkout URL. */
 async function createAstroPayInOrder(
   settings: PaySettings,
-  input: { amount: number; phone: string; method: MethodKey; origin: string; ip: string },
+  input: { amount: number; phone: string; method: MethodKey; origin: string; ip: string; userId?: string | undefined },
 ) {
   const { astroCreatePayin, astroReason } = await import("./astropay.server");
-  if (!settings.astro_merchant_key || !settings.astro_secret_key) {
+  if (!astroDepositsReady(settings)) {
     throw new Error("AstroPay setup সম্পূর্ণ নয়");
   }
+  if (!input.phone) throw new Error("Unauthorized account access");
   const orderSn = makeOrderSn();
   const tradeType = ASTRO_METHOD[input.method];
   // AstroPay channel codes are issued per merchant account. Use exactly what the
@@ -281,11 +284,9 @@ async function createAstroPayInOrder(
   };
   const created = await astroCreatePayin(creds, {
     orderId: orderSn,
-    amount: Math.round(input.amount),
-    notifyUrl: `${input.origin}/api/public/astropay/notify`,
-    returnUrl: `${input.origin}/payment-callback?order=${orderSn}`,
-    tradeCode: channel,
-    payType: channel,
+    amount: input.amount,
+    callbackUrl: `${input.origin}/api/public/astropay/notify`,
+    channel,
     customerPhone: input.phone,
   });
 
@@ -296,6 +297,7 @@ async function createAstroPayInOrder(
     amount: input.amount,
     trade_type: tradeType,
     method_label: `${input.method} · AstroPay`,
+    ...(input.userId ? { user_id: input.userId } : {}),
     status: created.ok ? "pending" : "failed",
     pay_url: created.payUrl || null,
     trx_id: created.providerOrderId || null,
@@ -314,6 +316,7 @@ export async function createPayInOrder(input: {
   origin: string;
   ip: string;
   channelId?: string | undefined;
+  userId?: string | undefined;
 }) {
   const settings = await loadSettings();
   if (!settings.gateway_enabled) throw new Error("Payment gateway বন্ধ আছে");
@@ -324,6 +327,8 @@ export async function createPayInOrder(input: {
     if (channel.provider !== "default") settings.provider = channel.provider;
   }
   if (settings.provider === "astropay") return createAstroPayInOrder(settings, input);
+  // Only AstroPay is live; the other gateways stay off until each is verified.
+  if (!providerVerificationReady()) throw new Error("এই পেমেন্ট গেটওয়ে এখনো চালু হয়নি");
   if (settings.provider === "lgpay") {
     const { createLgPayInOrder } = await import("./lg-pay.server");
     return createLgPayInOrder(settings, input);
@@ -500,34 +505,37 @@ export async function claimOrder(orderSn: string) {
   if (!order || order.status !== "paid" || order.credited) {
     return { credit: 0, status: order?.status ?? "missing" };
   }
-  const { data: full } = await supabaseAdmin
-    .from("deposit_orders")
-    .select("phone, amount")
-    .eq("order_sn", orderSn)
-    .maybeSingle();
-  const { data: claimed, error } = await supabaseAdmin
-    .from("deposit_orders")
-    .update({ credited: true })
-    .eq("order_sn", orderSn)
-    .eq("credited", false)
-    .select("order_sn");
-  if (error) throw new Error(error.message);
-  if (claimed && claimed.length > 0 && full?.phone) {
-    const { findAccountRow, patchAccount } = await import("./accounts.server");
-    const account = await findAccountRow(full.phone);
-    if (account) {
-      const next = account.balance + full.amount;
-      try {
-        await patchAccount(full.phone, { balance: Math.round(next * 100) / 100 });
-      } catch (e) {
-        await supabaseAdmin.from("deposit_orders").update({ credited: false }).eq("order_sn", orderSn);
-        throw e;
-      }
-    } else {
-      await supabaseAdmin.from("deposit_orders").update({ credited: false }).eq("order_sn", orderSn);
-    }
-  }
+  await settleDepositOrder(orderSn);
   return { credit: 0, status: "paid" as const };
+}
+
+const settlementSchema = z.object({ result: z.string() });
+
+/**
+ * Marks the order paid and adds its amount to the member's wallet in one
+ * database step, so a repeated callback or click can never credit twice.
+ */
+export async function settleDepositOrder(orderSn: string, paidMoney?: number, note?: string) {
+  const { data, error } = await supabaseAdmin.rpc("settle_deposit_order", {
+    p_order_sn: orderSn,
+    ...(paidMoney !== undefined ? { p_paid_money: paidMoney } : {}),
+    ...(note ? { p_note: note } : {}),
+  });
+  if (error) throw new Error(error.message);
+  return settlementSchema.parse(data).result;
+}
+
+/** True only when the order was created by the account with this login number. */
+export async function orderOwnedBy(orderSn: string, phone: string) {
+  if (!phone) return false;
+  const { data, error } = await supabaseAdmin
+    .from("deposit_orders")
+    .select("order_sn")
+    .eq("order_sn", orderSn)
+    .eq("phone", phone)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  return Boolean(data);
 }
 
 export async function listOrders(limit = 2000) {
@@ -551,11 +559,12 @@ export async function listOrders(limit = 2000) {
 
 
 /** Status + credited flag for a batch of order numbers (deposit history sync). */
-export async function readOrderStatuses(orderSns: string[]) {
-  if (orderSns.length === 0) return [];
+export async function readOrderStatuses(orderSns: string[], phone: string) {
+  if (orderSns.length === 0 || !phone) return [];
   const { data, error } = await supabaseAdmin
     .from("deposit_orders")
     .select("order_sn, status, credited, amount")
+    .eq("phone", phone)
     .in("order_sn", orderSns);
   if (error) throw new Error(error.message);
   return data ?? [];

@@ -45,6 +45,7 @@ use the editor.
 - Imported member actions must verify Cloud identity and account ownership; administrator actions require a server-verified signed panel session independent of member sign-in, with existing per-admin permission checks retained.
 - Mobile numbers are unverified login names mapped to Cloud password credentials; derive the contact from the authenticated identity, keep ownership keyed to user_id, and never restore plaintext passwords or claim accounts by matching numbers.
 - Keep live money movement disabled until retained payment and game providers are configured and verified; legacy credentials cannot authorize access.
+- AstroPay deposits are the one live path: open only while the owner's gateway switch and own keys are saved, callbacks require a valid signature, and wallet credit goes through the single database settlement step, so a forged or repeated notice cannot add money.
 - Large admin screens separate state-owning hooks from views with inferred props, so their existing actions and types stay consistent.
 - Prompt input helpers, contexts, form, controls and primitives use direct module dependencies, with the original entry point as a compatibility barrel.
 - Payment diagnostics receive narrow dependencies from their caller, preventing runtime import cycles with payment operations.

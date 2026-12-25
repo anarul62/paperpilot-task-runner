@@ -1,3 +1,9 @@
+# AstroPay BDT deposits
+- [x] Create order with the documented fields only (two-decimal amount, callbackUrl, channel) and read pay_url/order_id.
+- [x] Callback: POST only, mandatory signature, status 9/10, amount check, duplicate-safe single-step wallet credit; member deposit actions tied to the signed-in account.
+- [x] Tests cover request body, signature, callback outcomes and exactly-once credit; other gateways remain off.
+- [ ] Live use waits on the owner saving the AstroPay Merchant Key and Secret Key, switching the gateway on, publishing, and AstroPay whitelisting the server IP. No real payment was made.
+
 # Account VIP and reference app-download sheet
 - [x] Add original ZIP account medal and clickable VIP badge, configurable levels and owner-scoped verified progress without payouts or invented production thresholds.
 - [x] Add side-by-side APP/Chrome controls matching the reference; Account download opens the same sheet without changing download qualification.

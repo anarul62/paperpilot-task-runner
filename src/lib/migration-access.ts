@@ -28,5 +28,15 @@ export const requireProviderSetup = createMiddleware({ type: 'function' })
   .middleware([requireMigrationUser])
   .server(() => { throw new Error('Payments and game play are not enabled: provider setup and verification are required.'); });
 
+/** Member deposit actions: open only while the owner-configured AstroPay gateway is ready. */
+export const requireAstroDeposits = createMiddleware({ type: 'function' })
+  .middleware([requireMigrationUser])
+  .server(async ({ next }) => {
+    const { loadSettings } = await import('./lgpay.server');
+    const { astroDepositsReady } = await import('./provider-readiness');
+    if (!astroDepositsReady(await loadSettings())) throw new Error('Payments are not enabled: the payment gateway is not set up yet.');
+    return next();
+  });
+
 export const rejectLegacyCredentials = createMiddleware({ type: 'function' })
   .server(() => { throw new Error('Legacy account access is disabled. Sign in using your verified mobile number, email or Google account.'); });

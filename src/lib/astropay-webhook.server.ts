@@ -1,9 +1,8 @@
 /**
  * AstroPay settlement webhook.
  *
- * The payload is trusted only after the order status is re-read from the
- * merchant API with our own credentials, so a forged POST can never credit a
- * balance even if the signature scheme changes on the provider side.
+ * The payload is trusted only when its sign matches the one computed with our
+ * own secret key, so a forged POST can never credit a balance.
  */
 
 const reply = (body: string, status = 200) =>
@@ -11,20 +10,11 @@ const reply = (body: string, status = 200) =>
 
 async function readPayload(request: Request): Promise<Record<string, string>> {
   const data: Record<string, string> = {};
-  new URL(request.url).searchParams.forEach((v, k) => {
-    data[k] = v;
-  });
   const raw = await request.text();
   if (!raw) return data;
   try {
     const json = parseMigrationValue0(JSON.parse(raw));
-    for (const [k, v] of Object.entries(json)) {
-      data[k] = typeof v === "object" && v !== null ? JSON.stringify(v) : migrationText(v ?? "");
-    }
-    const nested = (parseMigrationValue1(JSON.parse(raw))).data;
-    if (nested && typeof nested === "object") {
-      for (const [k, v] of Object.entries(nested)) data[k] = migrationText(v ?? "");
-    }
+    for (const [k, v] of Object.entries(json)) data[k] = migrationText(v ?? "");
   } catch {
     new URLSearchParams(raw).forEach((v, k) => {
       data[k] = v;
@@ -33,132 +23,86 @@ async function readPayload(request: Request): Promise<Record<string, string>> {
   return data;
 }
 
+/**
+ * Handles the signed POST AstroPay sends when an order reaches a final state
+ * (status "9" failed, "10" success). Nothing is changed unless the signature
+ * made with our secret key matches.
+ */
 export async function handleAstroWebhook(request: Request) {
   const data = await readPayload(request);
-
-  // Gateway payouts are switched OFF: any payout/withdraw callback is
-  // acknowledged and ignored. Only pay-in (deposit) callbacks are processed.
-  const kind = (
-    data["type"] ??
-    data["orderType"] ??
-    data["order_type"] ??
-    data["tradeType"] ??
-    data["bizType"] ??
-    ""
-  ).toLowerCase();
-  if (/(payout|pay_out|withdraw|remit)/.test(kind)) {
-    console.log("[astropay] payout callback ignored", { kind });
-    return reply("success");
-  }
-
-  const orderSn =
-    data["orderId"] ?? data["order_id"] ?? data["merchantOrderNo"] ?? data["mchOrderNo"] ?? data["mch_order_no"] ?? data["outTradeNo"] ?? "";
-  console.log("[astropay] webhook", { orderSn, status: data["status"] });
+  const orderSn = (data["orderId"] ?? "").replace(/[^\w-]/g, "");
   if (!orderSn) return reply("fail", 400);
 
-  const { loadSettings } = await import("@/lib/lgpay.server");
-  const { astroQueryPayin, ASTRO_STATUS } = await import("@/lib/astropay.server");
+  const { loadSettings, settleDepositOrder } = await import("@/lib/lgpay.server");
+  const { astroDepositsReady } = await import("@/lib/provider-readiness");
+  const { astroCallbackSignValid } = await import("@/lib/astropay.server");
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const settings = await loadSettings();
+  if (!astroDepositsReady(settings)) return reply("Provider integration is not enabled", 503);
+  if (!(await astroCallbackSignValid(data, settings.astro_secret_key))) {
+    console.error("[astropay] callback rejected: invalid sign", { orderSn });
+    return reply("invalid sign", 401);
+  }
 
-  // The callback's orderId is the gateway's own order_id (saved as trx_id),
-  // older orders may carry our order_sn — match either.
+  // Withdrawal callbacks carry "remark"; gateway payouts are off, so acknowledge only.
+  if ("remark" in data) return reply("success");
+
   const { data: rows, error } = await supabaseAdmin
     .from("deposit_orders")
-    .select("order_sn, phone, amount, status, credited")
-    .or(`order_sn.eq.${orderSn.replace(/[^\w-]/g, "")},trx_id.eq.${orderSn.replace(/[^\w-]/g, "")}`)
+    .select("order_sn, amount, status, credited")
+    .ilike("method_label", "%AstroPay%")
+    .or(`order_sn.eq.${orderSn},trx_id.eq.${orderSn}`)
     .limit(1);
-  const order = rows?.[0];
   if (error) {
     console.error("[astropay] database error", error.message);
     return reply("fail", 500);
   }
+  const order = rows?.[0];
   if (!order) {
     console.log("[astropay] unknown order ignored", { orderSn });
     return reply("success");
   }
   const ourSn = order.order_sn;
+  const status = data["status"] ?? "";
+  const note = async (message: string) => {
+    const { error: noteError } = await supabaseAdmin.from("deposit_orders").update({ callback_msg: message }).eq("order_sn", ourSn);
+    if (noteError) console.error("[astropay] note error", noteError.message);
+  };
 
-  // Signed callback (same scheme as the merchant's working PHP webhook) is
-  // trusted directly; otherwise fall back to re-reading the order status.
-  const { astroCallbackSign, normalizeAstroStatus } = await import("@/lib/astropay.server");
-  const signOk =
-    Boolean(data["sign"]) &&
-    (await astroCallbackSign(data, settings.astro_secret_key)) === String(data["sign"]).toUpperCase();
-  let status: number;
-  let check: Awaited<ReturnType<typeof astroQueryPayin>> | null = null;
-  if (signOk) {
-    status = normalizeAstroStatus(data["status"]);
-  } else {
-    check = await astroQueryPayin(
-      {
-        merchantKey: settings.astro_merchant_key,
-        secretKey: settings.astro_secret_key,
-        baseUrl: settings.astro_api_url,
-      },
-      ourSn,
-    );
-    if (!check.ok) {
-      console.error("[astropay] unsigned callback and verify failed", { orderSn, msg: check.res.msg });
-      return reply("fail(sign mismatch)");
+  if (status === "9") {
+    // A paid order never goes back to failed; a repeated failure changes nothing.
+    if (order.status === "pending") {
+      const { error: failError } = await supabaseAdmin
+        .from("deposit_orders")
+        .update({ status: "failed", callback_msg: "payment failed" })
+        .eq("order_sn", ourSn)
+        .eq("status", "pending");
+      if (failError) return reply("fail", 500);
     }
-    status = check.status;
+    return reply("success");
   }
+  if (status !== "10") return reply("success");
+  if (order.credited) return reply("success");
 
-  const paid = status === ASTRO_STATUS.success;
-  const failed = status === ASTRO_STATUS.failed;
-  if (!paid && !failed) {
-    console.log("[astropay] not final yet", { orderSn, status });
+  // Credit only when the gateway confirms the same amount the member ordered;
+  // anything else stays pending for the admin to review.
+  const paidAmount = Number(data["amount"]);
+  if (!Number.isFinite(paidAmount) || Math.abs(paidAmount - order.amount) > 0.01) {
+    console.error("[astropay] amount mismatch", { orderSn, paid: data["amount"], ordered: order.amount });
+    await note(`amount mismatch: paid ${data["amount"] ?? ""}, ordered ${order.amount}`);
     return reply("success");
   }
 
-  if (order.status !== "paid") {
-    const { error: upErr } = await supabaseAdmin
-      .from("deposit_orders")
-      .update({
-        status: paid ? "paid" : "failed",
-        paid_money: Math.round(Number(check?.amount || data["amount"] || 0)) || null,
-        callback_msg: check?.res.msg || (data["utr"] ? `utr ${data["utr"]}` : null),
-        paid_at: paid ? new Date().toISOString() : null,
-      })
-      .eq("order_sn", ourSn);
-    if (upErr) {
-      console.error("[astropay] status update error", upErr.message);
-      return reply("fail", 500);
+  try {
+    const result = await settleDepositOrder(ourSn, paidAmount, data["utr"] ? `utr ${data["utr"]}` : undefined);
+    if (result !== "credited" && result !== "already_credited") {
+      console.error("[astropay] not credited", { orderSn, result });
+      await note(`paid, not credited: ${result}`);
     }
+  } catch (e) {
+    console.error("[astropay] settlement failed", e instanceof Error ? e.message : e);
+    return reply("fail", 500);
   }
-
-  if (paid && !order.credited && order.phone) {
-    const { data: claimed, error: claimErr } = await supabaseAdmin
-      .from("deposit_orders")
-      .update({ credited: true })
-      .eq("order_sn", ourSn)
-      .eq("credited", false)
-      .select("order_sn");
-    if (claimErr) {
-      console.error("[astropay] claim error", claimErr.message);
-      return reply("fail", 500);
-    }
-    if (claimed && claimed.length > 0) {
-      const { findAccountRow, patchAccount } = await import("@/lib/accounts.server");
-      const account = await findAccountRow(order.phone);
-      if (account) {
-        const next = account.balance + order.amount;
-        try {
-          await patchAccount(order.phone, { balance: Math.round(next * 100) / 100 });
-        } catch (e) {
-          console.error("[astropay] balance update failed", e instanceof Error ? e.message : e);
-          await supabaseAdmin.from("deposit_orders").update({ credited: false }).eq("order_sn", ourSn);
-          return reply("fail", 500);
-        }
-        console.log("[astropay] balance credited", { orderSn, phone: order.phone, next });
-      } else {
-        console.error("[astropay] account not found for credit", { orderSn, phone: order.phone });
-        await supabaseAdmin.from("deposit_orders").update({ credited: false }).eq("order_sn", ourSn);
-      }
-    }
-  }
-
   return reply("success");
 }
 
@@ -168,16 +112,9 @@ function parseMigrationValue0(input: unknown): Record<string, unknown> {
   return input;
 }
 
-function parseMigrationValue1(input: unknown): { data?: Record<string, unknown> } {
-  
-  if (!migrationScoped42(input)) throw new Error("Invalid imported data");
-  return input;
-}
-
 function migrationRecord(value: unknown): value is Record<string, unknown> { return value !== null && typeof value === "object" && !Array.isArray(value); }
 
 function migrationScoped41(value: unknown): value is Record<string, unknown> { return (migrationRecord(value)); }
 
-function migrationScoped42(value: unknown): value is { data?: Record<string, unknown> } { return (migrationRecord(value) && (value["data"] === undefined || (migrationRecord(value["data"])))); }
 
 function migrationText(value: unknown): string { return typeof value === "string" ? value : typeof value === "number" || typeof value === "boolean" ? String(value) : ""; }

@@ -1,4 +1,4 @@
-import { requireMigrationAdmin, requireMigrationUser, requireProviderSetup } from "./migration-access";
+import { requireAstroDeposits, requireMigrationAdmin, requireMigrationUser, requireProviderSetup } from "./migration-access";
 import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
 import { z } from "zod";
@@ -115,7 +115,7 @@ export const listPayOrders = createServerFn({ method: "POST" })
   });
 
 export const createPayOrder = createServerFn({ method: "POST" })
-  .middleware([requireProviderSetup])
+  .middleware([requireAstroDeposits])
   .inputValidator((d: unknown) =>
     z
       .object({
@@ -126,7 +126,7 @@ export const createPayOrder = createServerFn({ method: "POST" })
       })
       .parse(d),
   )
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
     const { createPayInOrder } = await import("./lgpay.server");
     const request = getRequest();
     // Behind cPanel/Passenger the request URL can be an internal localhost
@@ -143,7 +143,8 @@ export const createPayOrder = createServerFn({ method: "POST" })
       request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
       "0.0.0.0";
     try {
-      const res = await createPayInOrder({ ...data, origin, ip });
+      // The paying member is always the signed-in account, never a number sent by the browser.
+      const res = await createPayInOrder({ ...data, phone: context.account.phone, userId: context.userId, origin, ip });
       return { ...res, error: null as string | null };
     } catch (e) {
       // Soft-fail so the deposit page can show a toast instead of crashing.
@@ -169,10 +170,11 @@ export const submitTrxId = createServerFn({ method: "POST" })
   });
 
 export const getPayOrder = createServerFn({ method: "POST" })
-  .middleware([requireProviderSetup])
+  .middleware([requireAstroDeposits])
   .inputValidator((d: unknown) => z.object({ orderSn: z.string().min(4).max(64) }).parse(d))
-  .handler(async ({ data }) => {
-    const { readOrder, syncAstroOrder } = await import("./lgpay.server");
+  .handler(async ({ data, context }) => {
+    const { readOrder, syncAstroOrder, orderOwnedBy } = await import("./lgpay.server");
+    if (!(await orderOwnedBy(data.orderSn, context.account.phone))) return null;
     // Pull the live status from AstroPay so the page confirms even if the
     // webhook is delayed or blocked.
     await syncAstroOrder(data.orderSn);
@@ -181,22 +183,23 @@ export const getPayOrder = createServerFn({ method: "POST" })
 
 /** Returns the amount to add to the local balance exactly once per paid order. */
 export const claimPaidOrder = createServerFn({ method: "POST" })
-  .middleware([requireProviderSetup])
+  .middleware([requireAstroDeposits])
   .inputValidator((d: unknown) => z.object({ orderSn: z.string().min(4).max(64) }).parse(d))
-  .handler(async ({ data }) => {
-    const { claimOrder } = await import("./lgpay.server");
+  .handler(async ({ data, context }) => {
+    const { claimOrder, orderOwnedBy } = await import("./lgpay.server");
+    if (!(await orderOwnedBy(data.orderSn, context.account.phone))) return { credit: 0, status: "missing" };
     return claimOrder(data.orderSn);
   });
 
 /** Deposit history sync: an order only counts as Complete when the balance was credited. */
 export const getOrderStatuses = createServerFn({ method: "POST" })
-  .middleware([requireProviderSetup])
+  .middleware([requireAstroDeposits])
   .inputValidator((d: unknown) =>
     z.object({ orderSns: z.array(z.string().min(4).max(64)).max(50) }).parse(d),
   )
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
     const { readOrderStatuses } = await import("./lgpay.server");
-    return readOrderStatuses(data.orderSns);
+    return readOrderStatuses(data.orderSns, context.account.phone);
   });
 
 export const createManualDeposit = createServerFn({ method: "POST" })

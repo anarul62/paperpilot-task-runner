@@ -106,7 +106,7 @@ export async function testAstroConnection({ loadSettings }: DiagnosticDependenci
   return { ok: bal.ok, host, steps, dashboard: bal.ok ? bal.dashboard : null, verdict };
 }
 
-export async function testPayinCallback(orderSnInput: string, origin: string, { readOrder }: DiagnosticDependencies) {
+export async function testPayinCallback(orderSnInput: string, origin: string, { readOrder, loadSettings }: DiagnosticDependencies) {
   const steps: { label: string; ok: boolean; detail: string }[] = [];
   let orderSn = orderSnInput.trim();
 
@@ -134,12 +134,17 @@ export async function testPayinCallback(orderSnInput: string, origin: string, { 
 
   const url = `${(origin || "https://localhost").replace(/\/+$/, "")}/api/public/astropay/notify`;
   const { handleAstroWebhook } = await import("./astropay-webhook.server");
+  const { astroCallbackSign } = await import("./astropay.server");
+  // A correctly signed "still pending" notice: it exercises the signature and
+  // order lookup without ever adding money to a wallet.
+  const probe = { orderId: orderSn, amount: "0.0000", commission: "0.0000", status: "1", utr: "" };
+  const sign = await astroCallbackSign(probe, (await loadSettings()).astro_secret_key);
   const started = Date.now();
   const res = await handleAstroWebhook(
     new Request(url, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ orderId: orderSn, status: 10, msg: "callback test" }),
+      body: JSON.stringify({ ...probe, sign }),
     }),
   );
   const body = await res.text();

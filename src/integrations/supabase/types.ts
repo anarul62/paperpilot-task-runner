@@ -1857,6 +1857,10 @@ export type Database = {
         Args: { p_actor: string; p_contributions: Json; p_settings: Json }
         Returns: Json
       }
+      settle_deposit_order: {
+        Args: { p_note?: string; p_order_sn: string; p_paid_money?: number }
+        Returns: Json
+      }
       start_regular_reward_task: {
         Args: { p_reward_type: string }
         Returns: Json

@@ -66,51 +66,37 @@ function pick(obj: unknown, keys: string[]): string {
   return "";
 }
 
-/** Creates a collection (deposit) order and returns the hosted checkout URL. */
-export async function astroCreatePayin(
-  creds: AstroCreds,
-  input: {
-    orderId: string;
-    amount: number;
-    notifyUrl: string;
-    returnUrl: string;
-    /** Channel code issued by the merchant account (e.g. BKASH / NAGAD code). */
-    tradeCode?: string;
-    payType?: string;
-    customerName?: string;
-    customerPhone?: string;
-    customerEmail?: string;
-  },
-) {
-  const phone = input.customerPhone || "01700000000";
-  const name = input.customerName || "TR CLUB User";
-  const channel = (input.tradeCode || input.payType || "").trim();
-  const payload: Record<string, unknown> = {
+/** Amount exactly as the merchant API documents it: a two-decimal string. */
+export function astroAmount(amount: number) {
+  return (Math.round(amount * 100) / 100).toFixed(2);
+}
+
+/** Request body for POST /v1/payins/create — only the documented fields. */
+export function astroPayinBody(input: {
+  orderId: string;
+  amount: number;
+  callbackUrl: string;
+  channel?: string | undefined;
+  customerName?: string | undefined;
+  customerPhone?: string | undefined;
+  customerEmail?: string | undefined;
+}) {
+  const channel = (input.channel ?? "").trim();
+  return {
     orderId: input.orderId,
-    amount: input.amount,
-    currency: "BDT",
-    // The gateway accepts either naming style depending on the node that
-    // answers, so both are sent.
-    callbackUrl: input.notifyUrl,
-    notify_url: input.notifyUrl,
-    notifyUrl: input.notifyUrl,
-    returnUrl: input.returnUrl,
-    return_url: input.returnUrl,
-    name,
-    phone,
-    email: input.customerEmail || "user@trclub.com",
-    ...(channel
-      ? {
-          channel,
-          tradeCode: channel,
-          trade_code: channel,
-          pay_type: channel,
-          payType: channel,
-          payMethod: channel,
-          channelCode: channel,
-        }
-      : {}),
+    amount: astroAmount(input.amount),
+    callbackUrl: input.callbackUrl,
+    name: input.customerName || "Customer",
+    phone: input.customerPhone || "",
+    email: input.customerEmail || "customer@example.com",
+    // null lets the gateway pick the payment method automatically.
+    channel: channel || null,
   };
+}
+
+/** Creates a collection (deposit) order and returns the hosted checkout URL. */
+export async function astroCreatePayin(creds: AstroCreds, input: Parameters<typeof astroPayinBody>[0]) {
+  const payload = astroPayinBody(input);
 
   // The merchant API is served by several nodes whose validators disagree; a
   // single attempt can fail with a "missing field" error for a field we sent.
@@ -123,6 +109,7 @@ export async function astroCreatePayin(
   // Prefer a direct wallet link (skips AstroPay's "Continue to Payment" page)
   // when the gateway returns one; otherwise fall back to the hosted checkout.
   const payUrl = pick(res.data, [
+    "pay_url",
     "directUrl",
     "direct_url",
     "walletUrl",
@@ -266,7 +253,10 @@ export function astroReason(code: number, msg: string) {
   if (/tradeCode|pay_type|payType|缺少必填字段|missing required field/i.test(msg)) {
     return "পেমেন্ট চ্যানেল এখনো চালু হয়নি — AstroPay মার্চেন্ট প্যানেল থেকে bKash/Nagad চ্যানেল কোড নিয়ে Admin → Payment এ বসান। আপাতত Send Money দিয়ে ডিপোজিট করুন।";
   }
-  if (/存款金额|amount/i.test(msg)) return "ডিপোজিট পরিমাণ সঠিক নয় (কমপক্ষে ৳৫০০)";
+  if (/存款金额|amount/i.test(msg)) {
+    const minimum = /lower than:?\s*([\d.]+)/i.exec(msg)?.[1];
+    return minimum ? `ডিপোজিট পরিমাণ কমপক্ষে ৳${minimum} হতে হবে` : "ডিপোজিট পরিমাণ সঠিক নয়";
+  }
   if (code === -1) return `সংযোগ করা যাচ্ছে না (${msg})`;
   if (code === 403 || /不允许|not allow/i.test(msg))
     return "সার্ভার IP whitelist করা নেই — AstroPay-তে সাইটের IP whitelist করান";
@@ -289,6 +279,16 @@ export async function astroCallbackSign(data: Record<string, string>, secret: st
     .join("");
   const { createHash } = await import("node:crypto");
   return createHash("md5").update(`${fields}secret=${secret}`).digest("hex").toUpperCase();
+}
+
+/** True only when the callback's sign matches the one made with our secret key. */
+export async function astroCallbackSignValid(data: Record<string, string>, secret: string) {
+  const given = (data["sign"] ?? "").trim().toUpperCase();
+  if (!secret || !/^[0-9A-F]{32}$/.test(given)) return false;
+  const expected = await astroCallbackSign(data, secret);
+  const { timingSafeEqual } = await import("node:crypto");
+  const encoder = new TextEncoder();
+  return timingSafeEqual(encoder.encode(given), encoder.encode(expected));
 }
 
 function parseMigrationValue0(input: unknown): Record<string, unknown> {
