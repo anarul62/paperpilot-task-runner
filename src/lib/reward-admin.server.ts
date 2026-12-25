@@ -73,13 +73,13 @@ export async function listExtraRewardTaskRows(page: number): Promise<{ tasks: Ad
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { count, error: countError } = await supabaseAdmin
     .from("reward_custom_tasks")
-    .select("id", { count: "exact", head: true });
+    .select("id", { count: "exact", head: true }).is("deleted_at", null);
   if (countError) throw new Error("Extra reward tasks are unavailable");
   const rows: z.infer<typeof extraRewardTaskSchema>[] = [];
   let offset = (page - 1) * 20;
   while (rows.length < 20 && offset < (count ?? 0)) {
     const { data, error } = await supabaseAdmin.from("reward_custom_tasks")
-      .select("*").order("created_at", { ascending: false }).order("id", { ascending: false })
+      .select("*").is("deleted_at", null).order("created_at", { ascending: false }).order("id", { ascending: false })
       .range(offset, offset + 19 - rows.length);
     if (error) throw new Error("Extra reward tasks are unavailable");
     const batch = z.array(extraRewardTaskSchema).parse(data ?? []);

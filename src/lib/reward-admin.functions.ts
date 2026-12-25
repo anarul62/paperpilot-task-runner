@@ -119,6 +119,18 @@ export const saveExtraRewardTask = createServerFn({ method: "POST" })
       p_task: task,
       p_actor: context.userId,
     });
-    if (error) throw new Error(error.message.includes("UID") ? "Member UID was not found" : "Extra task was not saved");
+    if (error) throw new Error(error.message.includes("UID") ? "Member UID was not found" : error.message.includes("expiry") ? "Task expiry must be in the future" : "Extra task was not saved");
     return extraRewardTaskSchema.safeExtend({ user_uid: z.string(), username: z.string() }).parse(saved);
+  });
+
+export const deleteExtraRewardTask = createServerFn({ method: "POST" })
+  .middleware([requireMigrationAdmin])
+  .inputValidator((data: unknown) => credential.extend({ taskId: z.string().uuid() }).parse(data))
+  .handler(async ({ context, data }) => {
+    const { assertRewardPermission } = await import("./reward-admin.server");
+    await assertRewardPermission(context.userId);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { error } = await supabaseAdmin.rpc("delete_extra_reward_task_control", { p_id: data.taskId, p_actor: context.userId });
+    if (error) throw new Error("Extra task was not deleted");
+    return { deleted: true };
   });

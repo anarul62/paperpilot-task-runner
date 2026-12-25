@@ -1,3 +1,9 @@
+# Repeat Free gifts and retirement
+- [x] Give each new Free send its own identity; retain prior claims and ordinary task rules.
+- [x] Add admin Delete with confirmation; preserve financial history.
+- [x] Verify repeated claims, selected gift ownership, deletion and UI: 273 tests passed, lint clean; mocked Home and Reward Center claim flows plus two same-game gifts selected and claimed independently at 393/1280 widths.
+- [ ] Direct live UID 1000029/admin-panel verification awaits approved sign-in. No real gift sent, deleted or claimed; prior completed records are untouched.
+
 # Extra gift notifications
 - [x] Move extra gifts inside Rewards & coupons with notification access on Home and Reward Center.
 - [x] Open original claim popup directly, hide pre-claim amount and preserve verified settlement.

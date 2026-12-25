@@ -881,6 +881,7 @@ export type Database = {
         Row: {
           created_at: string
           created_by: string
+          deleted_at: string | null
           deposit_channel: string
           enabled: boolean
           expires_at: string | null
@@ -904,6 +905,7 @@ export type Database = {
         Insert: {
           created_at?: string
           created_by?: string
+          deleted_at?: string | null
           deposit_channel?: string
           enabled?: boolean
           expires_at?: string | null
@@ -926,6 +928,7 @@ export type Database = {
         Update: {
           created_at?: string
           created_by?: string
+          deleted_at?: string | null
           deposit_channel?: string
           enabled?: boolean
           expires_at?: string | null
@@ -1741,7 +1744,43 @@ export type Database = {
         }
         Returns: Json
       }
+      delete_extra_reward_task_control: {
+        Args: { p_actor: string; p_id: string }
+        Returns: undefined
+      }
       mark_app_download: { Args: Record<PropertyKey, never>; Returns: Json }
+      my_available_extra_rewards: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          created_at: string
+          created_by: string
+          deleted_at: string | null
+          deposit_channel: string
+          enabled: boolean
+          expires_at: string | null
+          game_category: string
+          game_provider: string
+          id: string
+          instructions: string
+          referral_min_deposit: number
+          referral_requirement: string
+          repeat_mode: string
+          reward_amount: number
+          reward_type: string
+          target_value: number
+          task_type: string
+          task_url: string
+          title: string
+          updated_at: string
+          user_id: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "reward_custom_tasks"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       next_member_uid: { Args: Record<PropertyKey, never>; Returns: string }
       record_member_login_day: {
         Args: Record<PropertyKey, never>
@@ -1794,6 +1833,10 @@ export type Database = {
         Returns: Json
       }
       start_reward_task: { Args: { p_reward_type: string }; Returns: Json }
+      start_uid_free_reward_task: {
+        Args: { p_gift_id: string; p_reward_type: string }
+        Returns: Json
+      }
       submit_reward_task: { Args: { p_session_id: string }; Returns: Json }
       support_dashboard_counts: {
         Args: Record<PropertyKey, never>

@@ -21,7 +21,7 @@ export const loadMyRewards = createServerFn({ method: "POST" })
     ] = await Promise.all([
       context.supabase.from("reward_settings").select("*"),
       context.supabase.rpc("reward_user_summary"),
-      context.supabase.from("reward_custom_tasks").select("*").eq("enabled", true).or(`expires_at.is.null,expires_at.gt.${new Date().toISOString()}`),
+      context.supabase.rpc("my_available_extra_rewards"),
       Promise.all(["egg", "wheel", "envelope"].map(async (type) => {
         const { data, error } = await context.supabase.rpc("reward_criteria_status", { p_reward_type: type });
         if (error) throw new Error("Reward eligibility is unavailable");
@@ -40,11 +40,12 @@ export const loadMyRewards = createServerFn({ method: "POST" })
 export const startMyRewardTask = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((data: unknown) =>
-    z.object({ rewardType: z.enum(["egg", "wheel", "envelope"]), regular: z.boolean().optional() }).parse(data),
+    z.object({ rewardType: z.enum(["egg", "wheel", "envelope"]), regular: z.boolean().optional(), giftId: z.string().uuid().optional() }).parse(data),
   )
   .handler(async ({ context, data }) => {
-    const { data: task, error } = await context.supabase.rpc(data.regular ? "start_regular_reward_task" : "start_reward_task", {
+    const { data: task, error } = await context.supabase.rpc(data.giftId ? "start_uid_free_reward_task" : data.regular ? "start_regular_reward_task" : "start_reward_task", {
       p_reward_type: data.rewardType,
+      ...(data.giftId ? { p_gift_id: data.giftId } : {}),
     });
     if (error) throw new Error(error.message);
     return rewardTaskSchema.parse(task);

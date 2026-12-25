@@ -24,17 +24,17 @@ export function PromoPopups() {
   const load = useServerFn(loadMyRewards);
   const rewards = useQuery({ queryKey: ['daily-rewards'], queryFn: () => load(), retry: false, refetchInterval: 30000 });
   const gifts = rewards.data?.customTasks.filter((task) => task.enabled && task.task_type === 'free') ?? [];
-  const [selected, setSelected] = useState<RewardType | null>(null);
+  const [selected, setSelected] = useState<{ reward: RewardType; id: string } | null>(null);
   const [open, setOpen] = useState(false);
   const [step, setStep] = useState('invite');
-  const openGift = (reward: RewardType) => { setOpen(false); setSelected(reward); };
+  const openGift = (reward: RewardType, id: string) => { setOpen(false); setSelected({ reward, id }); };
   return <>
     <div className="mt-3 flex items-center gap-2 rounded-xl border border-home-gold/60 bg-home-surface px-3 py-2 text-xs font-bold text-foreground">
     <button type="button" onClick={() => { setStep(gifts.length ? 'gifts' : 'invite'); setOpen(true); }} className="flex min-w-0 flex-1 items-center gap-3 text-left">
       <img src={inviteGift.url} alt="" width={40} height={40} loading="lazy" className="h-10 w-10 object-contain" />
       <span className="flex-1">Rewards & coupons</span><ChevronRight className="h-4 w-4 text-home-gold" />
     </button>
-    {gifts.length ? <button type="button" aria-label="ফ্রি পুরস্কারের নোটিফিকেশন" onClick={() => { const gift = gifts[0]; if (gifts.length === 1 && gift) openGift(gift.reward_type); else { setStep('gifts'); setOpen(true); } }} className="flex min-h-10 shrink-0 items-center gap-1 rounded-full border border-home-gold/40 px-2 text-home-gold"><Bell className="h-4 w-4" /><span aria-live="polite">{gifts.length}</span></button> : null}
+    {gifts.length ? <button type="button" aria-label="ফ্রি পুরস্কারের নোটিফিকেশন" onClick={() => { const gift = gifts[0]; if (gifts.length === 1 && gift) openGift(gift.reward_type, gift.id); else { setStep('gifts'); setOpen(true); } }} className="flex min-h-10 shrink-0 items-center gap-1 rounded-full border border-home-gold/40 px-2 text-home-gold"><Bell className="h-4 w-4" /><span aria-live="polite">{gifts.length}</span></button> : null}
     </div>
     <Dialog.Root open={open} onOpenChange={setOpen}>
       <Dialog.Portal>
@@ -69,6 +69,6 @@ export function PromoPopups() {
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>
-    {selected ? <DailyRewards start={selected} extraOnly onClose={() => setSelected(null)} /> : null}
+    {selected ? <DailyRewards start={selected.reward} giftId={selected.id} extraOnly onClose={() => setSelected(null)} /> : null}
   </>;
 }

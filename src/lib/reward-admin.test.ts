@@ -18,8 +18,8 @@ describe("extra task pagination", () => {
     const range = vi.fn().mockResolvedValue({ data: [], error: null });
     const order = vi.fn();
     order.mockReturnValue({ order, range });
-    mockFrom.mockReturnValueOnce({ select: vi.fn().mockResolvedValue({ count: 250, error: null }) })
-      .mockReturnValueOnce({ select: vi.fn().mockReturnValue({ order }) });
+    mockFrom.mockReturnValueOnce({ select: vi.fn().mockReturnValue({ is: vi.fn().mockResolvedValue({ count: 250, error: null }) }) })
+      .mockReturnValueOnce({ select: vi.fn().mockReturnValue({ is: vi.fn().mockReturnValue({ order }) }) });
     const page = await listExtraRewardTaskRows(11);
     expect(range).toHaveBeenCalledWith(200, 219);
     expect(page.total).toBe(250);

@@ -148,6 +148,27 @@
       "when": 1798177481514,
       "tag": "0020_expire_stale_standard_reward_tickets",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1798179156996,
+      "tag": "0021_repeatable_uid_free_gifts",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1798179262258,
+      "tag": "0022_prefer_standard_reward_assignment",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1798179458345,
+      "tag": "0023_allow_retiring_expired_gifts",
+      "breakpoints": true
     }
   ]
 }

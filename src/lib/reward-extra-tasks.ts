@@ -103,7 +103,7 @@ export const extraRewardTaskInputSchema = extraRewardTaskShape.pick({
   repeat_mode: true,
   game_provider: true,
   deposit_channel: true,
-}).extend({ uid: z.string().trim().regex(MEMBER_UID_PATTERN, "Member UID is a 5 to 9 digit number") }).refine(validReferralDeposit, {
+}).extend({ id: z.string().uuid().optional(), uid: z.string().trim().regex(MEMBER_UID_PATTERN, "Member UID is a 5 to 9 digit number") }).refine(validReferralDeposit, {
   message: "A referred member's required deposit must be greater than zero",
   path: ["referral_min_deposit"],
 }).refine((value) => value.task_type !== "category_bet" || value.game_category !== "", {

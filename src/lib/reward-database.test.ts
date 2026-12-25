@@ -47,7 +47,7 @@ beforeAll(async () => {
     CREATE TABLE public.game_bet_logs(user_id uuid,phone text NOT NULL DEFAULT '',bet_amount numeric NOT NULL DEFAULT 0,created_at timestamptz NOT NULL DEFAULT now());
     CREATE TABLE public.withdrawal_requests(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),user_id uuid,amount numeric NOT NULL,status text NOT NULL DEFAULT 'pending');
   `);
-  for (const file of ["0002_create_secure_reward_control.sql", "0004_uid_extra_reward_tasks.sql", "0007_reward_criteria_and_turnover.sql", "0008_turnover_atomic_events_and_rule_saves.sql", "0009_turnover_withdrawal_release_guard.sql", "0012_reward_tick_rules_and_task_channels.sql", "0013_advanced_reward_channels_and_recurrence.sql", "0014_app_download_tasks_once.sql", "0018_separate_uid_free_reward_claims.sql", "0019_separate_free_and_standard_task_sessions.sql", "0020_expire_stale_standard_reward_tickets.sql"]) {
+  for (const file of ["0002_create_secure_reward_control.sql", "0004_uid_extra_reward_tasks.sql", "0007_reward_criteria_and_turnover.sql", "0008_turnover_atomic_events_and_rule_saves.sql", "0009_turnover_withdrawal_release_guard.sql", "0012_reward_tick_rules_and_task_channels.sql", "0013_advanced_reward_channels_and_recurrence.sql", "0014_app_download_tasks_once.sql", "0018_separate_uid_free_reward_claims.sql", "0019_separate_free_and_standard_task_sessions.sql", "0020_expire_stale_standard_reward_tickets.sql", "0021_repeatable_uid_free_gifts.sql", "0022_prefer_standard_reward_assignment.sql", "0023_allow_retiring_expired_gifts.sql"]) {
     await database.exec(readFileSync(join(process.cwd(), "drizzle/migrations", file), "utf8"));
   }
   await database.exec(`CREATE SEQUENCE public.app_account_uid_seq START WITH 1000000;
@@ -392,6 +392,57 @@ describe("real PostgreSQL reward and turnover invariants", () => {
     await expect(sql.savepoint(async (tx) => { await tx`select public.claim_reward('egg',gen_random_uuid(),${id}::uuid)`; })).rejects.toThrow();
     const [account] = await sql`select balance from public.app_accounts where user_id=${userId}`;
     expect(Number(account?.["balance"])).toBe(0);
+  }));
+  it("each new Free send is separately claimable on the same day without overwriting history", async () => fixture(async (sql) => {
+    const input = JSON.stringify({ uid: "1000000", reward_type: "egg", task_type: "free", target_value: 1, reward_amount: 10, enabled: true, repeat_mode: "once" });
+    const [first] = await sql`select public.save_extra_reward_task_control(${input}::jsonb,'test-admin')->>'id' as id`;
+    const [ticket] = await sql`select public.start_uid_free_reward_task('egg',${String(first?.["id"])}::uuid)->>'id' as id`;
+    await sql`select public.claim_reward('egg',gen_random_uuid(),${String(ticket?.["id"])}::uuid)`;
+    const [second] = await sql`select public.save_extra_reward_task_control(${input}::jsonb,'test-admin')->>'id' as id`;
+    expect(second?.["id"]).not.toBe(first?.["id"]);
+    const [next] = await sql`select public.start_uid_free_reward_task('egg',${String(second?.["id"])}::uuid)->>'id' as id`;
+    await sql`select public.claim_reward('egg',gen_random_uuid(),${String(next?.["id"])}::uuid)`;
+    const [result] = await sql`select balance,(select count(*) from public.reward_claims) as claims from public.app_accounts where user_id=${userId}`;
+    expect(Number(result?.["balance"])).toBe(20);
+    expect(Number(result?.["claims"])).toBe(2);
+    expect(await sql`select id from public.my_available_extra_rewards()`).toHaveLength(0);
+  }));
+  it("selects the requested Free gift and rejects another member or a retired gift", async () => fixture(async (sql) => {
+    await sql`insert into public.reward_custom_tasks(user_id,reward_type,task_type,target_value,reward_amount,repeat_mode,created_by) values(${userId},'egg','free',1,10,'once','test-admin'),(${userId},'egg','free',1,25,'once','test-admin')`;
+    const [gift] = await sql`select id from public.reward_custom_tasks where reward_amount=25`;
+    const id = String(gift?.["id"]);
+    await expect(sql.savepoint(async (tx) => { await tx`select set_config('test.user_id',${otherId},true)`; await tx`select public.start_uid_free_reward_task('egg',${id}::uuid)`; })).rejects.toThrow("Free gift is not available");
+    const [ticket] = await sql`select public.start_uid_free_reward_task('egg',${id}::uuid)->>'id' as id`;
+    const [selected] = await sql`select fixed_reward from public.reward_task_sessions where id=${String(ticket?.["id"])}::uuid`;
+    expect(Number(selected?.["fixed_reward"])).toBe(25);
+    await sql`select public.delete_extra_reward_task_control(${id}::uuid,'test-admin')`;
+    await expect(sql.savepoint(async (tx) => { await tx`select public.claim_reward('egg',gen_random_uuid(),${String(ticket?.["id"])}::uuid)`; })).rejects.toThrow();
+    expect(await sql`select id from public.my_available_extra_rewards()`).toHaveLength(1);
+    const [account] = await sql`select balance from public.app_accounts where user_id=${userId}`;
+    expect(Number(account?.["balance"])).toBe(0);
+  }));
+  it("deleting a completed gift preserves its claim and wallet credit", async () => fixture(async (sql) => {
+    const [gift] = await sql`insert into public.reward_custom_tasks(user_id,reward_type,task_type,target_value,reward_amount,repeat_mode,created_by) values(${userId},'egg','free',1,10,'once','test-admin') returning id`;
+    const [ticket] = await sql`select public.start_uid_free_reward_task('egg',${String(gift?.["id"])}::uuid)->>'id' as id`;
+    await sql`select public.claim_reward('egg',gen_random_uuid(),${String(ticket?.["id"])}::uuid)`;
+    await sql`select public.delete_extra_reward_task_control(${String(gift?.["id"])}::uuid,'test-admin')`;
+    const [result] = await sql`select balance,(select count(*) from public.reward_claims) as claims from public.app_accounts where user_id=${userId}`;
+    expect(Number(result?.["balance"])).toBe(10);
+    expect(Number(result?.["claims"])).toBe(1);
+  }));
+  it("Free gifts do not replace ordinary assignments and expired sends are rejected", async () => fixture(async (sql) => {
+    const common = { uid: "1000000", reward_type: "egg", target_value: 1, reward_amount: 10, enabled: true };
+    const [gift] = await sql`select public.save_extra_reward_task_control(${JSON.stringify({ ...common, task_type: "free" })}::jsonb,'test-admin')->>'id' as id`;
+    const [regular] = await sql`select public.save_extra_reward_task_control(${JSON.stringify({ ...common, task_type: "deposit" })}::jsonb,'test-admin')->>'id' as id`;
+    const [updated] = await sql`select public.save_extra_reward_task_control(${JSON.stringify({ ...common, task_type: "deposit", target_value: 50 })}::jsonb,'test-admin')->>'id' as id`;
+    expect(updated?.["id"]).toBe(regular?.["id"]);
+    expect(updated?.["id"]).not.toBe(gift?.["id"]);
+    const [ticket] = await sql`select public.start_reward_task('egg')->>'custom_task_id' as id`;
+    expect(ticket?.["id"]).toBe(regular?.["id"]);
+    await expect(sql.savepoint(async (tx) => { await tx`select public.save_extra_reward_task_control(${JSON.stringify({ ...common, task_type: "free", expires_at: "2020-01-01T00:00:00Z" })}::jsonb,'test-admin')`; })).rejects.toThrow("Task expiry must be in the future");
+    expect(await sql`select id from public.reward_custom_tasks`).toHaveLength(2);
+    const [disabled] = await sql`select public.save_extra_reward_task_control(${JSON.stringify({ ...common, id: String(gift?.["id"]), task_type: "free", enabled: false, expires_at: "2020-01-01T00:00:00Z" })}::jsonb,'test-admin')->>'enabled' as enabled`;
+    expect(disabled?.["enabled"]).toBe("false");
   }));
   it("sequence values can grow to 8 and 9 digits without truncation", async () => fixture(async (sql) => {
     await sql`select setval('public.app_account_uid_seq',10000000,false)`;

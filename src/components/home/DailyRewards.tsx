@@ -23,7 +23,7 @@ import { RewardCriteriaDialog } from "./RewardCriteriaDialog";
 import { useAppDownload } from "@/hooks/use-app-download";
 import { requirementsPercent } from "@/lib/turnover";
 
-export function DailyRewards({ start, onClose, extraOnly = false }: { start: DailyGame; onClose: () => void; extraOnly?: boolean }) {
+export function DailyRewards({ start, onClose, extraOnly = false, giftId }: { start: DailyGame; onClose: () => void; extraOnly?: boolean; giftId?: string }) {
   const queryClient = useQueryClient();
   const loadRewards = useServerFn(loadMyRewards);
   const startTaskFn = useServerFn(startMyRewardTask);
@@ -45,7 +45,7 @@ export function DailyRewards({ start, onClose, extraOnly = false }: { start: Dai
   const rewards = useQuery({ queryKey: ["daily-rewards"], queryFn: () => loadRewards(), retry: false });
   const settings = rewards.data?.settings.find((item) => item.reward_type === game);
   const criteria = rewards.data?.criteria?.find((item) => item.reward_type === game);
-  const assignment = rewards.data?.customTasks.find((item) => item.reward_type === game);
+  const assignment = rewards.data?.customTasks.find((item) => item.reward_type === game && (extraOnly ? item.task_type === "free" && (!giftId || item.id === giftId) : item.task_type !== "free"));
   const customTask = assignment?.task_type === "free" && !extraOnly ? undefined : assignment;
   const freeGift = extraOnly && customTask?.task_type === "free";
   const task = tasks[game];
@@ -172,7 +172,7 @@ export function DailyRewards({ start, onClose, extraOnly = false }: { start: Dai
     if (!settings) return;
     if (!freeGift) setTaskOpen(true);
     if (!task || !["started", "pending", "verified"].includes(task.status) || (customTask && task.custom_task_id !== customTask.id)) {
-      startTask.mutate({ data: { rewardType: game, ...(assignment?.task_type === "free" && !extraOnly ? { regular: true } : {}) } });
+      startTask.mutate({ data: { rewardType: game, ...(extraOnly && customTask ? { giftId: customTask.id } : !customTask && rewards.data?.customTasks.some((item) => item.reward_type === game && item.task_type === "free") ? { regular: true } : {}) } });
     } else if (task.status !== "verified" && ["automatic", "verified_deposit"].includes(task.verification_method)) {
       submitTask.mutate(task.id);
     }
@@ -260,7 +260,7 @@ export function DailyRewards({ start, onClose, extraOnly = false }: { start: Dai
             </div>
             {game !== "envelope" || envelopeView === "main" ? <RewardWinnersTicker rows={rewards.data?.summary.recent ?? []} accountName={rewards.data?.summary.account?.nickname || rewards.data?.summary.account?.uid || "Member"} reducedMotion={reducedMotion} /> : null}
           </div>
-          {settings ? <RewardTaskDialog open={taskOpen} settings={settings} customTask={customTask} task={task} busy={busy} onOpenChange={setTaskOpen} onStart={() => startTask.mutate({ data: { rewardType: game, ...(assignment?.task_type === "free" && !extraOnly ? { regular: true } : {}) } })} onSubmit={() => { if (task) submitTask.mutate(task.id); }} onDownload={() => void appDownload.download()} /> : null}
+          {settings ? <RewardTaskDialog open={taskOpen} settings={settings} customTask={customTask} task={task} busy={busy} onOpenChange={setTaskOpen} onStart={() => startTask.mutate({ data: { rewardType: game, ...(extraOnly && customTask ? { giftId: customTask.id } : !customTask && rewards.data?.customTasks.some((item) => item.reward_type === game && item.task_type === "free") ? { regular: true } : {}) } })} onSubmit={() => { if (task) submitTask.mutate(task.id); }} onDownload={() => void appDownload.download()} /> : null}
           {criteria ? <RewardCriteriaDialog open={criteriaOpen} criteria={criteria} downloading={appDownload.pending} reviewing={reviewRule.isPending} onReview={(key) => reviewRule.mutate(key)} onOpenChange={setCriteriaOpen} onDownload={() => void appDownload.download()} /> : null}
           <RewardResultDialog claim={result} open={phase === "revealed"} onClose={closeResult} />
         </Dialog.Content>
