@@ -1,12 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { checkDomainLicenseRequest, clearLicenseCache, isLicensedHost, normalizeHost, requiresDomainLicense } from "./license.server";
 import { verifyLicenseResponse } from "./license-signature.server";
+import { readDomainLicense } from "./license-storage.server";
 
 vi.mock("./license-signature.server", () => ({ LICENSE_PUBLIC_KEY: {}, verifyLicenseResponse: vi.fn() }));
+vi.mock("./license-storage.server", () => ({ readDomainLicense: vi.fn(async () => "test-license") }));
 const hubDown: typeof fetch = async () => { throw new Error("offline"); };
 
 describe("domain license lock", () => {
-  beforeEach(() => { clearLicenseCache(); vi.resetAllMocks(); });
+  beforeEach(() => { clearLicenseCache(); vi.resetAllMocks(); vi.mocked(readDomainLicense).mockResolvedValue("test-license"); });
   it("requires a verified response bound to the current request", async () => {
     vi.mocked(verifyLicenseResponse).mockReturnValue({
       context: "LicenseVault.response.v1", key_id: "test", http_status: 200,
@@ -31,6 +33,16 @@ describe("domain license lock", () => {
   it("blocks unsigned approval and unavailable hubs", async () => {
     vi.mocked(verifyLicenseResponse).mockReturnValue(null);
     expect(await isLicensedHost("copy.example", async () => Response.json({ valid: true }))).toBe(false);
+    expect(await isLicensedHost("copy.example", hubDown)).toBe(false);
+  });
+  it("blocks when no server license has been activated", async () => {
+    vi.mocked(readDomainLicense).mockResolvedValue(null);
+    const hub = vi.fn(hubDown);
+    expect(await isLicensedHost("copy.example", hub)).toBe(false);
+    expect(hub).not.toHaveBeenCalled();
+  });
+  it("fails closed when private storage cannot be read", async () => {
+    vi.mocked(readDomainLicense).mockRejectedValue(new Error("offline"));
     expect(await isLicensedHost("copy.example", hubDown)).toBe(false);
   });
   it("returns the original warning with 403 for blocked app operations", async () => {

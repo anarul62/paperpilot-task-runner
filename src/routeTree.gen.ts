@@ -59,6 +59,7 @@ import { Route as WithdrawalChargeRouteImport } from './routes/withdrawal-charge
 import { Route as WithdrawalRecordRouteImport } from './routes/withdrawal-record'
 import { Route as GameSlugRouteImport } from './routes/game.$slug'
 import { Route as MSplatRouteImport } from './routes/m.$'
+import { Route as ApiLicenseActivateRouteImport } from './routes/api/license/activate'
 import { Route as ApiAdminRewardsExportRouteImport } from './routes/api/admin/rewards/export'
 import { Route as ApiPublicAppDownloadRouteImport } from './routes/api/public/app/download'
 import { Route as ApiPublicAstropayNotifyRouteImport } from './routes/api/public/astropay/notify'
@@ -325,6 +326,11 @@ const MSplatRoute = MSplatRouteImport.update({
   path: '/m/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiLicenseActivateRoute = ApiLicenseActivateRouteImport.update({
+  id: '/api/license/activate',
+  path: '/api/license/activate',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiAdminRewardsExportRoute = ApiAdminRewardsExportRouteImport.update({
   id: '/api/admin/rewards/export',
   path: '/api/admin/rewards/export',
@@ -456,6 +462,7 @@ export interface FileRoutesByFullPath {
   '/withdrawal-record': typeof WithdrawalRecordRoute
   '/game/$slug': typeof GameSlugRoute
   '/m/$': typeof MSplatRoute
+  '/api/license/activate': typeof ApiLicenseActivateRoute
   '/api/admin/rewards/export': typeof ApiAdminRewardsExportRoute
   '/api/public/app/download': typeof ApiPublicAppDownloadRoute
   '/api/public/astropay/notify': typeof ApiPublicAstropayNotifyRoute
@@ -523,6 +530,7 @@ export interface FileRoutesByTo {
   '/withdrawal-record': typeof WithdrawalRecordRoute
   '/game/$slug': typeof GameSlugRoute
   '/m/$': typeof MSplatRoute
+  '/api/license/activate': typeof ApiLicenseActivateRoute
   '/api/admin/rewards/export': typeof ApiAdminRewardsExportRoute
   '/api/public/app/download': typeof ApiPublicAppDownloadRoute
   '/api/public/astropay/notify': typeof ApiPublicAstropayNotifyRoute
@@ -591,6 +599,7 @@ export interface FileRoutesById {
   '/withdrawal-record': typeof WithdrawalRecordRoute
   '/game/$slug': typeof GameSlugRoute
   '/m/$': typeof MSplatRoute
+  '/api/license/activate': typeof ApiLicenseActivateRoute
   '/api/admin/rewards/export': typeof ApiAdminRewardsExportRoute
   '/api/public/app/download': typeof ApiPublicAppDownloadRoute
   '/api/public/astropay/notify': typeof ApiPublicAstropayNotifyRoute
@@ -660,6 +669,7 @@ export interface FileRouteTypes {
     | '/withdrawal-record'
     | '/game/$slug'
     | '/m/$'
+    | '/api/license/activate'
     | '/api/admin/rewards/export'
     | '/api/public/app/download'
     | '/api/public/astropay/notify'
@@ -727,6 +737,7 @@ export interface FileRouteTypes {
     | '/withdrawal-record'
     | '/game/$slug'
     | '/m/$'
+    | '/api/license/activate'
     | '/api/admin/rewards/export'
     | '/api/public/app/download'
     | '/api/public/astropay/notify'
@@ -794,6 +805,7 @@ export interface FileRouteTypes {
     | '/withdrawal-record'
     | '/game/$slug'
     | '/m/$'
+    | '/api/license/activate'
     | '/api/admin/rewards/export'
     | '/api/public/app/download'
     | '/api/public/astropay/notify'
@@ -862,6 +874,7 @@ export interface RootRouteChildren {
   WithdrawalRecordRoute: typeof WithdrawalRecordRoute
   GameSlugRoute: typeof GameSlugRoute
   MSplatRoute: typeof MSplatRoute
+  ApiLicenseActivateRoute: typeof ApiLicenseActivateRoute
   ApiAdminRewardsExportRoute: typeof ApiAdminRewardsExportRoute
   ApiPublicAppDownloadRoute: typeof ApiPublicAppDownloadRoute
   ApiPublicAstropayNotifyRoute: typeof ApiPublicAstropayNotifyRoute
@@ -1231,6 +1244,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/license/activate': {
+      id: '/api/license/activate'
+      path: '/api/license/activate'
+      fullPath: '/api/license/activate'
+      preLoaderRoute: typeof ApiLicenseActivateRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/admin/rewards/export': {
       id: '/api/admin/rewards/export'
       path: '/api/admin/rewards/export'
@@ -1390,6 +1410,7 @@ const rootRouteChildren: RootRouteChildren = {
   WithdrawalRecordRoute: WithdrawalRecordRoute,
   GameSlugRoute: GameSlugRoute,
   MSplatRoute: MSplatRoute,
+  ApiLicenseActivateRoute: ApiLicenseActivateRoute,
   ApiAdminRewardsExportRoute: ApiAdminRewardsExportRoute,
   ApiPublicAppDownloadRoute: ApiPublicAppDownloadRoute,
   ApiPublicAstropayNotifyRoute: ApiPublicAstropayNotifyRoute,

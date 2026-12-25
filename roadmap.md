@@ -1,3 +1,8 @@
+# License card activation
+- [x] Add a masked key form to the original card, verify signed domain approval and persist it server-side.
+- [x] All 330 tests pass, including signed response/replay, approval-before-save and private per-domain database access. Actual invalid-input endpoint and desktop/mobile card checked; success reload uses a mocked approval, not a live license.
+- [ ] Real activation and cPanel runtime verification await owner access; do not use or expose the old bundled key.
+
 # ZIP license system and cryptographic upgrade
 - [x] Restore original license screen, images and contact links.
 - [x] Verify pinned Ed25519 signatures and bind each response to its domain, nonce, license key hash, HTTP status and expiry; unsigned responses fail closed.

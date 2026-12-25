@@ -12,7 +12,6 @@ import { LICENSE_PUBLIC_KEY, verifyLicenseResponse } from "./license-signature.s
 import { renderLicenseBlockPage } from "./license-page.server";
 export { renderLicenseBlockPage };
 
-const DEFAULT_LICENSE_KEY = "3YA58-HXH7Z-N3TDU-F4UF8-AT6UX";
 const DEFAULT_LICENSE_VERIFY_URL = "https://agentpanel.us.cc/api/public/v1/licenses/verify";
 
 function env(name: string): string {
@@ -21,7 +20,7 @@ function env(name: string): string {
 
 /** License key — override with LICENSE_KEY in .env. */
 export function getLicenseKey(): string {
-  return env("LICENSE_KEY") || DEFAULT_LICENSE_KEY;
+  return env("LICENSE_KEY");
 }
 /** Hub verify URL — override with LICENSE_VERIFY_URL (full URL) or LICENSE_HUB_URL (base domain) in .env. */
 export function getLicenseVerifyUrl(): string {
@@ -31,7 +30,6 @@ export function getLicenseVerifyUrl(): string {
   if (base) return `${base}/api/public/v1/licenses/verify`;
   return DEFAULT_LICENSE_VERIFY_URL;
 }
-export const LICENSE_KEY = DEFAULT_LICENSE_KEY;
 export const LICENSE_VERIFY_URL = DEFAULT_LICENSE_VERIFY_URL;
 
 export function normalizeHost(hostHeader: string | null | undefined): string {
@@ -62,7 +60,18 @@ export async function isLicensedHost(
   if (isDevHost(host)) return true;
 
   try {
-    const licenseKey = getLicenseKey();
+    const { readDomainLicense } = await import("./license-storage.server");
+    const licenseKey = getLicenseKey() || await readDomainLicense(host);
+    return licenseKey ? await verifyDomainLicenseKey(host, licenseKey, fetcher, now) : false;
+  } catch {
+    return false;
+  }
+}
+
+/** Activation never uses the development-host exemption. */
+export async function verifyDomainLicenseKey(host: string, licenseKey: string,
+  fetcher: typeof fetch = fetch, now: number = Date.now()): Promise<boolean> {
+  try {
     const nonce = randomBytes(24).toString("base64url");
     const res = await fetcher(getLicenseVerifyUrl(), {
       method: "POST",
@@ -83,7 +92,7 @@ export function clearLicenseCache() {}
 
 /** Provider callbacks and managed email endpoints authenticate themselves. */
 export function requiresDomainLicense(path: string): boolean {
-  return !path.startsWith("/lovable/") && !path.startsWith("/api/public/");
+  return path !== "/api/license/activate" && !path.startsWith("/lovable/") && !path.startsWith("/api/public/");
 }
 
 export async function checkDomainLicenseRequest(request: Request, fetcher: typeof fetch = fetch) {

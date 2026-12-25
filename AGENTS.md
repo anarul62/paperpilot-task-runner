@@ -74,3 +74,4 @@ Common findings:
 - VIP configuration uses signed-panel reward permission and optimistic version checks; member progress reads only owner-scoped verified totals, never client balances or simulated wagers.
 
 - Domain licensing uses the ZIP warning screen and pinned Ed25519 response verification bound to domain, key hash, nonce, status and expiry; app request middleware enforces it, while managed email and public provider endpoints retain their own caller verification. Never accept unsigned legacy tokens or cache request verdicts across visitors.
+- License-card activation stores keys per domain in a server-only Cloud table after pinned Hub approval; never embed a default key or return stored keys, because distributed code and visitors must not reveal owner credentials. Keep server environment overrides available for owner maintenance without an unsigned bypass.

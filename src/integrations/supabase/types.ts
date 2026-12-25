@@ -281,6 +281,25 @@ export type Database = {
         }
         Relationships: []
       }
+      domain_license_activations: {
+        Row: {
+          activated_at: string
+          domain: string
+          license_key: string
+        }
+        ComputedFields: never
+        Insert: {
+          activated_at?: string
+          domain: string
+          license_key: string
+        }
+        Update: {
+          activated_at?: string
+          domain?: string
+          license_key?: string
+        }
+        Relationships: []
+      }
       finance_bot_logs: {
         Row: {
           amount: number

@@ -1,0 +1,1 @@
+CREATE TABLE public.domain_license_activations (domain text PRIMARY KEY, license_key text NOT NULL, activated_at timestamptz NOT NULL DEFAULT now()); REVOKE ALL ON public.domain_license_activations FROM anon, authenticated; GRANT SELECT, INSERT, UPDATE ON public.domain_license_activations TO service_role; ALTER TABLE public.domain_license_activations ENABLE ROW LEVEL SECURITY;
