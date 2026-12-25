@@ -32,19 +32,17 @@ beforeEach(() => {
 const base: RewardCriteria = { reward_type: "egg", eligible: false, deposit: 0, referrals: 0, turnover: 0, bet: 0, app_download: false, missing: [], mode: "all", period: "daily", personal_task: false, requirements: [] };
 
 describe("source-project Claim-to-arm flow", () => {
-  it("opens the extra Free egg ticket without deposit criteria and submits the owned session", async () => {
+  it("arms the extra Free egg directly without a requirement ticket and submits the owned session", async () => {
     const id = "00000000-0000-4000-8000-000000000011";
     calls.start.mockResolvedValue({ id, reward_type: "egg", custom_task_id: "00000000-0000-4000-8000-000000000010", task_type: "free", target_value: 1, progress: 1, fixed_reward: 10, status: "verified", verification_method: "automatic", referral_requirement: "signup", referral_min_deposit: 0 });
     mount(true, "egg", { ...base, missing: ["deposit"] }, true, true);
     const claim = await screen.findByRole("button", { name: "দাবি" });
     await waitFor(() => expect(claim).toBeEnabled());
     fireEvent.click(claim);
-    const ticket = await screen.findByTestId("reward-task-dialog");
-    expect(ticket).toHaveTextContent("আপনার জন্য একটি ফ্রি পুরস্কার প্রস্তুত আছে");
+    await waitFor(() => expect(screen.getByRole("button", { name: "Golden egg 2" })).toBeEnabled());
+    expect(screen.queryByTestId("reward-task-dialog")).not.toBeInTheDocument();
     expect(screen.queryByTestId("reward-criteria-dialog")).not.toBeInTheDocument();
     expect(calls.claim).not.toHaveBeenCalled();
-    fireEvent.click(await within(ticket).findByRole("button", { name: "পুরস্কার নিন" }));
-    fireEvent.click(screen.getByRole("button", { name: "দাবি" }));
     fireEvent.click(screen.getByRole("button", { name: "Golden egg 2" }));
     await waitFor(() => expect(calls.claim).toHaveBeenCalledWith({ data: { rewardType: "egg", requestId: expect.any(String), taskSessionId: id } }));
   });

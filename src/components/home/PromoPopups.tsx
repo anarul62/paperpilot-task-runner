@@ -1,7 +1,13 @@
 import { useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { Link } from '@tanstack/react-router';
-import { ChevronRight, X } from 'lucide-react';
+import { Bell, ChevronRight, X } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
+import { useServerFn } from '@tanstack/react-start';
+import { loadMyRewards } from '@/lib/rewards.functions';
+import type { RewardType } from '@/lib/rewards';
+import { ExtraRewardClaims } from './ExtraRewardClaims';
+import { DailyRewards } from './DailyRewards';
 import inviteGift from '@/assets/v81-offer-promo-active_marketing_medium_dxtyjl1.gif.asset.json';
 import envelopeTop from '@/assets/v81-offer-promo-tyjl_hongbao_top.avif.asset.json';
 import couponTitle from '@/assets/v81-offer-promo-img_zkq_title3.avif.asset.json';
@@ -15,13 +21,21 @@ const OFFERS = [
 
 /** Original archive offer artwork; only verified server records can authorize a claim. */
 export function PromoPopups() {
+  const load = useServerFn(loadMyRewards);
+  const rewards = useQuery({ queryKey: ['daily-rewards'], queryFn: () => load(), retry: false, refetchInterval: 30000 });
+  const gifts = rewards.data?.customTasks.filter((task) => task.enabled && task.task_type === 'free') ?? [];
+  const [selected, setSelected] = useState<RewardType | null>(null);
   const [open, setOpen] = useState(false);
   const [step, setStep] = useState('invite');
+  const openGift = (reward: RewardType) => { setOpen(false); setSelected(reward); };
   return <>
-    <button type="button" onClick={() => setOpen(true)} className="mt-3 flex w-full items-center gap-3 rounded-xl border border-home-gold/60 bg-home-surface px-3 py-2 text-left text-xs font-bold text-foreground">
+    <div className="mt-3 flex items-center gap-2 rounded-xl border border-home-gold/60 bg-home-surface px-3 py-2 text-xs font-bold text-foreground">
+    <button type="button" onClick={() => { setStep(gifts.length ? 'gifts' : 'invite'); setOpen(true); }} className="flex min-w-0 flex-1 items-center gap-3 text-left">
       <img src={inviteGift.url} alt="" width={40} height={40} loading="lazy" className="h-10 w-10 object-contain" />
       <span className="flex-1">Rewards & coupons</span><ChevronRight className="h-4 w-4 text-home-gold" />
     </button>
+    {gifts.length ? <button type="button" aria-label="ফ্রি পুরস্কারের নোটিফিকেশন" onClick={() => { const gift = gifts[0]; if (gifts.length === 1 && gift) openGift(gift.reward_type); else { setStep('gifts'); setOpen(true); } }} className="flex min-h-10 shrink-0 items-center gap-1 rounded-full border border-home-gold/40 px-2 text-home-gold"><Bell className="h-4 w-4" /><span aria-live="polite">{gifts.length}</span></button> : null}
+    </div>
     <Dialog.Root open={open} onOpenChange={setOpen}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-[80] bg-background/80 backdrop-blur-sm" />
@@ -29,6 +43,8 @@ export function PromoPopups() {
           <Dialog.Close aria-label="Close offers" className="ml-auto grid h-9 w-9 place-items-center rounded-full border border-home-gold text-home-gold"><X className="h-5 w-5" /></Dialog.Close>
           <Dialog.Title className="mt-2 text-lg font-extrabold text-home-gold">Rewards & coupons</Dialog.Title>
           <Dialog.Description className="mt-2 text-xs text-home-muted">Offer terms and rewards await verification.</Dialog.Description>
+          <button type="button" aria-pressed={step === 'gifts'} onClick={() => setStep('gifts')} className="mt-3 flex w-full items-center justify-center gap-2 rounded-lg border border-home-gold/40 py-2 text-xs font-bold text-home-gold"><Bell className="h-4 w-4" />পুরস্কারের নোটিফিকেশন {gifts.length ? `(${gifts.length})` : ''}</button>
+          {step === 'gifts' ? gifts.length ? <ExtraRewardClaims onSelect={openGift} /> : <p className="mt-4 text-xs text-home-muted">এখন কোনো অতিরিক্ত ফ্রি পুরস্কার নেই</p> : null}
           <div className="my-4 grid grid-cols-3 gap-1">
             {OFFERS.map((offer) => <button key={offer.key} type="button" aria-pressed={step === offer.key} onClick={() => setStep(offer.key)} className={`rounded-lg border px-1 py-2 text-xs font-bold ${step === offer.key ? 'border-home-gold bg-home-gold text-home-bg' : 'border-home-gold/30 text-home-muted'}`}>{offer.label}</button>)}
           </div>
@@ -53,5 +69,6 @@ export function PromoPopups() {
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>
+    {selected ? <DailyRewards start={selected} extraOnly onClose={() => setSelected(null)} /> : null}
   </>;
 }

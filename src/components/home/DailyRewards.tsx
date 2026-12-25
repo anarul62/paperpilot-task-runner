@@ -98,7 +98,10 @@ export function DailyRewards({ start, onClose, extraOnly = false }: { start: Dai
     mutationFn: startTaskFn,
     onSuccess: (created) => {
       setTasks((current) => ({ ...current, [created.reward_type]: created }));
-      setTaskOpen(true);
+      if (extraOnly && created.task_type === "free" && created.status === "verified") {
+        setTaskOpen(false);
+        if (created.reward_type === "egg") setArmed(true);
+      } else if (!extraOnly) setTaskOpen(true);
       // Real progress is read as soon as the ticket opens, so the bar never starts at a stale zero.
       if (created.status === "started" && created.verification_method === "automatic") submitTask.mutate(created.id);
     },
@@ -167,7 +170,7 @@ export function DailyRewards({ start, onClose, extraOnly = false }: { start: Dai
   };
   const openTask = () => {
     if (!settings) return;
-    setTaskOpen(true);
+    if (!freeGift) setTaskOpen(true);
     if (!task || !["started", "pending", "verified"].includes(task.status) || (customTask && task.custom_task_id !== customTask.id)) {
       startTask.mutate({ data: { rewardType: game, ...(assignment?.task_type === "free" && !extraOnly ? { regular: true } : {}) } });
     } else if (task.status !== "verified" && ["automatic", "verified_deposit"].includes(task.verification_method)) {
@@ -216,7 +219,7 @@ export function DailyRewards({ start, onClose, extraOnly = false }: { start: Dai
   };
   const busy = startTask.isPending || submitTask.isPending || appDownload.pending;
   const ticketOpen = taskOpen || criteriaOpen;
-  const claiming = claim.isPending || phase === "playing";
+  const claiming = claim.isPending || phase === "playing" || (extraOnly && busy);
   const canSelectEgg = Boolean(settings?.enabled && !claiming && phase === "idle" && armed);
   const primaryLabel = result ? "Come back tomorrow" : "Claim";
   const selectEgg = (eggIndex: number) => {

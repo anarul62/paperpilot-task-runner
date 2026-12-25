@@ -2,12 +2,12 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { loadMyRewards } from "@/lib/rewards.functions";
-import { money, REWARD_LABELS, type RewardType } from "@/lib/rewards";
+import { REWARD_LABELS, type RewardType } from "@/lib/rewards";
 import { DailyRewards } from "./DailyRewards";
 import { DAILY_REWARD_TABS } from "./daily-reward-art";
 
 /** Uses owner-scoped Cloud assignments; opening this gift never credits the wallet. */
-export function ExtraRewardClaims() {
+export function ExtraRewardClaims({ onSelect }: { onSelect?: (reward: RewardType) => void }) {
   const load = useServerFn(loadMyRewards);
   const rewards = useQuery({ queryKey: ["daily-rewards"], queryFn: () => load(), retry: false });
   const [selected, setSelected] = useState<RewardType | null>(null);
@@ -18,9 +18,9 @@ export function ExtraRewardClaims() {
       <h2 className="text-center text-sm font-extrabold text-home-gold">আপনার অতিরিক্ত ফ্রি পুরস্কার</h2>
       <p className="mt-1 text-center text-xs text-home-muted">এটি দৈনিক পুরস্কারের বাইরে অ্যাডমিনের দেওয়া উপহার</p>
       <div className="mt-3 grid gap-2">
-        {gifts.map((gift) => <button key={gift.id} type="button" aria-label={`অতিরিক্ত ${REWARD_LABELS[gift.reward_type]} দাবি করুন`} onClick={() => setSelected(gift.reward_type)} className="flex min-h-14 items-center justify-between gap-3 rounded-xl border border-home-gold/40 bg-home-surface px-3 py-2 text-sm font-bold text-home-gold">
+        {gifts.map((gift) => <button key={gift.id} type="button" aria-label={`অতিরিক্ত ${REWARD_LABELS[gift.reward_type]} দাবি করুন`} onClick={() => onSelect ? onSelect(gift.reward_type) : setSelected(gift.reward_type)} className="flex min-h-14 items-center justify-between gap-3 rounded-xl border border-home-gold/40 bg-home-surface px-3 py-2 text-sm font-bold text-home-gold">
           <img src={DAILY_REWARD_TABS.find((item) => item.id === gift.reward_type)?.icon} alt="" width={48} height={40} className="h-10 w-12 object-contain" />
-          <span className="min-w-0 flex-1 text-left" translate="no">{REWARD_LABELS[gift.reward_type]} · {money(gift.reward_amount)}</span>
+          <span className="min-w-0 flex-1 text-left" translate="no">{REWARD_LABELS[gift.reward_type]}</span>
           <span>দাবি করুন</span>
         </button>)}
       </div>

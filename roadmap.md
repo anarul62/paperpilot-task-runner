@@ -1,3 +1,8 @@
+# Extra gift notifications
+- [x] Move extra gifts inside Rewards & coupons with notification access on Home and Reward Center.
+- [x] Open original claim popup directly, hide pre-claim amount and preserve verified settlement.
+- [x] All 267 tests, lint and latest build passed; mocked Home (393px) and Reward Center (393/1280px) verified notification, internal gift list without amount, direct claim, result and notification removal. No live member gift claimed.
+
 # Separate UID Free reward fix
 - [x] Separate administrator Free gifts from normal deposit/task criteria and claim quotas, preserving ownership, expiry and duplicate protection. Ordinary and Free sessions coexist; stale ordinary tickets are retired on restart.
 - [x] Show an extra claim entry on Home and Reward Center using the original Golden Egg popup.
