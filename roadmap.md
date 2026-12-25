@@ -1,11 +1,13 @@
 # Current reward task upgrade
+- [x] Continue unfinished reward work after the domain request; active sender notify.lz0cbbb4b3.lastzone.games matched to the managed helper.
 - [x] Convert long member IDs to numeric sequential UIDs; retain private old-to-new mapping and linked records.
 - [x] Move claim requirements off the game view into the reference crown/ribbon popup.
 - [x] Add global tick rules for deposit, referral/depositor referral, app download, turnover and daily bet, with daily/lifetime counting.
 - [x] Expand UID tasks to all three rewards and deposit/referral/qualified referral/bet/category bet/turnover/download/custom/free channels.
-- [ ] Finish deposit-channel selection, daily/one-time task enforcement, advanced task channels and safe app-download tracking.
-- [ ] Verify admin rule saves, member ticket actions, numeric registration and retained support/referral links; run all tests and lint.
-- [ ] UID-task rule combination: keep both global and personal conditions until the owner chooses whether personal rules replace global rules.
+- [x] Finish deposit-channel selection, daily/one-time task enforcement, advanced task channels, social/custom review context and shared app-download tracking. App-download personal tasks always pay once; cancelled installs/instructions do not qualify.
+- [x] Verify rule save/retry through focused UI tests and real PostgreSQL rules; 228 tests and lint passed. Temporary-member desktop/mobile ticket, deposit navigation and numeric UID checked. Live old UID mappings/support/referral/claim links have zero mismatches, and test wallet remained unchanged.
+- [ ] Owner-panel browser saves/reviews remain unchecked: waits for an approved signed panel session; test-member identity cannot grant panel access.
+- [x] UID-task rule combination: both global and personal conditions remain the default. An explicit per-reward administrator switch allows the owner to choose replacement without silently bypassing global rules.
 
 # Complete platform controls
 - [x] Add a read-only Reward & Turnover Audit History tab with action filtering and cursor pagination over existing audit records; signed panel and reward permission checks precede reads, and only allowlisted operational details reach the screen. No balances, history or provider locks changed.
@@ -44,7 +46,7 @@
 - [x] Disable unsafe legacy sign-in and unverified payment entry points.
 - [x] Check public desktop/mobile pages, tests, lint and typecheck.
 - [x] Prepare managed app email sending and verify protected preview access.
-- [ ] Email delivery: sender notify.lz8e819bc3.lastzone.games is active and matches the managed helper. Actual delivery still waits for publication and an expected event-specific template/recipient.
+- [ ] Email delivery: current sender notify.lz0cbbb4b3.lastzone.games is active and matches the managed helper. Actual delivery still waits for publication and an expected event-specific template/recipient.
 - [x] Mobile account activation: live test-account signup and subsequent login succeed without OTP/SMS. Weak-password rejection now shows the actual reason rather than a false length error and clears on editing. Optional referral linking remains; numbers are unverified login names and these accounts cannot use SMS/email password recovery.
 - [ ] Private member flows: waiting for a verified user to sign in; temporary test-account approval was unavailable.
 - [ ] Administrator activation: waiting for the owner email and verified ownership; legacy administrator sign-in remains disabled.

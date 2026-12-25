@@ -10,23 +10,17 @@ import pmService from "@/assets/v81-restored-pm-service.png.asset.json";
 import pmLogout from "@/assets/v81-restored-pm-logout.png.asset.json";
 import profileMenuBg from "@/assets/v81-restored-profile-menu-bg.png.asset.json";
 import { SideMenu } from "@/components/home/SideMenu";
-import { getBalance, getCurrentAccount, logout, refreshBalanceFromDb } from "@/lib/user-data";
-import { getSiteConfig } from "@/lib/site.functions";
+import { getBalance, getCurrentAccount, logout, refreshBalanceFromDb, restoreSessionFromDb } from "@/lib/user-data";
 import { LanguageSelector } from '@/components/LanguageSelector';
-import { promptInstall } from "@/lib/pwa-install";
+import { useAppDownload } from "@/hooks/use-app-download";
 
 
 
 export function DownloadAppBar() {
   const brand = useBranding();
   const [open, setOpen] = useState(true);
-  const [apkUrl, setApkUrl] = useState("");
+  const appDownload = useAppDownload();
 
-  useEffect(() => {
-    getSiteConfig()
-      .then((c) => setApkUrl(c.apkUrl))
-      .catch(() => undefined);
-  }, []);
 
   if (!open) return null;
 
@@ -51,16 +45,8 @@ export function DownloadAppBar() {
       </div>
       <button
         type="button"
-        onClick={() => {
-          void (async () => {
-            if (await promptInstall()) return;
-            if (apkUrl) {
-              window.location.href = apkUrl;
-              return;
-            }
-            toast.info("ব্রাউজার মেনু থেকে \"Add to Home Screen\" চাপুন");
-          })();
-        }}
+        onClick={() => { void appDownload.download(); }}
+        disabled={appDownload.pending}
         className="relative flex shrink-0 items-center gap-1 overflow-hidden rounded-full bg-home-blue px-3 py-1.5 text-[12px] font-bold text-foreground shadow-[0_0_14px_-2px_var(--home-blue)] animate-dl-pulse active:scale-95"
       >
         <Download className="h-3.5 w-3.5 animate-dl-bounce" />
@@ -89,13 +75,14 @@ export function HomeHeader() {
   const [photo, setPhoto] = useState(defaultAvatar.url);
 
   useEffect(() => {
-    const acc = getCurrentAccount();
-    setLoggedIn(Boolean(acc));
-    if (acc?.avatar) setPhoto(acc.avatar);
-    setBalance(getBalance());
-    void refreshBalanceFromDb().then((v) => {
-      if (v !== null) setBalance(v);
-    });
+    let active = true;
+    restoreSessionFromDb().then((acc) => {
+      if (!active) return;
+      setLoggedIn(Boolean(acc));
+      setPhoto(acc?.avatar || defaultAvatar.url);
+      setBalance(acc?.balance ?? 0);
+    }).catch(() => { if (active) setLoggedIn(false); });
+    return () => { active = false; };
   }, []);
   const [menuOpen, setMenuOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);

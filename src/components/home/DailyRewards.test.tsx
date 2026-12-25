@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 const calls = vi.hoisted(() => ({ load: vi.fn(), claim: vi.fn(), start: vi.fn(), submit: vi.fn(), download: vi.fn() }));
 vi.mock("@tanstack/react-start", () => ({ useServerFn: (fn: unknown) => fn }));
 vi.mock("@tanstack/react-router", () => ({ Link: ({ children, to, ...props }: { children: ReactNode; to: string }) => <a href={to} {...props}>{children}</a> }));
-vi.mock("@/lib/rewards.functions", () => ({ loadMyRewards: calls.load, claimMyReward: calls.claim, startMyRewardTask: calls.start, submitMyRewardTask: calls.submit }));
+vi.mock("@/lib/rewards.functions", () => ({ loadMyRewards: calls.load, claimMyReward: calls.claim, startMyRewardTask: calls.start, submitMyRewardTask: calls.submit, requestMyRewardRuleReview: vi.fn() }));
 vi.mock("@/lib/user-data", () => ({ refreshBalanceFromDb: vi.fn() }));
 vi.mock("@/hooks/use-app-download", () => ({ useAppDownload: () => ({ download: calls.download, pending: false }) }));
 import { DailyRewards } from "./DailyRewards";
@@ -33,7 +33,7 @@ const base: RewardCriteria = { reward_type: "egg", eligible: false, deposit: 0, 
 
 describe("source-project Claim-to-arm flow", () => {
   it("records the one-time app download from the ticket instead of crediting anything", async () => {
-    mount(false, "egg", { ...base, missing: ["app_download"], requirements: [{ key: "app_download", done: false, target: 1, progress: 0, amount: 0 }] });
+    mount(false, "egg", { ...base, missing: ["app_download"], requirements: [{ key: "app_download", done: false, target: 1, progress: 0, amount: 0, rule_key: "", title: "", url: "" }] });
     const claim = await screen.findByRole("button", { name: "দাবি" });
     await waitFor(() => expect(claim).toBeEnabled());
     fireEvent.click(claim);
@@ -43,7 +43,7 @@ describe("source-project Claim-to-arm flow", () => {
     expect(calls.claim).not.toHaveBeenCalled();
   });
   it("does not arm or submit a claim when the verified deposit criterion is incomplete", async () => {
-    mount(false, "egg", { ...base, reward_type: "egg", missing: ["deposit"], requirements: [{ key: "deposit", done: false, target: 100, progress: 0, amount: 100 }] });
+    mount(false, "egg", { ...base, reward_type: "egg", missing: ["deposit"], requirements: [{ key: "deposit", done: false, target: 100, progress: 0, amount: 100, rule_key: "", title: "", url: "" }] });
     const claim = await screen.findByRole("button", { name: "দাবি" });
     await waitFor(() => expect(claim).toBeEnabled());
     expect(screen.queryByText(/ক্লেইমের শর্ত/)).not.toBeInTheDocument();
@@ -57,7 +57,7 @@ describe("source-project Claim-to-arm flow", () => {
     expect(calls.claim).not.toHaveBeenCalled();
   });
   it("does not start envelope rain when required valid referrals are missing", async () => {
-    mount(false, "envelope", { ...base, reward_type: "envelope", deposit: 200, referrals: 9, missing: ["referrals"], requirements: [{ key: "deposit", done: true, target: 200, progress: 200, amount: 200 }, { key: "valid_referrals", done: false, target: 10, progress: 9, amount: 200 }] });
+    mount(false, "envelope", { ...base, reward_type: "envelope", deposit: 200, referrals: 9, missing: ["referrals"], requirements: [{ key: "deposit", done: true, target: 200, progress: 200, amount: 200, rule_key: "", title: "", url: "" }, { key: "valid_referrals", done: false, target: 10, progress: 9, amount: 200, rule_key: "", title: "", url: "" }] });
     const claim = await screen.findByRole("button", { name: "দাবি" });
     await waitFor(() => expect(claim).toBeEnabled());
     fireEvent.click(claim);

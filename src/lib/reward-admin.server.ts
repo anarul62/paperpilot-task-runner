@@ -35,7 +35,7 @@ export async function listRewardTaskReviews() {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { data: tasks, error } = await supabaseAdmin
     .from("reward_task_sessions")
-    .select("id,user_id,reward_type,status,verification_method,created_at,submitted_at,expires_at")
+    .select("id,user_id,reward_type,status,verification_method,created_at,submitted_at,expires_at,task_type,rule_key,custom_task_id,target_value,progress")
     .in("status", ["started", "pending", "verified"])
     .order("created_at", { ascending: false })
     .limit(100);
@@ -47,11 +47,26 @@ export async function listRewardTaskReviews() {
     : { data: [], error: null };
   if (accountError) throw new Error("Task account data is unavailable");
   const byUser = new Map((accounts ?? []).map((account) => [account.user_id, account]));
-  return rows.map((row) => ({
-    ...row,
-    uid: byUser.get(row.user_id)?.uid ?? "",
-    nickname: byUser.get(row.user_id)?.nickname ?? "",
-  }));
+  const { data: settings, error: settingsError } = await supabaseAdmin.from("reward_settings").select("reward_type,advanced_rules");
+  if (settingsError) throw new Error("Task instructions are unavailable");
+  const { advancedRulesSchema } = await import("./advanced-reward-rules");
+  const rules = new Map((settings ?? []).map((setting) => [setting.reward_type, advancedRulesSchema.parse(setting.advanced_rules ?? [])]));
+  const customIds = [...new Set(rows.flatMap((row) => row.custom_task_id ? [row.custom_task_id] : []))];
+  const { data: assignments, error: assignmentError } = customIds.length ? await supabaseAdmin.from("reward_custom_tasks").select("id,title,instructions,task_url").in("id", customIds) : { data: [], error: null };
+  if (assignmentError) throw new Error("Task instructions are unavailable");
+  const byAssignment = new Map((assignments ?? []).map((assignment) => [assignment.id, assignment]));
+  return rows.map((row) => {
+    const rule = rules.get(row.reward_type)?.find((item) => item.key === row.rule_key);
+    const assignment = row.custom_task_id ? byAssignment.get(row.custom_task_id) : undefined;
+    return {
+      ...row,
+      title: assignment?.title || rule?.title || row.task_type,
+      instructions: assignment?.instructions ?? "",
+      task_url: assignment?.task_url || rule?.url || "",
+      uid: byUser.get(row.user_id)?.uid ?? "",
+      nickname: byUser.get(row.user_id)?.nickname ?? "",
+    };
+  });
 }
 
 export async function listExtraRewardTaskRows(page: number): Promise<{ tasks: AdminExtraRewardTask[]; total: number }> {

@@ -14,7 +14,7 @@ import { eggRevealDuration } from "./use-egg-reveal";
 import sourceCard from "@/assets/source-card-red.png.asset.json";
 import { RewardCountdown } from "./RewardCountdown";
 import { RewardWinnersTicker } from "./RewardWinnersTicker";
-import { claimMyReward, loadMyRewards, startMyRewardTask, submitMyRewardTask } from "@/lib/rewards.functions";
+import { claimMyReward, loadMyRewards, startMyRewardTask, submitMyRewardTask, requestMyRewardRuleReview } from "@/lib/rewards.functions";
 import { parseRewardClaimResponse, rewardError, money, type RewardClaim, type RewardTask } from "@/lib/rewards";
 import { extraTaskProgressPercent } from "@/lib/reward-extra-tasks";
 import { refreshBalanceFromDb } from "@/lib/user-data";
@@ -29,6 +29,7 @@ export function DailyRewards({ start, onClose }: { start: DailyGame; onClose: ()
   const startTaskFn = useServerFn(startMyRewardTask);
   const submitTaskFn = useServerFn(submitMyRewardTask);
   const claimFn = useServerFn(claimMyReward);
+  const reviewFn = useServerFn(requestMyRewardRuleReview);
   const [game, setGame] = useState(start);
   const [selectedEgg, setSelectedEgg] = useState<number | null>(null);
   const [armed, setArmed] = useState(false);
@@ -49,8 +50,7 @@ export function DailyRewards({ start, onClose }: { start: DailyGame; onClose: ()
   const taskVerified = task?.status === "verified" && (!customTask || task.custom_task_id === customTask.id);
   const needsTask = Boolean(settings?.task_required || customTask);
   const taskTarget = task?.target_value || customTask?.target_value || 0;
-  // A personal (UID) task is that member's own condition, so the general rules do not also apply to it.
-  const criteriaBlocked = Boolean(criteria && !criteria.eligible && !customTask);
+  const criteriaBlocked = Boolean(criteria && !criteria.eligible && !(customTask && settings?.personal_task_override));
   const taskPercent = taskVerified ? 100 : needsTask ? extraTaskProgressPercent(task?.progress ?? 0, taskTarget || 1) : criteria && criteriaBlocked ? requirementsPercent(criteria.requirements.filter((row) => row.key !== "wallet"), criteria.mode) : 0;
   const animated = settings?.animation_enabled !== false && !reducedMotion;
   const index = DAILY_REWARD_TABS.findIndex((item) => item.id === game);
@@ -137,6 +137,12 @@ export function DailyRewards({ start, onClose }: { start: DailyGame; onClose: ()
     },
   });
 
+  const reviewRule = useMutation({
+    mutationFn: async (ruleKey: string) => reviewFn({ data: { rewardType: game, ruleKey } }),
+    onSuccess: () => { toast.info("কাজটি অ্যাডমিনের অনুমোদনের জন্য জমা হয়েছে।"); void queryClient.invalidateQueries({ queryKey: ["daily-rewards"] }); },
+    onError: () => toast.error("কাজটি জমা দেওয়া যায়নি। আবার চেষ্টা করুন।"),
+  });
+
   const resetGame = () => {
     setSelectedEgg(null);
     setArmed(false);
@@ -173,12 +179,12 @@ export function DailyRewards({ start, onClose }: { start: DailyGame; onClose: ()
       toast.info("This reward is currently disabled");
       return;
     }
-    if (needsTask && !taskVerified) {
-      openTask();
-      return;
-    }
     if (criteriaBlocked) {
       setCriteriaOpen(true);
+      return;
+    }
+    if (needsTask && !taskVerified) {
+      openTask();
       return;
     }
     if (game === "egg" && eggIndex === undefined) {
@@ -246,7 +252,7 @@ export function DailyRewards({ start, onClose }: { start: DailyGame; onClose: ()
             {game !== "envelope" || envelopeView === "main" ? <RewardWinnersTicker rows={rewards.data?.summary.recent ?? []} accountName={rewards.data?.summary.account?.nickname || rewards.data?.summary.account?.uid || "Member"} reducedMotion={reducedMotion} /> : null}
           </div>
           {settings ? <RewardTaskDialog open={taskOpen} settings={settings} customTask={customTask} task={task} busy={busy} onOpenChange={setTaskOpen} onStart={() => startTask.mutate({ data: { rewardType: game } })} onSubmit={() => { if (task) submitTask.mutate(task.id); }} onDownload={() => void appDownload.download()} /> : null}
-          {criteria ? <RewardCriteriaDialog open={criteriaOpen} criteria={criteria} downloading={appDownload.pending} onOpenChange={setCriteriaOpen} onDownload={() => void appDownload.download()} /> : null}
+          {criteria ? <RewardCriteriaDialog open={criteriaOpen} criteria={criteria} downloading={appDownload.pending} reviewing={reviewRule.isPending} onReview={(key) => reviewRule.mutate(key)} onOpenChange={setCriteriaOpen} onDownload={() => void appDownload.download()} /> : null}
           <RewardResultDialog claim={result} open={phase === "revealed"} onClose={closeResult} />
         </Dialog.Content>
       </Dialog.Portal>

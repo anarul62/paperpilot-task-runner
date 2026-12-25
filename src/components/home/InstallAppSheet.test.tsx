@@ -1,3 +1,4 @@
+vi.mock("@/hooks/use-app-download", () => ({ useAppDownload: () => ({ download: vi.fn(), pending: false }) }));
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("@/lib/branding", () => ({ useBranding: () => ({ siteName: "Test site", icon: "icon.png" }) }));

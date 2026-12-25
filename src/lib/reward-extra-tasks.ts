@@ -38,9 +38,10 @@ export function channelOf(task: { task_type: ExtraTaskType; referral_requirement
 /** Fields a channel choice fixes; amounts the administrator typed are kept where the channel uses them. */
 export function channelFields(channel: TaskChannel, current: { target_value: number; referral_min_deposit: number }) {
   const task_type: ExtraTaskType = channel === "valid_referral" ? "referral" : channel;
+  const referral_requirement: "deposit" | "signup" = channel === "valid_referral" ? REFERRAL_DEPOSIT : REFERRAL_SIGNUP;
   return {
     task_type,
-    referral_requirement: channel === "valid_referral" ? REFERRAL_DEPOSIT : REFERRAL_SIGNUP,
+    referral_requirement,
     referral_min_deposit: channel === "valid_referral" ? Math.max(current.referral_min_deposit, 1) : 0,
     target_value: FIXED_TARGET_TYPES.includes(task_type) ? 1 : current.target_value,
   };

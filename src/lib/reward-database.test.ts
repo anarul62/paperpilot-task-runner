@@ -47,7 +47,7 @@ beforeAll(async () => {
     CREATE TABLE public.game_bet_logs(user_id uuid,phone text NOT NULL DEFAULT '',bet_amount numeric NOT NULL DEFAULT 0,created_at timestamptz NOT NULL DEFAULT now());
     CREATE TABLE public.withdrawal_requests(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),user_id uuid,amount numeric NOT NULL,status text NOT NULL DEFAULT 'pending');
   `);
-  for (const file of ["0002_create_secure_reward_control.sql", "0004_uid_extra_reward_tasks.sql", "0007_reward_criteria_and_turnover.sql", "0008_turnover_atomic_events_and_rule_saves.sql", "0009_turnover_withdrawal_release_guard.sql", "0012_reward_tick_rules_and_task_channels.sql", "0013_advanced_reward_channels_and_recurrence.sql"]) {
+  for (const file of ["0002_create_secure_reward_control.sql", "0004_uid_extra_reward_tasks.sql", "0007_reward_criteria_and_turnover.sql", "0008_turnover_atomic_events_and_rule_saves.sql", "0009_turnover_withdrawal_release_guard.sql", "0012_reward_tick_rules_and_task_channels.sql", "0013_advanced_reward_channels_and_recurrence.sql", "0014_app_download_tasks_once.sql"]) {
     await database.exec(readFileSync(join(process.cwd(), "drizzle/migrations", file), "utf8"));
   }
   await database.exec(`CREATE SEQUENCE public.app_account_uid_seq START WITH 1000000;
@@ -156,10 +156,14 @@ describe("real PostgreSQL reward and turnover invariants", () => {
   it("reward settings and their audit record save together", async () => fixture(async (sql) => {
     await sql`select public.save_reward_control('{"reward_type":"wheel","minimum_deposit":200,"minimum_referrals":10}'::jsonb,'test-admin')`;
     const [setting] = await sql`select minimum_deposit,minimum_referrals from public.reward_settings where reward_type='wheel'`;
+    await sql`select public.save_reward_control('{"reward_type":"wheel","advanced_rules":[{"key":"rounds","type":"rounds","target":3}],"claim_repeat_mode":"once"}'::jsonb,'test-admin')`;
+    const [advanced] = await sql`select advanced_rules,claim_repeat_mode from public.reward_settings where reward_type='wheel'`;
+    expect(advanced?.["advanced_rules"]).toEqual([{ key: "rounds", type: "rounds", target: 3 }]);
+    expect(advanced?.["claim_repeat_mode"]).toBe("once");
     const [audit] = await sql`select count(*) as count from public.reward_audit_log where actor='test-admin'`;
     expect(Number(setting?.["minimum_deposit"])).toBe(200);
     expect(Number(setting?.["minimum_referrals"])).toBe(10);
-    expect(Number(audit?.["count"])).toBe(1);
+    expect(Number(audit?.["count"])).toBe(2);
   }));
   it("checks turnover again on withdrawal release but allows rejection", async () => fixture(async (sql) => {
     await sql`insert into public.withdrawal_requests(user_id,amount) values(${userId},100)`;
@@ -269,6 +273,18 @@ describe("real PostgreSQL reward and turnover invariants", () => {
     await sql`update public.reward_custom_tasks set enabled=true where user_id=${userId}`;
     await expect(sql.savepoint(async (tx) => { await tx`select public.start_reward_task('wheel')`; })).rejects.toThrow("One-time task already claimed");
   }));
+  it("an app download personal task always pays once, even if daily is requested", async () => fixture(async (sql) => {
+    await sql`update public.reward_settings set personal_task_override=true where reward_type='wheel'`;
+    await sql`insert into public.reward_custom_tasks(user_id,reward_type,task_type,target_value,reward_amount,repeat_mode,created_by) values(${userId},'wheel','app_download',1,10,'daily','test-admin')`;
+    const [mode] = await sql`select repeat_mode from public.reward_custom_tasks where user_id=${userId}`;
+    expect(mode?.["repeat_mode"]).toBe("once");
+    await sql`select public.mark_app_download()`;
+    const [task] = await sql`select public.start_reward_task('wheel')->>'id' as id`;
+    await sql`select public.submit_reward_task(${String(task?.["id"])}::uuid)`;
+    await sql`select public.claim_reward('wheel',gen_random_uuid(),${String(task?.["id"])}::uuid)`;
+    await sql`update public.reward_custom_tasks set enabled=true,repeat_mode='daily' where user_id=${userId}`;
+    await expect(sql.savepoint(async (tx) => { await tx`select public.start_reward_task('wheel')`; })).rejects.toThrow("One-time task already claimed");
+  }));
   it("personal tasks keep the general claim criteria unless the administrator enables an override", async () => fixture(async (sql) => {
     await sql`insert into public.reward_custom_tasks(user_id,reward_type,task_type,target_value,reward_amount,created_by) values(${userId},'wheel','free',1,25,'test-admin')`;
     const [task] = await sql`select public.start_reward_task('wheel')->>'id' as id`;
@@ -286,6 +302,18 @@ describe("real PostgreSQL reward and turnover invariants", () => {
     await sql`insert into public.verified_turnover_events(user_id,provider,event_id,category,stake,contribution,qualifying_amount,occurred_at) values(${userId},'other-provider','round-1','sports',200,100,200,now())`;
     await expect(sql.savepoint(async (tx) => { await tx`select public.claim_reward('wheel',gen_random_uuid())`; })).rejects.toThrow("Reward criteria incomplete");
     await sql`insert into public.verified_turnover_events(user_id,provider,event_id,category,stake,contribution,qualifying_amount,occurred_at) values(${userId},'real-provider','round-2','slots',100,100,100,now())`;
+    await sql`select public.claim_reward('wheel',gen_random_uuid())`;
+  }));
+  it("first deposit rules never substitute a later deposit from the selected channel", async () => fixture(async (sql) => {
+    await sql`update public.reward_settings set require_deposit=false,advanced_rules='[{"key":"first","type":"first_deposit","target":100,"deposit_channel":"bkash"}]' where reward_type='wheel'`;
+    await sql`insert into public.deposit_orders(user_id,amount,credited,status,method_label,created_at) values(${userId},50,true,'paid','bkash',now()-interval '1 minute'),(${userId},200,true,'paid','bkash',now())`;
+    await expect(sql.savepoint(async (tx) => { await tx`select public.claim_reward('wheel',gen_random_uuid())`; })).rejects.toThrow("Reward criteria incomplete");
+  }));
+  it("verified bet count requires the configured number, not just a large stake", async () => fixture(async (sql) => {
+    await sql`update public.reward_settings set require_deposit=false,advanced_rules='[{"key":"rounds","type":"rounds","target":2}]' where reward_type='wheel'`;
+    await sql`insert into public.verified_turnover_events(user_id,provider,event_id,category,stake,contribution,qualifying_amount,occurred_at) values(${userId},'provider','count-1','slots',1000,100,1000,now())`;
+    await expect(sql.savepoint(async (tx) => { await tx`select public.claim_reward('wheel',gen_random_uuid())`; })).rejects.toThrow("Reward criteria incomplete");
+    await sql`insert into public.verified_turnover_events(user_id,provider,event_id,category,stake,contribution,qualifying_amount,occurred_at) values(${userId},'provider','count-2','slots',1,100,1,now())`;
     await sql`select public.claim_reward('wheel',gen_random_uuid())`;
   }));
   it("login streak requires consecutive days and cannot be inflated by repeated sessions", async () => fixture(async (sql) => {

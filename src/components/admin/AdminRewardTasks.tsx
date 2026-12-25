@@ -18,6 +18,13 @@ export type AdminRewardTask = {
   expires_at: string;
   uid: string;
   nickname: string;
+  task_type: string;
+  rule_key: string;
+  title: string;
+  instructions: string;
+  task_url: string;
+  target_value: number;
+  progress: number;
 };
 
 export function AdminRewardTasks({ tasks }: { tasks: AdminRewardTask[] }) {
@@ -28,6 +35,7 @@ export function AdminRewardTasks({ tasks }: { tasks: AdminRewardTask[] }) {
     onSuccess: () => {
       toast.success("Task review saved");
       void queryClient.invalidateQueries({ queryKey: ["reward-admin"] });
+      void queryClient.invalidateQueries({ queryKey: ["daily-rewards"] });
     },
     onError: () => toast.error("Task review failed"),
   });
@@ -41,7 +49,11 @@ export function AdminRewardTasks({ tasks }: { tasks: AdminRewardTask[] }) {
             <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
               <div className="min-w-0">
                 <p className="font-bold">{isRewardType(task.reward_type) ? REWARD_LABELS[task.reward_type] : task.reward_type} · {task.nickname || "Member"}</p>
-                <p className="mt-1 break-all text-xs">UID: {task.uid || task.user_id} · Session: {task.id}</p>
+                <p className="mt-1 break-all text-xs">UID: {task.uid || "Unavailable"} · Session: {task.id}</p>
+                <p className="mt-1 text-sm font-bold">{task.title} · {task.task_type} {task.rule_key ? `(${task.rule_key})` : ""}</p>
+                {task.instructions ? <p className="mt-1 whitespace-pre-wrap text-xs">{task.instructions}</p> : null}
+                {task.task_url ? <a href={task.task_url} target="_blank" rel="noopener noreferrer" className="mt-1 inline-block break-all text-xs underline">View task link</a> : null}
+                <p className="mt-1 text-xs">Progress: {task.progress} / {task.target_value}</p>
                 <p className="mt-1 text-xs capitalize">Status: {task.status} · Method: {task.verification_method}</p>
                 <p className="mt-1 text-xs">Created: {new Date(task.created_at).toLocaleString("bn-BD")} · Expires: {new Date(task.expires_at).toLocaleString("bn-BD")}</p>
               </div>

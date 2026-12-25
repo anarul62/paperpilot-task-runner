@@ -99,6 +99,13 @@
       "when": 1798166384781,
       "tag": "0013_advanced_reward_channels_and_recurrence",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1798167082615,
+      "tag": "0014_app_download_tasks_once",
+      "breakpoints": true
     }
   ]
 }

@@ -34,14 +34,21 @@ export function subscribeInstallReady(fn: (ready: boolean) => void): () => void 
   return () => listeners.delete(fn);
 }
 
-/** Shows the browser's own install prompt. Returns true if it was shown. */
-export async function promptInstall(): Promise<boolean> {
-  if (!deferred) return false;
+export type InstallPromptResult = "accepted" | "dismissed" | "unavailable";
+
+/** Distinguishes acceptance from cancellation so a dismissed prompt never completes a download task. */
+export async function promptInstallResult(): Promise<InstallPromptResult> {
+  if (!deferred) return "unavailable";
   const event = deferred;
   deferred = null;
   await event.prompt();
-  await event.userChoice.catch(() => undefined);
-  return true;
+  const choice = await event.userChoice.catch(() => ({ outcome: "dismissed" }));
+  return choice.outcome === "accepted" ? "accepted" : "dismissed";
+}
+
+/** Compatibility helper for existing callers that only need to know if a prompt was shown. */
+export async function promptInstall(): Promise<boolean> {
+  return (await promptInstallResult()) !== "unavailable";
 }
 
 /** True when running as the installed standalone app. */

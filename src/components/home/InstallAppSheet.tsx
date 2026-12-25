@@ -1,16 +1,15 @@
 import { useEffect, useState } from "react";
 import { X } from "lucide-react";
-import { toast } from "sonner";
 import { useBranding } from "@/lib/branding";
-import { getSiteConfig } from "@/lib/site.functions";
-import { isInstalledApp, promptInstall } from "@/lib/pwa-install";
+import { isInstalledApp } from "@/lib/pwa-install";
+import { useAppDownload } from "@/hooks/use-app-download";
 
 type Step = "none" | "install";
 
 export function InstallAppSheet({ deferred = false }: { deferred?: boolean }) {
   const brand = useBranding();
   const [step, setStep] = useState<Step>("none");
-  const [apkUrl, setApkUrl] = useState("");
+  const { download, pending } = useAppDownload();
 
   useEffect(() => {
     if (deferred || isInstalledApp()) return;
@@ -31,25 +30,7 @@ export function InstallAppSheet({ deferred = false }: { deferred?: boolean }) {
     return () => window.clearTimeout(id);
   }, [deferred]);
 
-  useEffect(() => {
-    if (step !== "install") return;
-    getSiteConfig()
-      .then((c) => setApkUrl(c.apkUrl))
-      .catch(() => undefined);
-  }, [step]);
-
   if (step !== "install") return null;
-
-  const download = () => {
-    void (async () => {
-      if (await promptInstall()) return;
-      if (apkUrl) {
-        window.location.href = apkUrl;
-        return;
-      }
-      toast.info("ব্রাউজার মেনু থেকে \"Add to Home Screen\" চাপুন");
-    })();
-  };
 
   return (
     <div role="dialog" aria-modal="true" aria-label="অ্যাপ ডাউনলোড" data-testid="install-app-sheet" className="fixed inset-0 z-[100] flex items-end bg-black/50">
@@ -90,7 +71,7 @@ export function InstallAppSheet({ deferred = false }: { deferred?: boolean }) {
             </span>
             <button
               type="button"
-              onClick={download}
+              onClick={() => { void download(); }} disabled={pending}
               className="mt-2 flex w-full items-center justify-center gap-2 rounded-2xl bg-[oklch(0.55_0.22_262)] py-4 text-[20px] font-bold text-white active:scale-95"
             >
               <svg viewBox="0 0 24 24" className="h-7 w-7 fill-current" aria-hidden="true">
