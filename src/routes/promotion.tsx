@@ -159,7 +159,7 @@ function PromotionPage() {
           আপনার কোড: <span className="font-extrabold text-home-gold">{code}</span>
         </button>
 
-        <WinnerLeaderboard />
+        <WinnerLeaderboard demo />
 
         <h2 className="mt-5 flex items-center gap-2 text-[16px] font-bold">
           <img src={media__promo_icons_refer_hand_png.url} alt="" className="h-6 w-6 object-contain" /> রেফার করুন ও আয় করুন
@@ -198,7 +198,7 @@ function PromotionPage() {
           </div>
         </div>
 
-        <RecentWinners />
+        <RecentWinners demo />
       </div>
 
       {popup ? (

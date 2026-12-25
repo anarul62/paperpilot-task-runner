@@ -1,4 +1,6 @@
 # Winner artwork restoration
+- [x] Restore original ZIP character avatars and screenshot-style promotion sample lists, explicitly labelled demo and separate from private prize records.
+- [x] Desktop/mobile promotion checked: 5 demo leaders, 8 recent rows, original avatars decode with no overflow or runtime errors; lint and build passed.
 - [x] Check latest ZIP winner logic and reuse original podium, crowns, rank badges and winner GIF without generating winners or amounts. Restore home and promotion sections.
 - [x] Desktop/mobile home and promotion sections, original image decoding, overflow and runtime checks passed. All 228 tests, lint and build passed.
 - [ ] Public winner/prize records: waits for owner approval of which member prize details may be published; private reward claims remain private.
