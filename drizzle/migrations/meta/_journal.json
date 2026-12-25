@@ -169,6 +169,13 @@
       "when": 1798179458345,
       "tag": "0023_allow_retiring_expired_gifts",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1798192307672,
+      "tag": "0024_configurable_vip_levels",
+      "breakpoints": true
     }
   ]
 }

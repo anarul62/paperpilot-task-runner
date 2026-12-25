@@ -13,7 +13,11 @@ import {
   MessageSquare,
 } from "lucide-react";
 import { toast } from "@/lib/i18n/toast";
-import { getSiteConfig } from "@/lib/site.functions";
+import { useQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { loadMyVip } from "@/lib/vip.functions";
+import { vipLevel } from "@/lib/vip";
+import { InstallAppSheet } from "@/components/home/InstallAppSheet";
 import { BottomNav } from "@/components/home/BottomNav";
 import { SupportButton } from "@/components/SupportButton";
 import avatar from "@/assets/v81-restored-profile-picture.webp.asset.json";
@@ -130,6 +134,9 @@ const items: Item[] = [
 
 function AccountPage() {
   const navigate = useNavigate();
+  const loadVip = useServerFn(loadMyVip);
+  const vip = useQuery({ queryKey: ["my-vip"], queryFn: () => loadVip(), retry: false });
+  const [installRequest, setInstallRequest] = useState(0);
   const [spin, setSpin] = useState(false);
   const [balance, setBalance] = useState(0);
   const [nickname, setNickname] = useState("");
@@ -187,12 +194,7 @@ function AccountPage() {
 
   const onItem = (item: Item) => {
     if (item.label === "Download APP") {
-      getSiteConfig()
-        .then((c) => {
-          if (c.apkUrl) window.location.href = c.apkUrl;
-          else toast.info("অ্যাপ শীঘ্রই আসছে");
-        })
-        .catch(() => toast.error("ডাউনলোড লিংক পাওয়া যায়নি"));
+      setInstallRequest((value) => value + 1);
       return;
     }
     if (item.label === "Reset") {
@@ -255,10 +257,10 @@ function AccountPage() {
             src={vipMedal.url}
             alt=""
             aria-hidden="true"
-            loading="lazy"
+            fetchPriority="high"
             width={816}
             height={816}
-            className="pointer-events-none absolute -bottom-6 right-2 h-40 w-40 opacity-30"
+            className="pointer-events-none absolute -bottom-10 -right-5 h-48 w-48 opacity-30"
           />
 
           <div className="relative flex items-start gap-3 pt-6">
@@ -270,9 +272,9 @@ function AccountPage() {
               className="h-16 w-16 shrink-0 rounded-full border-2 border-dep-card object-cover"
             />
             <div className="min-w-0 flex-1">
-              <span className="inline-flex items-center gap-1 rounded-full bg-home-blue px-2 py-0.5 text-[11px] font-bold text-dep-card">
-                <img src={vipBadge.url} alt="" aria-hidden="true" className="h-3.5 w-3.5 object-contain" /> VIP0
-              </span>
+              <button type="button" onClick={() => navigate({ to: "/vip" }).catch(() => undefined)} className="inline-flex min-h-8 items-center gap-1 rounded-full bg-home-blue px-3 py-0.5 text-[13px] font-bold text-dep-card">
+                <img src={vipBadge.url} alt="" aria-hidden="true" className="h-4 w-4 object-contain" /> VIP{vip.data ? vipLevel(vip.data.control, vip.data.totals) : 0}<ChevronRight className="h-3 w-3" />
+              </button>
               <p className="mt-1 flex items-center gap-1.5 text-[15px] font-extrabold text-dep-text">
                 <span className="truncate">{userId}</span>
                 <button type="button" aria-label="আইডি কপি" onClick={copyId} className="active:scale-90">
@@ -358,6 +360,7 @@ function AccountPage() {
       </div>
 
       <SupportButton />
+      {installRequest > 0 ? <InstallAppSheet request={installRequest} /> : null}
       <BottomNav />
     </div>
   );

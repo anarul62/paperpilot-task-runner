@@ -70,3 +70,4 @@ Common findings:
 - File over 600 lines: move a component, hook or helper into its own file.
 
 - Promotion announcement settings use their own Cloud table and signed panel website permission, rather than shared banner metadata, to prevent unrelated branding saves from removing them.
+- VIP configuration uses signed-panel reward permission and optimistic version checks; member progress reads only owner-scoped verified totals, never client balances or simulated wagers.

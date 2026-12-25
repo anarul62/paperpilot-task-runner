@@ -1626,6 +1626,34 @@ export type Database = {
           },
         ]
       }
+      vip_control: {
+        Row: {
+          enabled: boolean
+          id: boolean
+          levels: NonNullable<Json>
+          updated_at: string
+          updated_by: string | null
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          enabled?: boolean
+          id?: boolean
+          levels?: NonNullable<Json>
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
+        }
+        Update: {
+          enabled?: boolean
+          id?: boolean
+          levels?: NonNullable<Json>
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
+        }
+        Relationships: []
+      }
       website_settings: {
         Row: {
           banners: NonNullable<Json>
@@ -1781,6 +1809,7 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      my_vip_totals: { Args: Record<PropertyKey, never>; Returns: Json }
       next_member_uid: { Args: Record<PropertyKey, never>; Returns: string }
       record_member_login_day: {
         Args: Record<PropertyKey, never>

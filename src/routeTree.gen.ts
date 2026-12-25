@@ -53,6 +53,7 @@ import { Route as SignupRouteImport } from './routes/signup'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as SupportRouteImport } from './routes/support'
 import { Route as TemuCouponRouteImport } from './routes/temu-coupon'
+import { Route as VipRouteImport } from './routes/vip'
 import { Route as WithdrawalRouteImport } from './routes/withdrawal'
 import { Route as WithdrawalChargeRouteImport } from './routes/withdrawal-charge'
 import { Route as WithdrawalRecordRouteImport } from './routes/withdrawal-record'
@@ -294,6 +295,11 @@ const TemuCouponRoute = TemuCouponRouteImport.update({
   path: '/temu-coupon',
   getParentRoute: () => rootRouteImport,
 } as any)
+const VipRoute = VipRouteImport.update({
+  id: '/vip',
+  path: '/vip',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const WithdrawalRoute = WithdrawalRouteImport.update({
   id: '/withdrawal',
   path: '/withdrawal',
@@ -444,6 +450,7 @@ export interface FileRoutesByFullPath {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/support': typeof SupportRoute
   '/temu-coupon': typeof TemuCouponRoute
+  '/vip': typeof VipRoute
   '/withdrawal': typeof WithdrawalRoute
   '/withdrawal-charge': typeof WithdrawalChargeRoute
   '/withdrawal-record': typeof WithdrawalRecordRoute
@@ -510,6 +517,7 @@ export interface FileRoutesByTo {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/support': typeof SupportRoute
   '/temu-coupon': typeof TemuCouponRoute
+  '/vip': typeof VipRoute
   '/withdrawal': typeof WithdrawalRoute
   '/withdrawal-charge': typeof WithdrawalChargeRoute
   '/withdrawal-record': typeof WithdrawalRecordRoute
@@ -577,6 +585,7 @@ export interface FileRoutesById {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/support': typeof SupportRoute
   '/temu-coupon': typeof TemuCouponRoute
+  '/vip': typeof VipRoute
   '/withdrawal': typeof WithdrawalRoute
   '/withdrawal-charge': typeof WithdrawalChargeRoute
   '/withdrawal-record': typeof WithdrawalRecordRoute
@@ -645,6 +654,7 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/support'
     | '/temu-coupon'
+    | '/vip'
     | '/withdrawal'
     | '/withdrawal-charge'
     | '/withdrawal-record'
@@ -711,6 +721,7 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/support'
     | '/temu-coupon'
+    | '/vip'
     | '/withdrawal'
     | '/withdrawal-charge'
     | '/withdrawal-record'
@@ -777,6 +788,7 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/support'
     | '/temu-coupon'
+    | '/vip'
     | '/withdrawal'
     | '/withdrawal-charge'
     | '/withdrawal-record'
@@ -844,6 +856,7 @@ export interface RootRouteChildren {
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   SupportRoute: typeof SupportRoute
   TemuCouponRoute: typeof TemuCouponRoute
+  VipRoute: typeof VipRoute
   WithdrawalRoute: typeof WithdrawalRoute
   WithdrawalChargeRoute: typeof WithdrawalChargeRoute
   WithdrawalRecordRoute: typeof WithdrawalRecordRoute
@@ -1176,6 +1189,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TemuCouponRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/vip': {
+      id: '/vip'
+      path: '/vip'
+      fullPath: '/vip'
+      preLoaderRoute: typeof VipRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/withdrawal': {
       id: '/withdrawal'
       path: '/withdrawal'
@@ -1364,6 +1384,7 @@ const rootRouteChildren: RootRouteChildren = {
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   SupportRoute: SupportRoute,
   TemuCouponRoute: TemuCouponRoute,
+  VipRoute: VipRoute,
   WithdrawalRoute: WithdrawalRoute,
   WithdrawalChargeRoute: WithdrawalChargeRoute,
   WithdrawalRecordRoute: WithdrawalRecordRoute,

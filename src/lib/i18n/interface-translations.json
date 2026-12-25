@@ -4158,5 +4158,140 @@
     "en": "Game providers shown in the supplied website artwork",
     "bn": "সরবরাহ করা ছবির গেম প্রোভাইডার",
     "ur": "فراہم کردہ سائٹ تصویر میں گیم فراہم کنندگان"
+  },
+  "VIP Benefits": {
+    "en": "VIP Benefits",
+    "bn": "VIP সুবিধা",
+    "ur": "VIP فوائد"
+  },
+  "VIP Level Control": {
+    "en": "VIP Level Control",
+    "bn": "VIP লেভেল নিয়ন্ত্রণ",
+    "ur": "VIP لیول کنٹرول"
+  },
+  "Enable VIP Levels": {
+    "en": "Enable VIP Levels",
+    "bn": "VIP লেভেল চালু করুন",
+    "ur": "VIP لیول فعال کریں"
+  },
+  "VIP Level": {
+    "en": "VIP Level",
+    "bn": "VIP লেভেল",
+    "ur": "VIP لیول"
+  },
+  "Required Deposit": {
+    "en": "Required Deposit",
+    "bn": "প্রয়োজনীয় জমা",
+    "ur": "مطلوبہ ڈپازٹ"
+  },
+  "Required Bet": {
+    "en": "Required Bet",
+    "bn": "প্রয়োজনীয় বেট",
+    "ur": "مطلوبہ بیٹ"
+  },
+  "Remove Level": {
+    "en": "Remove Level",
+    "bn": "লেভেল সরান",
+    "ur": "لیول ہٹائیں"
+  },
+  "Add VIP Level": {
+    "en": "Add VIP Level",
+    "bn": "VIP লেভেল যোগ করুন",
+    "ur": "VIP لیول شامل کریں"
+  },
+  "Save VIP Rules": {
+    "en": "Save VIP Rules",
+    "bn": "VIP নিয়ম সংরক্ষণ করুন",
+    "ur": "VIP قواعد محفوظ کریں"
+  },
+  "VIP rules saved": {
+    "en": "VIP rules saved",
+    "bn": "VIP নিয়ম সংরক্ষণ হয়েছে",
+    "ur": "VIP قواعد محفوظ ہو گئے"
+  },
+  "VIP data could not be loaded": {
+    "en": "VIP data could not be loaded",
+    "bn": "VIP তথ্য পাওয়া যায়নি",
+    "ur": "VIP معلومات لوڈ نہیں ہو سکیں"
+  },
+  "VIP rules were not saved. Reload and try again.": {
+    "en": "VIP rules were not saved. Reload and try again.",
+    "bn": "VIP নিয়ম সংরক্ষণ হয়নি। রিলোড করে আবার চেষ্টা করুন।",
+    "ur": "VIP قواعد محفوظ نہیں ہوئے۔ دوبارہ لوڈ کر کے کوشش کریں۔"
+  },
+  "Check VIP level numbers and requirements": {
+    "en": "Check VIP level numbers and requirements",
+    "bn": "VIP লেভেল নম্বর ও শর্ত যাচাই করুন",
+    "ur": "VIP لیول نمبر اور شرائط چیک کریں"
+  },
+  "Level": {
+    "en": "Level",
+    "bn": "লেভেল",
+    "ur": "لیول"
+  },
+  "Upgrade Now": {
+    "en": "Upgrade Now",
+    "bn": "এখন আপগ্রেড করুন",
+    "ur": "ابھی اپ گریڈ کریں"
+  },
+  "Upgrade": {
+    "en": "Upgrade",
+    "bn": "আপগ্রেড",
+    "ur": "اپ گریڈ"
+  },
+  "Level Upgrade Requirements": {
+    "en": "Level Upgrade Requirements",
+    "bn": "লেভেল আপগ্রেডের প্রয়োজনীয়তা",
+    "ur": "لیول اپ گریڈ کی شرائط"
+  },
+  "VIP levels have not been enabled yet.": {
+    "en": "VIP levels have not been enabled yet.",
+    "bn": "VIP লেভেল এখনো চালু করা হয়নি।",
+    "ur": "VIP لیول ابھی فعال نہیں کیے گئے۔"
+  },
+  "Complete the deposit and betting requirements to upgrade.": {
+    "en": "Complete the deposit and betting requirements to upgrade.",
+    "bn": "আপগ্রেড করতে জমা ও বেটের শর্ত পূরণ করুন।",
+    "ur": "اپ گریڈ کے لیے ڈپازٹ اور بیٹ کی شرائط مکمل کریں۔"
+  },
+  "Total Deposit": {
+    "en": "Total Deposit",
+    "bn": "মোট জমা",
+    "ur": "کل ڈپازٹ"
+  },
+  "Total Bet": {
+    "en": "Total Bet",
+    "bn": "মোট বেট",
+    "ur": "کل بیٹ"
+  },
+  "Previous VIP level": {
+    "en": "Previous VIP level",
+    "bn": "আগের VIP লেভেল",
+    "ur": "پچھلا VIP لیول"
+  },
+  "Next VIP level": {
+    "en": "Next VIP level",
+    "bn": "পরের VIP লেভেল",
+    "ur": "اگلا VIP لیول"
+  },
+  "Back to account": {
+    "en": "Back to account",
+    "bn": "অ্যাকাউন্টে ফিরুন",
+    "ur": "اکاؤنٹ پر واپس جائیں"
+  },
+  "Chrome-এ খুলুন": {
+    "en": "Open in Chrome",
+    "bn": "Chrome-এ খুলুন",
+    "ur": "Chrome میں کھولیں"
+  },
+  "Open this website in Chrome to continue.": {
+    "en": "Open this website in Chrome to continue.",
+    "bn": "চালিয়ে যেতে এই ওয়েবসাইট Chrome-এ খুলুন।",
+    "ur": "جاری رکھنے کے لیے یہ ویب سائٹ Chrome میں کھولیں۔"
+  },
+  "Set each level's cumulative deposit and bet requirements. Both must be complete. Only credited deposits and verified settled bets count. This does not pay bonuses or change wallets.": {
+    "en": "Set each level's cumulative deposit and bet requirements. Both must be complete. Only credited deposits and verified settled bets count. This does not pay bonuses or change wallets.",
+    "bn": "প্রতিটি লেভেলের মোট জমা ও বেটের শর্ত দিন। দুটোই পূরণ হতে হবে। শুধু সম্পন্ন জমা এবং যাচাইকৃত নিষ্পত্তিকৃত বেট গণনা হবে। এতে বোনাস দেওয়া বা ওয়ালেট পরিবর্তন হয় না।",
+    "ur": "ہر لیول کی مجموعی ڈپازٹ اور بیٹ کی شرائط مقرر کریں۔ دونوں مکمل ہونا ضروری ہیں۔ صرف کریڈٹ شدہ ڈپازٹ اور تصدیق شدہ بیٹس شمار ہوں گے۔ اس سے بونس یا والیٹ تبدیل نہیں ہوتا۔"
   }
 }

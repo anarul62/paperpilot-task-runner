@@ -1,3 +1,9 @@
+# Account VIP and reference app-download sheet
+- [x] Add original ZIP account medal and clickable VIP badge, configurable levels and owner-scoped verified progress without payouts or invented production thresholds.
+- [x] Add side-by-side APP/Chrome controls matching the reference; Account download opens the same sheet without changing download qualification.
+- [x] 289 tests and lint passed, including VIP eligibility, owner-scoped SQL totals, admin save/reopen/remove/refused-save and Account download triggers. Running app checked at 393/1280 widths with mocked VIP responses: manual levels, upgrade dialog, decoded medal and APP/Chrome continuation. No live VIP settings or balances changed.
+- [ ] Production level requirements and any VIP monetary benefits await the owner's choices; live panel/member testing awaits approved access.
+
 # Whole-site language consistency
 - [x] Circular existing flag images, bidirectional catalog lookup, mixed popup children and localized notification calls.
 - [x] Verified configured English/Bengali choices, reload, original Golden Egg/offer dialogs, decoded circular ZIP flag images and administrator sign-in at 393/1280 widths. 281 tests cover all three languages, mixed popup children, notification messages, actual administrator gift forms, unchanged UIDs/amounts and existing financial rules; lint and build passed.

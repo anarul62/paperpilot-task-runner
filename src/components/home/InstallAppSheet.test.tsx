@@ -1,5 +1,5 @@
 vi.mock("@/hooks/use-app-download", () => ({ useAppDownload: () => ({ download: vi.fn(), pending: false }) }));
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("@/lib/branding", () => ({ useBranding: () => ({ siteName: "Test site", icon: "icon.png" }) }));
 vi.mock("@/lib/site.functions", () => ({ getSiteConfig: vi.fn().mockResolvedValue({ apkUrl: "" }) }));
@@ -9,6 +9,13 @@ import { InstallAppSheet } from "./InstallAppSheet";
 beforeEach(() => { vi.useFakeTimers(); window.sessionStorage.clear(); });
 afterEach(() => { cleanup(); vi.useRealTimers(); });
 describe("automatic ZIP app sheet", () => {
+  it("opens from Account and Chrome continuation closes without an install", () => {
+    window.sessionStorage.setItem("rdx_install_seen", "1");
+    render(<InstallAppSheet request={1} />);
+    expect(screen.getByRole("button", { name: /^APP$/ })).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Chrome-এ খুলুন" }));
+    expect(screen.queryByTestId("install-app-sheet")).not.toBeInTheDocument();
+  });
   it("appears automatically on a fresh visit without a missing trigger flag", async () => {
     render(<InstallAppSheet />);
     await act(async () => { await vi.advanceTimersByTimeAsync(1500); });

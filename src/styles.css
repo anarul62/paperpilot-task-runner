@@ -1070,6 +1070,17 @@ body:not(:has(.admin-theme)) .bg-dep-card { background-color: color-mix(in oklch
   border: 1px solid var(--home-gold);
   box-shadow: 0 0 10px -4px var(--home-neon);
 }
+.vip-member-card {
+  background: linear-gradient(135deg, var(--home-surface-2), var(--home-surface));
+  border: 1px solid var(--home-neon);
+  box-shadow: 0 0 14px -7px var(--home-blue);
+}
+.install-reference-sheet {
+  background: color-mix(in oklch, white 83%, transparent);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 -10px 30px -10px rgba(0,0,0,0.6);
+  padding-bottom: max(24px, env(safe-area-inset-bottom));
+}
 .player-line-icon { filter: brightness(0) invert(1); }
 .reward-original-header { background: var(--reward-header); color: var(--reward-on-color); }
 .reward-original-bonus { background: var(--reward-bonus); }
