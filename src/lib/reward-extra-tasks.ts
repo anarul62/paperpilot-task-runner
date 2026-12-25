@@ -3,7 +3,7 @@ import { z } from "zod";
 import type { RewardTask } from "./rewards";
 
 export const EXTRA_TASK_REWARDS = ["egg", "wheel", "envelope"] as const;
-export const EXTRA_TASK_TYPES = ["deposit", "referral", "turnover", "bet", "category_bet", "app_download", "custom", "free"] as const;
+export const EXTRA_TASK_TYPES = ["deposit", "referral", "turnover", "bet", "category_bet", "app_download", "custom", "free", "provider_bet", "rounds", "login_streak", "first_deposit", "social"] as const;
 export type ExtraTaskType = (typeof EXTRA_TASK_TYPES)[number];
 
 /** The channels an administrator picks from; "valid_referral" is a referral whose member must deposit. */
@@ -14,12 +14,19 @@ export const TASK_CHANNELS = [
   { id: "bet", label: "Bet Complete" },
   { id: "category_bet", label: "Game Category Bet" },
   { id: "turnover", label: "Turnover" },
+  { id: "provider_bet", label: "Provider Bet" },
+  { id: "rounds", label: "Verified Bet Count" },
+  { id: "login_streak", label: "Daily Login Streak" },
+  { id: "first_deposit", label: "First Deposit" },
+  { id: "social", label: "Social Channel Join (admin approval)" },
   { id: "app_download", label: "App Download (one time)" },
   { id: "custom", label: "Custom (admin approval)" },
   { id: "free", label: "Free" },
 ] as const;
 export type TaskChannel = (typeof TASK_CHANNELS)[number]["id"];
-const FIXED_TARGET_TYPES: readonly string[] = ["app_download", "custom", "free"];
+const REFERRAL_DEPOSIT = "deposit";
+const REFERRAL_SIGNUP = "signup";
+const FIXED_TARGET_TYPES: readonly string[] = ["app_download", "custom", "free", "social"];
 
 export function isTaskChannel(value: string): value is TaskChannel {
   return TASK_CHANNELS.some((channel) => channel.id === value);
@@ -33,7 +40,7 @@ export function channelFields(channel: TaskChannel, current: { target_value: num
   const task_type: ExtraTaskType = channel === "valid_referral" ? "referral" : channel;
   return {
     task_type,
-    referral_requirement: channel === "valid_referral" ? "deposit" as const : "signup" as const,
+    referral_requirement: channel === "valid_referral" ? REFERRAL_DEPOSIT : REFERRAL_SIGNUP,
     referral_min_deposit: channel === "valid_referral" ? Math.max(current.referral_min_deposit, 1) : 0,
     target_value: FIXED_TARGET_TYPES.includes(task_type) ? 1 : current.target_value,
   };
@@ -55,6 +62,8 @@ const extraRewardTaskShape = z.object({
   instructions: z.string().trim().max(2000),
   enabled: z.boolean(),
   game_category: z.string().trim().max(80).regex(/^[a-z0-9_-]*$/).default(""),
+  game_provider: z.string().trim().max(80).default(""),
+  deposit_channel: z.string().trim().max(80).default(""),
   task_url: z.string().trim().max(500).refine((value) => value === "" || /^https:\/\//i.test(value), "Task links must use HTTPS").default(""),
   repeat_mode: z.enum(["once", "daily"]).default("daily"),
   expires_at: z.string().nullable().refine(
@@ -91,12 +100,17 @@ export const extraRewardTaskInputSchema = extraRewardTaskShape.pick({
   game_category: true,
   task_url: true,
   repeat_mode: true,
+  game_provider: true,
+  deposit_channel: true,
 }).extend({ uid: z.string().trim().regex(MEMBER_UID_PATTERN, "Member UID is a 5 to 9 digit number") }).refine(validReferralDeposit, {
   message: "A referred member's required deposit must be greater than zero",
   path: ["referral_min_deposit"],
 }).refine((value) => value.task_type !== "category_bet" || value.game_category !== "", {
   message: "Choose the game category for this task",
   path: ["game_category"],
+}).refine((value) => value.task_type !== "provider_bet" || value.game_provider !== "", {
+  message: "Choose the provider for this task",
+  path: ["game_provider"],
 });
 export type ExtraRewardTaskInput = z.infer<typeof extraRewardTaskInputSchema>;
 
@@ -110,7 +124,10 @@ export function extraTaskTerms(assignment: ExtraRewardTask, session: RewardTask 
 export function extraTaskTargetLabel(taskType: ExtraRewardTask["task_type"]): string {
   if (taskType === "deposit") return "Required completed deposit (৳)";
   if (taskType === "referral") return "Required referred members";
-  if (taskType === "bet" || taskType === "category_bet") return "Required verified bet amount (৳)";
+  if (taskType === "rounds") return "Required verified bets";
+  if (taskType === "login_streak") return "Required consecutive login days";
+  if (taskType === "first_deposit") return "Required first deposit amount (৳)";
+  if (taskType === "bet" || taskType === "category_bet" || taskType === "provider_bet") return "Required verified bet amount (৳)";
   return "Required verified turnover (৳)";
 }
 

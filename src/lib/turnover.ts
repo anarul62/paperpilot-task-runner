@@ -22,13 +22,16 @@ export const turnoverSummarySchema = z.object({
   remaining: z.number().min(0),
   open_count: z.number().int().min(0),
 });
-export const REWARD_REQUIREMENT_KEYS = ["deposit", "app_download", "referrals", "valid_referrals", "turnover", "bet", "wallet"] as const;
+export const REWARD_REQUIREMENT_KEYS = ["deposit", "app_download", "referrals", "valid_referrals", "turnover", "bet", "wallet", "category_bet", "provider_bet", "rounds", "login_streak", "first_deposit", "social", "custom", "free"] as const;
 export const rewardRequirementSchema = z.object({
   key: z.enum(REWARD_REQUIREMENT_KEYS),
   done: z.boolean(),
   target: z.number().min(0),
   progress: z.number().min(0),
   amount: z.number().min(0).default(0),
+  rule_key: z.string().default(""),
+  title: z.string().nullish().transform((value) => value ?? ""),
+  url: z.string().nullish().transform((value) => value ?? ""),
 });
 export type RewardRequirement = z.infer<typeof rewardRequirementSchema>;
 export const rewardCriteriaSchema = z.object({
@@ -39,7 +42,7 @@ export const rewardCriteriaSchema = z.object({
   turnover: z.number().min(0),
   bet: z.number().min(0).default(0),
   app_download: z.boolean().default(false),
-  missing: z.array(z.enum(["deposit", "referrals", "turnover", "wallet", "bet", "app_download"])),
+  missing: z.array(z.enum(["deposit", "referrals", "turnover", "wallet", "bet", "app_download", "advanced"])),
   mode: z.enum(["all", "any"]),
   period: z.enum(["daily", "lifetime"]).default("daily"),
   personal_task: z.boolean().default(false),

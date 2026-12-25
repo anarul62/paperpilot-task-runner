@@ -108,45 +108,17 @@ export const saveExtraRewardTask = createServerFn({ method: "POST" })
     const { assertRewardPermission } = await import("./reward-admin.server");
     await assertRewardPermission(context.userId);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: account, error: accountError } = await supabaseAdmin
-      .from("app_accounts")
-      .select("user_id,uid,nickname")
-      .eq("uid", data.task.uid)
-      .maybeSingle();
-    if (accountError || !account?.user_id) throw new Error("Member UID was not found");
-    const row = {
-      user_id: account.user_id,
-      reward_type: data.task.reward_type,
-      task_type: data.task.task_type,
-      target_value: data.task.target_value,
-      reward_amount: data.task.reward_amount,
-      referral_requirement: data.task.referral_requirement,
-      referral_min_deposit: data.task.referral_min_deposit,
-      title: data.task.title,
-      instructions: data.task.instructions,
-      enabled: data.task.enabled,
-      game_category: data.task.task_type === "category_bet" ? data.task.game_category : "",
-      task_url: data.task.task_url,
-      repeat_mode: data.task.repeat_mode,
+    const task = {
+      ...data.task,
+      game_category: ["category_bet", "rounds"].includes(data.task.task_type) ? data.task.game_category : "",
+      game_provider: ["provider_bet", "rounds"].includes(data.task.task_type) ? data.task.game_provider : "",
+      deposit_channel: ["deposit", "first_deposit"].includes(data.task.task_type) ? data.task.deposit_channel : "",
       expires_at: data.task.expires_at ? new Date(data.task.expires_at).toISOString() : null,
-      created_by: context.userId,
-      updated_at: new Date().toISOString(),
     };
-    const { data: saved, error } = await supabaseAdmin
-      .from("reward_custom_tasks")
-      .upsert(row, { onConflict: "user_id,reward_type" })
-      .select("*")
-      .single();
-    if (error) throw new Error("Extra task was not saved");
-    await supabaseAdmin.from("reward_audit_log").insert({
-      actor: context.userId,
-      action: "reward_extra_task_saved",
-      reward_type: saved.reward_type,
-      details: { task_id: saved.id, member_uid: account.uid, task_type: saved.task_type, target_value: saved.target_value, reward_amount: saved.reward_amount, enabled: saved.enabled },
+    const { data: saved, error } = await supabaseAdmin.rpc("save_extra_reward_task_control", {
+      p_task: task,
+      p_actor: context.userId,
     });
-    return {
-      ...extraRewardTaskSchema.parse(saved),
-      user_uid: account.uid,
-      username: account.nickname,
-    };
+    if (error) throw new Error(error.message.includes("UID") ? "Member UID was not found" : "Extra task was not saved");
+    return extraRewardTaskSchema.safeExtend({ user_uid: z.string(), username: z.string() }).parse(saved);
   });

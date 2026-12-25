@@ -1,3 +1,12 @@
+# Current reward task upgrade
+- [x] Convert long member IDs to numeric sequential UIDs; retain private old-to-new mapping and linked records.
+- [x] Move claim requirements off the game view into the reference crown/ribbon popup.
+- [x] Add global tick rules for deposit, referral/depositor referral, app download, turnover and daily bet, with daily/lifetime counting.
+- [x] Expand UID tasks to all three rewards and deposit/referral/qualified referral/bet/category bet/turnover/download/custom/free channels.
+- [ ] Finish deposit-channel selection, daily/one-time task enforcement, advanced task channels and safe app-download tracking.
+- [ ] Verify admin rule saves, member ticket actions, numeric registration and retained support/referral links; run all tests and lint.
+- [ ] UID-task rule combination: keep both global and personal conditions until the owner chooses whether personal rules replace global rules.
+
 # Complete platform controls
 - [x] Add a read-only Reward & Turnover Audit History tab with action filtering and cursor pagination over existing audit records; signed panel and reward permission checks precede reads, and only allowlisted operational details reach the screen. No balances, history or provider locks changed.
 - [x] Preservation regression: 197 tests passed, including original egg/envelope reveal, login-popup sequencing, support ownership and financial rule tests. Desktop/mobile public home, download-popup close, signed-out egg protection and turnover messaging passed. Actual admin audit interaction and signed-in claim/payment flows remain unverified because session approval is unavailable outside the editor.

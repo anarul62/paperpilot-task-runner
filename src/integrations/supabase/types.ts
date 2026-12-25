@@ -417,6 +417,22 @@ export type Database = {
         }
         Relationships: []
       }
+      member_login_days: {
+        Row: {
+          login_day: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          login_day?: string
+          user_id: string
+        }
+        Update: {
+          login_day?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       member_notifications: {
         Row: {
           body: string
@@ -794,9 +810,11 @@ export type Database = {
         Row: {
           created_at: string
           created_by: string
+          deposit_channel: string
           enabled: boolean
           expires_at: string | null
           game_category: string
+          game_provider: string
           id: string
           instructions: string
           referral_min_deposit: number
@@ -815,9 +833,11 @@ export type Database = {
         Insert: {
           created_at?: string
           created_by?: string
+          deposit_channel?: string
           enabled?: boolean
           expires_at?: string | null
           game_category?: string
+          game_provider?: string
           id?: string
           instructions?: string
           referral_min_deposit?: number
@@ -835,9 +855,11 @@ export type Database = {
         Update: {
           created_at?: string
           created_by?: string
+          deposit_channel?: string
           enabled?: boolean
           expires_at?: string | null
           game_category?: string
+          game_provider?: string
           id?: string
           instructions?: string
           referral_min_deposit?: number
@@ -864,8 +886,10 @@ export type Database = {
       }
       reward_settings: {
         Row: {
+          advanced_rules: NonNullable<Json>
           animation_enabled: boolean
           bonus_turnover_multiplier: number
+          claim_repeat_mode: string
           cooldown_seconds: number
           created_at: string
           criteria_mode: string
@@ -883,6 +907,7 @@ export type Database = {
           minimum_deposit: number
           minimum_referrals: number
           minimum_turnover: number
+          personal_task_override: boolean
           referral_minimum_deposit: number
           require_app_download: boolean
           require_deposit: boolean
@@ -902,8 +927,10 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          advanced_rules?: NonNullable<Json>
           animation_enabled?: boolean
           bonus_turnover_multiplier?: number
+          claim_repeat_mode?: string
           cooldown_seconds?: number
           created_at?: string
           criteria_mode?: string
@@ -921,6 +948,7 @@ export type Database = {
           minimum_deposit?: number
           minimum_referrals?: number
           minimum_turnover?: number
+          personal_task_override?: boolean
           referral_minimum_deposit?: number
           require_app_download?: boolean
           require_deposit?: boolean
@@ -939,8 +967,10 @@ export type Database = {
           winning_probability?: number
         }
         Update: {
+          advanced_rules?: NonNullable<Json>
           animation_enabled?: boolean
           bonus_turnover_multiplier?: number
+          claim_repeat_mode?: string
           cooldown_seconds?: number
           created_at?: string
           criteria_mode?: string
@@ -958,6 +988,7 @@ export type Database = {
           minimum_deposit?: number
           minimum_referrals?: number
           minimum_turnover?: number
+          personal_task_override?: boolean
           referral_minimum_deposit?: number
           require_app_download?: boolean
           require_deposit?: boolean
@@ -981,14 +1012,17 @@ export type Database = {
         Row: {
           created_at: string
           custom_task_id: string | null
+          deposit_channel: string
           expires_at: string
           fixed_reward: number
           game_category: string
+          game_provider: string
           id: string
           progress: number
           referral_min_deposit: number
           referral_requirement: string
           reward_type: string
+          rule_key: string
           status: string
           submitted_at: string | null
           target_value: number
@@ -1002,14 +1036,17 @@ export type Database = {
         Insert: {
           created_at?: string
           custom_task_id?: string | null
+          deposit_channel?: string
           expires_at: string
           fixed_reward?: number
           game_category?: string
+          game_provider?: string
           id?: string
           progress?: number
           referral_min_deposit?: number
           referral_requirement?: string
           reward_type: string
+          rule_key?: string
           status?: string
           submitted_at?: string | null
           target_value?: number
@@ -1022,14 +1059,17 @@ export type Database = {
         Update: {
           created_at?: string
           custom_task_id?: string | null
+          deposit_channel?: string
           expires_at?: string
           fixed_reward?: number
           game_category?: string
+          game_provider?: string
           id?: string
           progress?: number
           referral_min_deposit?: number
           referral_requirement?: string
           reward_type?: string
+          rule_key?: string
           status?: string
           submitted_at?: string | null
           target_value?: number
@@ -1610,6 +1650,18 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      advanced_reward_progress: {
+        Args: {
+          p_category?: string
+          p_channel?: string
+          p_provider?: string
+          p_since: string
+          p_target: number
+          p_type: string
+          p_user: string
+        }
+        Returns: number
+      }
       claim_reward: {
         Args: {
           p_request_id: string
@@ -1620,6 +1672,14 @@ export type Database = {
       }
       mark_app_download: { Args: Record<PropertyKey, never>; Returns: Json }
       next_member_uid: { Args: Record<PropertyKey, never>; Returns: string }
+      record_member_login_day: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      request_reward_rule_review: {
+        Args: { p_reward_type: string; p_rule_key: string }
+        Returns: Json
+      }
       reward_admin_claims: {
         Args: {
           p_from?: string
@@ -1636,7 +1696,16 @@ export type Database = {
         Args: { p_reward_type: string; p_user_id?: string }
         Returns: Json
       }
+      reward_deposit_matches: {
+        Args: { p_channel: string; p_label: string }
+        Returns: boolean
+      }
+      reward_login_streak: { Args: { p_user: string }; Returns: number }
       reward_user_summary: { Args: Record<PropertyKey, never>; Returns: Json }
+      save_extra_reward_task_control: {
+        Args: { p_actor: string; p_task: Json }
+        Returns: Json
+      }
       save_reward_control: {
         Args: { p_actor: string; p_settings: Json }
         Returns: Json

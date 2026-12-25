@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { advancedRulesSchema } from "./advanced-reward-rules";
 
 export const REWARD_TYPES = ["egg", "wheel", "envelope"] as const;
 export type RewardType = (typeof REWARD_TYPES)[number];
@@ -36,6 +37,9 @@ export const rewardSettingsSchema = z.object({
   criteria_period: z.enum(["daily", "lifetime"]).default("daily"),
   require_app_download: z.boolean().default(false),
   minimum_bet: z.number().min(0).max(1_000_000).default(0),
+  advanced_rules: advancedRulesSchema.default([]),
+  claim_repeat_mode: z.enum(["daily", "once"]).default("daily"),
+  personal_task_override: z.boolean().default(false),
   bonus_turnover_multiplier: z.number().min(0).max(1000).default(0),
   cooldown_seconds: z.number().int().min(0).max(86_400),
   expires_at: z.string().max(40).nullable().refine(
@@ -73,8 +77,11 @@ export const rewardTaskSchema = z.object({
   verified_by: z.string(),
   expires_at: z.string(),
   custom_task_id: z.string().uuid().nullable().default(null),
-  task_type: z.enum(["link", "deposit", "referral", "turnover", "other", "bet", "category_bet", "app_download", "custom", "free"]).default("link"),
+  task_type: z.enum(["link", "deposit", "referral", "turnover", "other", "bet", "category_bet", "app_download", "custom", "free", "provider_bet", "rounds", "login_streak", "first_deposit", "social"]).default("link"),
   game_category: z.string().default(""),
+  game_provider: z.string().default(""),
+  deposit_channel: z.string().default(""),
+  rule_key: z.string().default(""),
   target_value: z.number().min(0).default(0),
   fixed_reward: z.number().min(0).default(0),
   referral_requirement: z.enum(["signup", "deposit"]).default("signup"),
@@ -192,6 +199,7 @@ export function rewardError(error: unknown): string {
   const known: [RegExp, string][] = [
     [/sign in|unauthorized|jwt|session/i, "আবার সাইন ইন করে চেষ্টা করুন।"],
     [/demo balances/i, "Demo ব্যালেন্সে প্রকৃত Reward যোগ করা যাবে না।"],
+    [/one-time (task|reward) already/i, "এই একবারের পুরস্কারটি ইতিমধ্যে নেওয়া হয়েছে।"],
     [/daily claim/i, "আজকের Claim সীমা শেষ হয়েছে।"],
     [/daily task/i, "আজকের Task সীমা শেষ হয়েছে।"],
     [/cooldown/i, "Cooldown শেষ হলে আবার চেষ্টা করুন।"],

@@ -9,8 +9,8 @@ export function isMemberUid(value: string): boolean {
 
 /** Numeric member IDs start at seven digits and may grow beyond them. */
 export function memberUidFromSequence(value: number): string {
-  if (!Number.isSafeInteger(value) || value < MIN_MEMBER_UID) {
-    throw new RangeError("Member UID must be an integer of at least seven digits.");
+  if (!Number.isSafeInteger(value) || value < MIN_MEMBER_UID || value > 999_999_999) {
+    throw new RangeError("Member UID must be an integer of seven to nine digits.");
   }
   return String(value).padStart(7, "0");
 }

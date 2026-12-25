@@ -52,6 +52,7 @@ describe("source-project Claim-to-arm flow", () => {
     expect(ticket).toHaveTextContent("আমানত পরিমাণ - যেহেতু টিকিটের দাবি ≥ ৳ 100");
     expect(within(ticket).getByRole("link", { name: "জমা" })).toHaveAttribute("href", "/deposit");
     expect(within(ticket).getByRole("progressbar", { name: "Task completion percentage" })).toHaveAttribute("aria-valuenow", "0");
+    fireEvent.click(within(ticket).getByRole("button", { name: "Back to reward" }));
     expect(screen.getByRole("button", { name: "Golden egg 2" })).toBeDisabled();
     expect(calls.claim).not.toHaveBeenCalled();
   });

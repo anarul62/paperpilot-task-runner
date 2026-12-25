@@ -83,3 +83,14 @@ export const claimMyReward = createServerFn({ method: "POST" })
     if (error) throw new Error(error.message);
     return rewardClaimSchema.parse(claim);
   });
+
+
+/** Submit a global social/custom rule for review; only approval can complete it. */
+export const requestMyRewardRuleReview = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: unknown) => z.object({ rewardType: z.enum(["egg", "wheel", "envelope"]), ruleKey: z.string().min(1).max(80) }).parse(data))
+  .handler(async ({ context, data }) => {
+    const { data: task, error } = await context.supabase.rpc("request_reward_rule_review", { p_reward_type: data.rewardType, p_rule_key: data.ruleKey });
+    if (error) throw new Error("Task could not be submitted for review");
+    return rewardTaskSchema.parse(task);
+  });
