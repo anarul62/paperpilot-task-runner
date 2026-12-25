@@ -711,6 +711,34 @@ export type Database = {
         }
         Relationships: []
       }
+      promotion_message_settings: {
+        Row: {
+          destination: string
+          enabled: boolean
+          id: string
+          image_url: string
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          destination?: string
+          enabled?: boolean
+          id: string
+          image_url?: string
+          title?: string
+          updated_at?: string
+        }
+        Update: {
+          destination?: string
+          enabled?: boolean
+          id?: string
+          image_url?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       reward_audit_log: {
         Row: {
           action: string

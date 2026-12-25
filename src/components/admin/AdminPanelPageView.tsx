@@ -31,6 +31,7 @@ import { resetWithdrawalsRemote } from "@/lib/withdrawals.functions";
 import { TotpGate } from "@/components/admin/TotpGate";
 import { AdminSecurity } from "@/components/admin/AdminSecurity";
 import { AdminApiGame } from "@/components/admin/AdminApiGame";
+import { AdminPromotionMessage } from "./AdminPromotionMessage";
 import { AdminWebsite } from "@/components/admin/AdminWebsite";
 import { AdminPasswordPage, AddAdminPage } from "@/components/admin/AdminManager";
 
@@ -344,7 +345,7 @@ return (
 
       {section === "apiGame" ? <AdminApiGame onReset={resetAll} resetting={resetting} /> : null}
 
-      {section === "website" ? <AdminWebsite /> : null}
+      {section === "website" ? <><AdminPromotionMessage /><AdminWebsite /></> : null}
 
       {section === "adminPassword" && me ? <AdminPasswordPage owner={me.owner} /> : null}
       {section === "addAdmin" ? <AddAdminPage /> : null}

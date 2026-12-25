@@ -67,3 +67,5 @@ Common findings:
   handler.
 - Component defined inside a component: move it to module level.
 - File over 600 lines: move a component, hook or helper into its own file.
+
+- Promotion announcement settings use their own Cloud table and signed panel website permission, rather than shared banner metadata, to prevent unrelated branding saves from removing them.

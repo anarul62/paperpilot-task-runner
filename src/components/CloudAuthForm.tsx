@@ -51,7 +51,7 @@ export function CloudAuthForm({ register = false, recovery = false }: { register
         toast.error("রেজিস্ট্রেশন হয়েছে, তবে রেফারেল কোডটি সংযুক্ত করা যায়নি।");
       }
     }
-    try { window.sessionStorage.setItem("reward_popup_requested", "1"); } catch { /* Manual rewards still open normally. */ }
+    try { window.sessionStorage.setItem("reward_popup_requested", "1"); window.sessionStorage.setItem("promotion_message_requested", "1"); } catch { /* Manual rewards still open normally. */ }
     await navigate({ to: "/home" });
   }
 
@@ -148,6 +148,7 @@ export function CloudAuthForm({ register = false, recovery = false }: { register
       } else {
         const result = await loginAccountRemote(normalized, password);
         if (!result.ok) throw new Error(result.error);
+        try { window.sessionStorage.setItem("promotion_message_requested", "1"); } catch { /* The initial member visit still shows the announcement. */ }
         await navigate({ to: "/home" });
       }
     } catch (error) {

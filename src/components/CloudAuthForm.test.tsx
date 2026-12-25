@@ -23,6 +23,7 @@ describe("OTP-free mobile registration", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     window.localStorage.clear();
+    window.sessionStorage.clear();
     calls.register.mockResolvedValue({ ok: true, needsVerification: false });
     calls.login.mockResolvedValue({ ok: true });
     calls.restore.mockResolvedValue({ uid: "own-account" });
@@ -38,6 +39,7 @@ describe("OTP-free mobile registration", () => {
     await waitFor(() => expect(calls.navigate).toHaveBeenCalledWith({ to: "/home" }));
     expect(calls.register).toHaveBeenCalledWith("+9986345316", "1234567Mm");
     expect(calls.otp).not.toHaveBeenCalled();
+    expect(window.sessionStorage.getItem("promotion_message_requested")).toBe("1");
     expect(calls.referral).not.toHaveBeenCalled();
     expect(screen.queryByLabelText("SMS যাচাই কোড")).not.toBeInTheDocument();
   });
@@ -59,6 +61,7 @@ describe("OTP-free mobile registration", () => {
     fireEvent.click(screen.getByRole("button", { name: "লগইন" }));
     await waitFor(() => expect(calls.navigate).toHaveBeenCalledWith({ to: "/home" }));
     expect(calls.login).toHaveBeenCalledWith("+9986345316", "1234567Mm");
+    expect(window.sessionStorage.getItem("promotion_message_requested")).toBe("1");
     expect(calls.otp).not.toHaveBeenCalled();
   });
 

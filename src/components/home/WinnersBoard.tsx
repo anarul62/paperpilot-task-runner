@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import crown1 from "@/assets/v81-restored-public-promo-icons-crown1.webp.asset.json";
 import crown2 from "@/assets/v81-restored-public-promo-icons-crown2.webp.asset.json";
 import crown3 from "@/assets/v81-restored-public-promo-icons-crown3.webp.asset.json";
@@ -32,7 +33,7 @@ const DEMO_RECENT = [
 ];
 
 function DemoNotice() {
-  return <p className="mt-2 text-xs text-home-muted">ডেমো তালিকা — UID ও টাকার পরিমাণ উদাহরণ, আসল জয় বা পেমেন্টের রেকর্ড নয়।</p>;
+  return <span className="ml-auto shrink-0 rounded-full border border-home-gold/30 px-2 py-0.5 text-[10px] font-normal text-home-muted">নমুনা</span>;
 }
 
 const PLACES = [
@@ -48,8 +49,8 @@ export function WinnerLeaderboard({ demo = false }: { demo?: boolean }) {
       <h2 className="flex items-center gap-2 text-[16px] font-bold">
         <img src={trophy.url} alt="" width={24} height={24} loading="lazy" className="h-6 w-6 object-contain" />
         টপ উইনার লিডারবোর্ড
+        {demo && <DemoNotice />}
       </h2>
-      {demo && <DemoNotice />}
       <div className="relative mt-16 aspect-[1920/683] w-full" data-testid="winner-podium">
         <img src={stage.url} alt="উইনার পুরস্কারের মঞ্চ" width={1920} height={683} loading="lazy" className="pointer-events-none absolute inset-0 h-full w-full object-contain" />
         {PLACES.map((place) => (
@@ -82,20 +83,34 @@ export function WinnerLeaderboard({ demo = false }: { demo?: boolean }) {
 }
 
 export function RecentWinners({ demo = false }: { demo?: boolean }) {
+  const [playing, setPlaying] = useState(false);
+  const [reduced, setReduced] = useState(true);
+  useEffect(() => {
+    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const update = () => { setReduced(media.matches); setPlaying(!media.matches); };
+    update(); media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, []);
   return (
     <section className="mt-5" aria-label="Recent winners">
       <h2 className="flex items-center gap-2 text-[16px] font-bold">
         <img src={winner.url} alt="" width={28} height={28} loading="lazy" className="h-7 w-7 object-contain" />
         সাম্প্রতিক বিজয়ীরা
       </h2>
-      {demo && <DemoNotice />}
-      {demo ? <ul className="mt-3 space-y-2">
-        {DEMO_RECENT.map((row, index) => <li key={row.uid} className="grid grid-cols-[32px_minmax(0,1fr)_auto] items-center gap-2 rounded-xl bg-home-surface px-3 py-3">
-          <img src={AVATARS[index % AVATARS.length] ?? avatar1.url} alt="" width={64} height={64} loading="lazy" className="h-8 w-8 rounded-full object-cover" />
-          <div className="min-w-0"><span className="text-[15px] font-bold">UID***{row.uid}</span> <span className="text-[12px] text-home-muted">{row.game}</span></div>
-          <div className="text-right"><span className="block text-[15px] font-extrabold text-home-gold">+৳{row.amount}</span><span className="block text-[11px] text-home-muted">ডেমো</span></div>
-        </li>)}
-      </ul> : <div className="mt-3 flex items-center gap-3 rounded-xl border border-home-gold/25 bg-home-surface px-3 py-3">
+      {demo ? <>
+        <div className="mt-1 flex items-center justify-between"><DemoNotice /><button type="button" aria-label={playing ? "Pause recent winners" : "Resume recent winners"} onClick={() => setPlaying((value) => !value)} className="rounded-lg px-2 py-1 text-xs text-home-gold">{playing ? "থামান" : "চালান"}</button></div>
+        <div className="promotion-winner-mask mt-3 h-[360px] overflow-hidden" data-testid="recent-winners-scroll">
+          <div className="promotion-winner-track animate-winner-marquee" data-testid="recent-winners-track" style={{ animationPlayState: playing && !reduced ? "running" : "paused" }}>
+            {[0, 1].map((copy) => <ul key={copy} aria-hidden={copy === 1} className="space-y-2 pb-2">
+              {DEMO_RECENT.map((row, index) => <li key={row.uid} className="grid grid-cols-[32px_minmax(0,1fr)_auto] items-center gap-2 rounded-xl bg-home-surface px-3 py-3">
+                <img src={AVATARS[index % AVATARS.length] ?? avatar1.url} alt="" width={64} height={64} loading="lazy" className="h-8 w-8 rounded-full object-cover" />
+                <div className="min-w-0"><span className="text-[15px] font-bold">UID***{row.uid}</span> <span className="text-[12px] text-home-muted">{row.game}</span></div>
+                <span className="text-right text-[15px] font-extrabold text-home-gold">+৳{row.amount}</span>
+              </li>)}
+            </ul>)}
+          </div>
+        </div>
+      </> : <div className="mt-3 flex items-center gap-3 rounded-xl border border-home-gold/25 bg-home-surface px-3 py-3">
         <img src={winner.url} alt="বিজয়ীর পুরস্কার" width={48} height={48} loading="lazy" className="h-12 w-12 shrink-0 object-contain" />
         <p className="min-w-0 text-xs text-home-muted">অনুমোদিত সাম্প্রতিক বিজয়ীদের তথ্য এখানে দেখানো হবে।</p>
       </div>}

@@ -1,3 +1,10 @@
+# Current promotion controls
+- [x] Existing catalog Featured games with reference glow and diagonal Play treatment; live catalog has 208 games and zero hot flags, so existing games fill the nine tiles.
+- [x] Upward recent-winner marquee, fading mask, visible pause/resume controls, reduced motion and compact sample disclosure; desktop/mobile checked.
+- [x] Independent promotion message controls: on/off, image upload, optional destination, signed admin website permission and member login display without popup overlap; enabled/disabled/login sequence covered by tests.
+- [x] 242 tests, lint and build pass; desktop/mobile Featured and recent scroll, pause/resume, image decoding and reduced motion checked with no page errors.
+- [ ] Live owner-panel save/upload and enabled announcement in a real member login: waits for approved signed panel access and owner artwork. Current settings deliberately remain off/empty; no live promotional content invented. Temporary-member session restored but Account navigation returned sign-in, so no live signed-in flow is claimed.
+
 # Winner artwork restoration
 - [x] Restore original ZIP character avatars and screenshot-style promotion sample lists, explicitly labelled demo and separate from private prize records.
 - [x] Desktop/mobile promotion checked: 5 demo leaders, 8 recent rows, original avatars decode with no overflow or runtime errors; lint and build passed.

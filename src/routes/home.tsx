@@ -13,6 +13,8 @@ import { InstallAppSheet } from "@/components/home/InstallAppSheet";
 import { useHomeRewardPopup } from "@/components/home/use-home-reward-popup";
 import { DailyRewards } from "@/components/home/DailyRewards";
 import { DailyRewardsLauncher } from "@/components/home/DailyRewardsLauncher";
+import { PromotionMessagePopup } from "@/components/home/PromotionMessagePopup";
+import { selectFeaturedGames } from "@/lib/promotion-message";
 import { PromoPopups } from "@/components/home/PromoPopups";
 import type { DailyGame } from "@/components/home/daily-reward-art";
 import { listSiteGames } from "@/lib/site.functions";
@@ -114,6 +116,7 @@ function HomePage() {
   const [locked, setLocked] = useState<string | null>(null);
   const [dailyGame, setDailyGame] = useState<DailyGame | null>(null);
   const checkingRewardPopup = useHomeRewardPopup(setDailyGame);
+  const [promotionOpen, setPromotionOpen] = useState(false);
   const headRef = useRef<HTMLDivElement>(null);
   const [headH, setHeadH] = useState(56);
   useEffect(() => {
@@ -215,7 +218,8 @@ function HomePage() {
 
   return (
     <div className="neon-page min-h-screen bg-home-bg pb-32 font-body">
-      <InstallAppSheet deferred={checkingRewardPopup || dailyGame !== null} />
+      <PromotionMessagePopup deferred={checkingRewardPopup || dailyGame !== null} onOpenChange={setPromotionOpen} />
+      <InstallAppSheet deferred={checkingRewardPopup || dailyGame !== null || promotionOpen} />
       {dailyGame ? <DailyRewards key={dailyGame} start={dailyGame} onClose={() => setDailyGame(null)} /> : null}
       <DownloadAppBar />
       <div ref={headRef} className="sticky top-0 z-[60]">
@@ -489,7 +493,7 @@ function HomePage() {
         />
       ) : null}
 
-      <DailyRewardsLauncher featured={allGames.filter((game) => game.hot).slice(0, 9)} events={special.events} onOpen={setDailyGame} onPlay={(game) => void openGame(game)} />
+      <DailyRewardsLauncher featured={selectFeaturedGames(allGames)} events={special.events} onOpen={setDailyGame} onPlay={(game) => void openGame(game)} />
       <SupportButton />
       <BottomNav />
     </div>
