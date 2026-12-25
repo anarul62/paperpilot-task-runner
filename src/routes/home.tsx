@@ -12,6 +12,7 @@ import { SupportButton } from "@/components/SupportButton";
 import { InstallAppSheet } from "@/components/home/InstallAppSheet";
 import { useHomeRewardPopup } from "@/components/home/use-home-reward-popup";
 import { DailyRewards } from "@/components/home/DailyRewards";
+import { ExtraRewardClaims } from "@/components/home/ExtraRewardClaims";
 import { DailyRewardsLauncher } from "@/components/home/DailyRewardsLauncher";
 import { PromotionMessagePopup } from "@/components/home/PromotionMessagePopup";
 import { selectFeaturedGames } from "@/lib/promotion-message";
@@ -234,6 +235,7 @@ function HomePage() {
         </h1>
         <HomeSlider banners={brand.banners.map((url, i) => ({ url, alt: `${brand.siteName} ${BANNER_ALTS[i] ?? "প্রোমো ব্যানার"}` }))} />
         <PromoPopups />
+        <ExtraRewardClaims />
         <HomeSpecials matches={special.matches} events={special.events} games={allGames} onPlay={(game) => void openGame(game)} />
 
         <div className="mt-3 flex items-center gap-2">

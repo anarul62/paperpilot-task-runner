@@ -127,6 +127,27 @@
       "when": 1798175847150,
       "tag": "0017_optimize_promotion_member_policy",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1798177151611,
+      "tag": "0018_separate_uid_free_reward_claims",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1798177449788,
+      "tag": "0019_separate_free_and_standard_task_sessions",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1798177481514,
+      "tag": "0020_expire_stale_standard_reward_tickets",
+      "breakpoints": true
     }
   ]
 }

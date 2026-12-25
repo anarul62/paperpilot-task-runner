@@ -40,10 +40,10 @@ export const loadMyRewards = createServerFn({ method: "POST" })
 export const startMyRewardTask = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((data: unknown) =>
-    z.object({ rewardType: z.enum(["egg", "wheel", "envelope"]) }).parse(data),
+    z.object({ rewardType: z.enum(["egg", "wheel", "envelope"]), regular: z.boolean().optional() }).parse(data),
   )
   .handler(async ({ context, data }) => {
-    const { data: task, error } = await context.supabase.rpc("start_reward_task", {
+    const { data: task, error } = await context.supabase.rpc(data.regular ? "start_regular_reward_task" : "start_reward_task", {
       p_reward_type: data.rewardType,
     });
     if (error) throw new Error(error.message);

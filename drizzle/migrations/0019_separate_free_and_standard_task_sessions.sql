@@ -1,0 +1,2 @@
+DROP INDEX public.reward_one_active_task_idx;
+CREATE UNIQUE INDEX reward_one_active_task_idx ON public.reward_task_sessions (user_id, reward_type, (custom_task_id IS NOT NULL AND task_type = 'free')) WHERE status IN ('started','pending','verified');

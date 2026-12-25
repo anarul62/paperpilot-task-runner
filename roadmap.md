@@ -1,3 +1,9 @@
+# Separate UID Free reward fix
+- [x] Separate administrator Free gifts from normal deposit/task criteria and claim quotas, preserving ownership, expiry and duplicate protection. Ordinary and Free sessions coexist; stale ordinary tickets are retired on restart.
+- [x] Show an extra claim entry on Home and Reward Center using the original Golden Egg popup.
+- [x] 263 tests, lint and latest build passed. Actual Home (393px) and Reward Center (393/1280px) checked with mocked reward responses: extra gift, verified ticket, egg selection, fixed prize and removal after claim. Real UID 1000029 gift remains enabled/unclaimed at ৳10.
+- [ ] Direct live UID 1000029 screen verification awaits approved member access; sign-in as that member was refused outside the editor. No real gift was claimed or wallet changed.
+
 # Multiple promotion popups and reference glass
 - [x] Fix unclipped close buttons and Featured shine using the supplied video; actual home checked at 393/1280 widths, Featured and Events close successfully.
 - [x] Add up to 30 independently configured images, UID targeting, separate login/Event controls and preserve prior settings; transactional save resolves account ownership and RLS hides other members’ images.

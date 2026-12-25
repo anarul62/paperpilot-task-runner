@@ -107,7 +107,7 @@ export function AdminExtraRewardTasks({ tasks, total, page, onPage }: { tasks: A
         <button type="button" className={`${admBtn} mt-4`} disabled={mutation.isPending || !draft.uid} onClick={save}><Save className="h-4 w-4" />{mutation.isPending ? "Saving…" : "Save UID Task"}</button>
         <div className="mt-4 rounded-xl border border-adm-border bg-adm-red-dark p-3 text-xs leading-5">
           <p><strong>How verification works:</strong> Deposit sums credited orders; Bet and Turnover use verified provider records; Refer counts direct signups linked to this UID, and Valid Refer also needs each invited member's deposit. Only records after the member starts the task count.</p>
-          <p className="mt-1">App Download is recorded once when the member accepts install or starts the configured APK download; it is always a one-time task. Instructions or cancelling install do not complete it. Custom tasks wait for your approval in Task Verification. Free skips the personal task only; general rules still apply unless you explicitly enable the override.</p>
+          <p className="mt-1">App Download is recorded once when the member accepts install or starts the configured APK download; it is always a one-time task. Instructions or cancelling install do not complete it. Custom tasks wait for your approval in Task Verification. Free is a separate extra gift: the member claims it from Home or Reward Center without ordinary deposit/task requirements, and it does not use the ordinary daily claim allowance.</p>
           <p className="mt-1">A completed task pays the fixed amount above, not a random game amount. One verified session can produce only one wallet claim.</p>
         </div>
       </section>

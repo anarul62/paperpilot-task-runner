@@ -1789,6 +1789,10 @@ export type Database = {
         Args: { p_actor: string; p_contributions: Json; p_settings: Json }
         Returns: Json
       }
+      start_regular_reward_task: {
+        Args: { p_reward_type: string }
+        Returns: Json
+      }
       start_reward_task: { Args: { p_reward_type: string }; Returns: Json }
       submit_reward_task: { Args: { p_session_id: string }; Returns: Json }
       support_dashboard_counts: {

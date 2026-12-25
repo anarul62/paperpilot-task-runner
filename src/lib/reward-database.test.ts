@@ -47,7 +47,7 @@ beforeAll(async () => {
     CREATE TABLE public.game_bet_logs(user_id uuid,phone text NOT NULL DEFAULT '',bet_amount numeric NOT NULL DEFAULT 0,created_at timestamptz NOT NULL DEFAULT now());
     CREATE TABLE public.withdrawal_requests(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),user_id uuid,amount numeric NOT NULL,status text NOT NULL DEFAULT 'pending');
   `);
-  for (const file of ["0002_create_secure_reward_control.sql", "0004_uid_extra_reward_tasks.sql", "0007_reward_criteria_and_turnover.sql", "0008_turnover_atomic_events_and_rule_saves.sql", "0009_turnover_withdrawal_release_guard.sql", "0012_reward_tick_rules_and_task_channels.sql", "0013_advanced_reward_channels_and_recurrence.sql", "0014_app_download_tasks_once.sql"]) {
+  for (const file of ["0002_create_secure_reward_control.sql", "0004_uid_extra_reward_tasks.sql", "0007_reward_criteria_and_turnover.sql", "0008_turnover_atomic_events_and_rule_saves.sql", "0009_turnover_withdrawal_release_guard.sql", "0012_reward_tick_rules_and_task_channels.sql", "0013_advanced_reward_channels_and_recurrence.sql", "0014_app_download_tasks_once.sql", "0018_separate_uid_free_reward_claims.sql", "0019_separate_free_and_standard_task_sessions.sql", "0020_expire_stale_standard_reward_tickets.sql"]) {
     await database.exec(readFileSync(join(process.cwd(), "drizzle/migrations", file), "utf8"));
   }
   await database.exec(`CREATE SEQUENCE public.app_account_uid_seq START WITH 1000000;
@@ -285,9 +285,10 @@ describe("real PostgreSQL reward and turnover invariants", () => {
     await sql`update public.reward_custom_tasks set enabled=true,repeat_mode='daily' where user_id=${userId}`;
     await expect(sql.savepoint(async (tx) => { await tx`select public.start_reward_task('wheel')`; })).rejects.toThrow("One-time task already claimed");
   }));
-  it("personal tasks keep the general claim criteria unless the administrator enables an override", async () => fixture(async (sql) => {
-    await sql`insert into public.reward_custom_tasks(user_id,reward_type,task_type,target_value,reward_amount,created_by) values(${userId},'wheel','free',1,25,'test-admin')`;
+  it("non-free personal tasks keep the general claim criteria unless the administrator enables an override", async () => fixture(async (sql) => {
+    await sql`insert into public.reward_custom_tasks(user_id,reward_type,task_type,target_value,reward_amount,created_by) values(${userId},'wheel','custom',1,25,'test-admin')`;
     const [task] = await sql`select public.start_reward_task('wheel')->>'id' as id`;
+    await sql`update public.reward_task_sessions set status='verified' where id=${String(task?.["id"])}::uuid`;
     await expect(sql.savepoint(async (tx) => { await tx`select public.claim_reward('wheel',gen_random_uuid(),${String(task?.["id"])}::uuid)`; })).rejects.toThrow("Reward criteria incomplete");
     await sql`update public.reward_settings set personal_task_override=true where reward_type='wheel'`;
     await sql`select public.claim_reward('wheel',gen_random_uuid(),${String(task?.["id"])}::uuid)`;
@@ -338,6 +339,59 @@ describe("real PostgreSQL reward and turnover invariants", () => {
     await sql`select public.save_extra_reward_task_control(${input}::jsonb,'test-admin')`;
     const [counts] = await sql`select (select count(*) from public.reward_custom_tasks) as tasks,(select count(*) from public.reward_audit_log where action='reward_extra_task_saved') as audit,(select count(*) from public.member_notifications where user_id=${userId}) as notices`;
     expect([Number(counts?.["tasks"]),Number(counts?.["audit"]),Number(counts?.["notices"])]).toEqual([1,1,1]);
+  }));
+  it("a Free egg bypasses ordinary deposit/tasks and credits the fixed gift exactly once", async () => fixture(async (sql) => {
+    await sql`update public.reward_settings set task_required=true,eligibility='depositors',personal_task_override=false where reward_type='egg'`;
+    await sql`insert into public.reward_custom_tasks(user_id,reward_type,task_type,target_value,reward_amount,repeat_mode,created_by) values(${userId},'egg','free',1,10,'once','test-admin')`;
+    const [task] = await sql`select public.start_reward_task('egg')->>'id' as id`;
+    const id = String(task?.["id"]);
+    const request = "00000000-0000-4000-8000-000000000119";
+    await sql`select public.claim_reward('egg',${request}::uuid,${id}::uuid)`;
+    await sql`select public.claim_reward('egg',${request}::uuid,${id}::uuid)`;
+    const [result] = await sql`select balance,(select count(*) from public.reward_claims) as claims from public.app_accounts where user_id=${userId}`;
+    expect(Number(result?.["balance"])).toBe(10);
+    expect(Number(result?.["claims"])).toBe(1);
+    await expect(sql.savepoint(async (tx) => { await tx`select public.claim_reward('egg',gen_random_uuid(),${id}::uuid)`; })).rejects.toThrow();
+  }));
+  it("an extra Free egg does not use ordinary daily claims or task limits", async () => fixture(async (sql) => {
+    await sql`update public.reward_settings set require_deposit=false,daily_claim_limit=1,daily_task_limit=1,cooldown_seconds=0 where reward_type='egg'`;
+    await sql`insert into public.reward_custom_tasks(user_id,reward_type,task_type,target_value,reward_amount,repeat_mode,created_by) values(${userId},'egg','free',1,10,'once','test-admin')`;
+    await sql`insert into public.reward_task_sessions(user_id,reward_type,verification_method,status,expires_at) values(${userId},'egg','automatic','used',now()+interval '1 hour')`;
+    await sql`select public.claim_reward('egg',gen_random_uuid())`;
+    const [task] = await sql`select public.start_reward_task('egg')->>'id' as id`;
+    await sql`select public.claim_reward('egg',gen_random_uuid(),${String(task?.["id"])}::uuid)`;
+    const [result] = await sql`select balance,(select count(*) from public.reward_claims) as claims from public.app_accounts where user_id=${userId}`;
+    expect(Number(result?.["balance"])).toBe(15);
+    expect(Number(result?.["claims"])).toBe(2);
+    await expect(sql.savepoint(async (tx) => { await tx`select public.claim_reward('egg',gen_random_uuid())`; })).rejects.toThrow("Daily claim limit reached");
+  }));
+  it("ordinary task sessions stay separate and a Free gift leaves the ordinary allowance untouched", async () => fixture(async (sql) => {
+    await sql`update public.reward_settings set require_deposit=false,task_required=true,daily_claim_limit=1,cooldown_seconds=0 where reward_type='egg'`;
+    await sql`insert into public.reward_custom_tasks(user_id,reward_type,task_type,target_value,reward_amount,repeat_mode,created_by) values(${userId},'egg','free',1,10,'once','test-admin')`;
+    await sql`insert into public.reward_task_sessions(user_id,reward_type,verification_method,status,created_at,expires_at) values(${userId},'egg','manual_review','pending',now()-interval '2 days',now()-interval '1 day')`;
+    const [gift] = await sql`select public.start_reward_task('egg')->>'id' as id`;
+    const [regular] = await sql`select public.start_regular_reward_task('egg')->>'id' as id`;
+    const [sessions] = await sql`select count(*) as n from public.reward_task_sessions where status IN ('started','pending','verified')`;
+    expect(Number(sessions?.["n"])).toBe(2);
+    await sql`select public.claim_reward('egg',gen_random_uuid(),${String(gift?.["id"])}::uuid)`;
+    await sql`update public.reward_task_sessions set status='verified' where id=${String(regular?.["id"])}::uuid`;
+    await sql`select public.claim_reward('egg',gen_random_uuid(),${String(regular?.["id"])}::uuid)`;
+    const [account] = await sql`select balance from public.app_accounts where user_id=${userId}`;
+    expect(Number(account?.["balance"])).toBe(15);
+    await expect(sql.savepoint(async (tx) => { await tx`select public.claim_reward('egg',gen_random_uuid())`; })).rejects.toThrow("Daily claim limit reached");
+  }));
+  it("a Free gift cannot authorize another member or an expired assignment", async () => fixture(async (sql) => {
+    await sql`insert into public.reward_custom_tasks(user_id,reward_type,task_type,target_value,reward_amount,repeat_mode,created_by) values(${userId},'egg','free',1,10,'once','test-admin')`;
+    const [task] = await sql`select public.start_reward_task('egg')->>'id' as id`;
+    const id = String(task?.["id"]);
+    await expect(sql.savepoint(async (tx) => {
+      await tx`select set_config('test.user_id',${otherId},true)`;
+      await tx`select public.claim_reward('egg',gen_random_uuid(),${id}::uuid)`;
+    })).rejects.toThrow();
+    await sql`update public.reward_custom_tasks set expires_at=now()-interval '1 second' where user_id=${userId}`;
+    await expect(sql.savepoint(async (tx) => { await tx`select public.claim_reward('egg',gen_random_uuid(),${id}::uuid)`; })).rejects.toThrow();
+    const [account] = await sql`select balance from public.app_accounts where user_id=${userId}`;
+    expect(Number(account?.["balance"])).toBe(0);
   }));
   it("sequence values can grow to 8 and 9 digits without truncation", async () => fixture(async (sql) => {
     await sql`select setval('public.app_account_uid_seq',10000000,false)`;

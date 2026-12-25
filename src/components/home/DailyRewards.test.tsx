@@ -12,13 +12,13 @@ vi.mock("@/hooks/use-app-download", () => ({ useAppDownload: () => ({ download: 
 import { DailyRewards } from "./DailyRewards";
 import type { RewardCriteria } from "@/lib/turnover";
 
-function mount(taskRequired: boolean, game: "egg" | "envelope" = "egg", criteria?: RewardCriteria) {
+function mount(taskRequired: boolean, game: "egg" | "envelope" = "egg", criteria?: RewardCriteria, extraOnly = false, assigned = false) {
   calls.load.mockResolvedValue({
     settings: [{ reward_type: game, enabled: true, animation_enabled: true, egg_count: 8, task_required: taskRequired, task_description: "Complete your deposit task", verification_method: "verified_deposit" }],
-    customTasks: [], summary: { recent: [], account: { uid: "1000000", nickname: "Test member" } },
+    customTasks: assigned ? [{ id: "00000000-0000-4000-8000-000000000010", user_id: "00000000-0000-4000-8000-000000000003", reward_type: game, task_type: "free", target_value: 1, reward_amount: 10, enabled: true, expires_at: null, repeat_mode: "once" }] : [], summary: { recent: [], account: { uid: "1000000", nickname: "Test member" } },
     criteria: criteria ? [criteria] : [],
   });
-  return render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })}><DailyRewards start={game} onClose={vi.fn()} /></QueryClientProvider>);
+  return render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })}><DailyRewards start={game} onClose={vi.fn()} extraOnly={extraOnly} /></QueryClientProvider>);
 }
 
 afterEach(cleanup);
@@ -32,6 +32,31 @@ beforeEach(() => {
 const base: RewardCriteria = { reward_type: "egg", eligible: false, deposit: 0, referrals: 0, turnover: 0, bet: 0, app_download: false, missing: [], mode: "all", period: "daily", personal_task: false, requirements: [] };
 
 describe("source-project Claim-to-arm flow", () => {
+  it("opens the extra Free egg ticket without deposit criteria and submits the owned session", async () => {
+    const id = "00000000-0000-4000-8000-000000000011";
+    calls.start.mockResolvedValue({ id, reward_type: "egg", custom_task_id: "00000000-0000-4000-8000-000000000010", task_type: "free", target_value: 1, progress: 1, fixed_reward: 10, status: "verified", verification_method: "automatic", referral_requirement: "signup", referral_min_deposit: 0 });
+    mount(true, "egg", { ...base, missing: ["deposit"] }, true, true);
+    const claim = await screen.findByRole("button", { name: "দাবি" });
+    await waitFor(() => expect(claim).toBeEnabled());
+    fireEvent.click(claim);
+    const ticket = await screen.findByTestId("reward-task-dialog");
+    expect(ticket).toHaveTextContent("আপনার জন্য একটি ফ্রি পুরস্কার প্রস্তুত আছে");
+    expect(screen.queryByTestId("reward-criteria-dialog")).not.toBeInTheDocument();
+    expect(calls.claim).not.toHaveBeenCalled();
+    fireEvent.click(await within(ticket).findByRole("button", { name: "পুরস্কার নিন" }));
+    fireEvent.click(screen.getByRole("button", { name: "দাবি" }));
+    fireEvent.click(screen.getByRole("button", { name: "Golden egg 2" }));
+    await waitFor(() => expect(calls.claim).toHaveBeenCalledWith({ data: { rewardType: "egg", requestId: expect.any(String), taskSessionId: id } }));
+  });
+  it("an assigned Free gift does not bypass ordinary reward criteria", async () => {
+    mount(true, "egg", { ...base, missing: ["deposit"], requirements: [{ key: "deposit", done: false, target: 100, progress: 0, amount: 100, rule_key: "", title: "", url: "" }] }, false, true);
+    const claim = await screen.findByRole("button", { name: "দাবি" });
+    await waitFor(() => expect(claim).toBeEnabled());
+    fireEvent.click(claim);
+    await screen.findByTestId("reward-criteria-dialog");
+    expect(calls.start).not.toHaveBeenCalled();
+    expect(calls.claim).not.toHaveBeenCalled();
+  });
   it("records the one-time app download from the ticket instead of crediting anything", async () => {
     mount(false, "egg", { ...base, missing: ["app_download"], requirements: [{ key: "app_download", done: false, target: 1, progress: 0, amount: 0, rule_key: "", title: "", url: "" }] });
     const claim = await screen.findByRole("button", { name: "দাবি" });
