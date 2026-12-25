@@ -1,3 +1,9 @@
+# Reference deposit page and bonus controls
+- [x] Match supplied light/red deposit cards, E-Pay/crypto categories and supplied icons; preserve existing payment actions.
+- [x] Add saved administrator bonus configuration, promotion selection and indicative bonus detail sheet.
+- [x] Configuration save/reopen, promotion choice and indicative calculations tested; actual desktop/mobile amount, categories and details checked. Live panel save awaits approved access; no real deposit or bonus credited.
+- [ ] Real bonus settlement waits on owner confirming whether every successful deposit or only first deposit qualifies. Do not authorize credits from the browser.
+
 # Floating reward and customer service controls
 - [x] Match supplied video with automatically sliding reward artwork and preserve manual browsing/reduced motion.
 - [x] Add a dismiss cross above customer service without closing its ticket.

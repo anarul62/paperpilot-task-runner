@@ -20,13 +20,15 @@ import { UsdtPayView, type PayNetwork } from "@/components/UsdtPayView";
 import { createPkPayOrder } from "@/lib/pk-gateways.functions";
 import { getPaymentTypesPublic } from "@/lib/payment-types.functions";
 import { getDepositConfig } from "@/lib/deposit-config.functions";
+import { DepositPromotion } from "@/components/DepositPromotion";
+import usdtLogo from "@/assets/deposit-usdt.png.asset.json";
 import { parseDepositConfig, type DepositMethod } from "@/lib/deposit-config";
 const EXTRA = ["usdt", "bep20", "jazzcash", "easypaisa"];
 import { SendMoneyView, type MethodKey } from "@/components/SendMoneyView";
-import bkashLogo from "@/assets/v81-restored-bkash-logo.png.asset.json";
-import nagadLogo from "@/assets/v81-restored-nagad-logo.png.asset.json";
-import smBkash from "@/assets/v81-restored-send-money-bkash.png.asset.json";
-import smNagad from "@/assets/v81-restored-send-money-nagad.png.asset.json";
+import bkashLogo from "@/assets/deposit-bkash.png.asset.json";
+import nagadLogo from "@/assets/deposit-nagad.png.asset.json";
+import smBkash from "@/assets/deposit-send-bkash.png.asset.json";
+import smNagad from "@/assets/deposit-send-nagad.png.asset.json";
 import bkashSteps from "@/assets/v81-restored-bkash-steps.jpg.asset.json";
 import nagadSteps from "@/assets/v81-restored-nagad-steps-guide.png.asset.json";
 
@@ -42,8 +44,8 @@ const methods = [
   { id: "bkash", label: "Bkash", logo: bkashLogo.url, manual: false },
   { id: "sm-nagad", label: "Send Money Nagad", logo: smNagad.url, manual: true },
   { id: "sm-bkash", label: "Send Money Bkash", logo: smBkash.url, manual: true },
-  { id: "usdt", label: "USDT—TRC20", logo: "https://images.3332395.com/mcs-images/bank_type/USDT/786_CN_1.png", manual: false },
-  { id: "bep20", label: "USDT—BEP20", logo: "https://images.3332395.com/mcs-images/bank_type/USDT/786_CN_1.png", manual: false },
+  { id: "usdt", label: "USDT—TRC20", logo: usdtLogo.url, manual: false },
+  { id: "bep20", label: "USDT—BEP20", logo: usdtLogo.url, manual: false },
   { id: "jazzcash", label: "JazzCash", logo: "https://ossimg.yaywinpay.com/YAYWIN/payNameIcon/payNameIcon_20250901230417jrcm.png", manual: false },
   { id: "easypaisa", label: "Easypaisa", logo: "https://ossimg.yaywinpay.com/YAYWIN/payNameIcon/payNameIcon_202509012304262tyr.png", manual: false },
 ];
@@ -83,13 +85,14 @@ function DepositPage() {
   const navigate = useNavigate();
   const [method, setMethod] = useState("");
   const [channel, setChannel] = useState(0);
+  const [participate, setParticipate] = useState(false);
   const [depositConfig, setDepositConfig] = useState(() => parseDepositConfig({}));
   const activeConfig = depositConfig[parseMigrationValue0((method || "bkash"))];
   const channels = activeConfig.channels.filter(c => c.enabled);
   const amounts = activeConfig.amounts;
   const selectedChannel = channels[channel] ?? channels[0];
   useEffect(() => { getDepositConfig().then(setDepositConfig).catch(() => toast.error("সেটিংস লোড হয়নি")); }, []);
-  useEffect(() => { setChannel(0); }, [method]);
+  useEffect(() => { setChannel(0); setParticipate(false); }, [method]);
   const [amount, setAmount] = useState(500);
   const [input, setInput] = useState("500");
   const [gatewayOn, setGatewayOn] = useState(false);
@@ -174,6 +177,20 @@ function DepositPage() {
     };
   }, []);
 
+  const visibleMethods = [...methods]
+              .map((m) => ({ ...m, label: ptype(m.id)?.name || m.label, logo: m.id === "usdt" || m.id === "bep20" ? usdtLogo.url : ptype(m.id)?.icon_url || m.logo }))
+              .toSorted((a, b) => sortOf(a.id) - sortOf(b.id))
+              .filter((m) => typeOk(m.id))
+              .filter((m) => {
+                // Payment Types List "Active" is the master switch for showing a method.
+                if (ptype(m.id)) return m.manual ? !manualBlocked : true;
+                return m.id === "usdt" ? usdtCfg.enabled : m.id === "bep20" || m.id === "jazzcash" || m.id === "easypaisa" ? usdtCfg[m.id].enabled : m.manual
+                  ? !manualBlocked &&
+                    manualOn &&
+                    (m.id === "sm-nagad" ? manualMethods.nagad : manualMethods.bkash)
+                  : normalOn;
+              });
+
   // Send Money screens render inline on /deposit — no separate URL is created.
   if (usdtPay) {
     return <UsdtPayView {...usdtPay} onClose={() => setUsdtPay(null)} onDone={() => { setUsdtPay(null); navigate({ to: "/deposit-record" }).catch(() => undefined); }} />;
@@ -195,8 +212,8 @@ function DepositPage() {
 
   return (
 
-    <div className="bg-dep-bg pb-3 text-dep-text">
-      <header className="sticky top-0 z-20 flex items-center gap-2 border-b border-dep-border bg-dep-card px-3 py-2">
+    <div className="deposit-reference bg-dep-bg pb-3 text-dep-text">
+      <header className="deposit-reference-header sticky top-0 z-20 flex items-center gap-2 px-3 py-3">
         <button
           type="button"
           onClick={() => navigate({ to: "/home" })}
@@ -205,29 +222,21 @@ function DepositPage() {
         >
           <ChevronLeft className="h-5 w-5" strokeWidth={3} />
         </button>
-        <h1 className="text-lg font-bold">Deposit</h1>
+        <h1 className="flex-1 text-center text-lg font-bold">জমা দিন</h1>
       </header>
 
-      <div className="mx-auto w-full max-w-md">
-        <section className="bg-dep-card px-3 py-3">
+      <div className="mx-auto w-full max-w-md px-3">
+        <div className="deposit-reference-categories" role="group" aria-label="ডিপোজিট বিভাগ">
+          <button type="button" aria-pressed={method !== "usdt" && method !== "bep20"} onClick={() => { const next = visibleMethods.find(m => m.id !== "usdt" && m.id !== "bep20"); if (next) setMethod(next.id); }} className={method !== "usdt" && method !== "bep20" ? "selected" : ""}>E-Pay</button>
+          <button type="button" aria-pressed={method === "usdt" || method === "bep20"} onClick={() => { const next = visibleMethods.find(m => m.id === "usdt" || m.id === "bep20"); if (next) setMethod(next.id); else toast.info("ক্রিপ্টো পদ্ধতি চালু নেই"); }} className={method === "usdt" || method === "bep20" ? "selected" : ""}>ক্রিপ্টো</button>
+        </div>
+        <section className="deposit-reference-section">
           <div className="mb-2 flex items-center gap-1.5">
             <SectionDot tone="red" />
-            <h2 className="text-[15px] font-bold">Deposit Method</h2>
+            <h2 className="text-[15px] font-bold">আমানতের মোড</h2>
           </div>
           <div className="grid grid-cols-3 gap-2">
-            {[...methods]
-              .map((m) => ({ ...m, label: ptype(m.id)?.name || m.label, logo: ptype(m.id)?.icon_url || m.logo }))
-              .toSorted((a, b) => sortOf(a.id) - sortOf(b.id))
-              .filter((m) => typeOk(m.id))
-              .filter((m) => {
-                // Payment Types List "Active" is the master switch for showing a method.
-                if (ptype(m.id)) return m.manual ? !manualBlocked : true;
-                return m.id === "usdt" ? usdtCfg.enabled : m.id === "bep20" || m.id === "jazzcash" || m.id === "easypaisa" ? usdtCfg[m.id].enabled : m.manual
-                  ? !manualBlocked &&
-                    manualOn &&
-                    (m.id === "sm-nagad" ? manualMethods.nagad : manualMethods.bkash)
-                  : normalOn;
-              })
+            {visibleMethods.filter(m => (m.id === "usdt" || m.id === "bep20") === (method === "usdt" || method === "bep20"))
               .map((m) => {
               const on = method === m.id;
               return (
@@ -235,13 +244,13 @@ function DepositPage() {
                   key={m.id}
                   type="button"
                   onClick={() => setMethod(m.id)}
-                  className={`relative flex h-[96px] flex-col items-center justify-center gap-1.5 overflow-hidden rounded-xl border bg-dep-card ${
-                    on ? "border-dep-red" : "border-dep-border"
+                  className={`deposit-reference-method relative flex min-h-[72px] items-center justify-center gap-2 overflow-hidden rounded-xl border bg-dep-card ${
+                    on ? "border-dep-red bg-dep-red-soft" : "border-dep-border"
                   }`}
                 >
-                  <img src={m.logo} alt={`${m.label} payment method`} className="h-8 object-contain" />
+                  <img src={m.logo} alt={`${m.label} payment method`} width="48" height="48" className="h-12 w-12 shrink-0 object-contain" />
                   <span
-                    className={`text-center text-[13px] font-bold leading-4 ${on ? "text-dep-red" : "text-dep-text"}`}
+                    className={`min-w-0 text-left text-[12px] font-medium leading-4 ${on ? "text-dep-red" : "text-dep-text"}`}
                   >
                     {m.label}
                     {(m.id === "usdt" || m.id === "bep20") && <span className="block">+{usdtCfg.bonus}%</span>}
@@ -258,7 +267,7 @@ function DepositPage() {
         </section>
 
         {method === "usdt" || method === "bep20" ? (
-          <section className="bg-dep-card px-3 pb-3">
+          <section className="deposit-reference-section">
             <p className="text-[13.5px] leading-6">🚨🚨🚨এই চ্যানেলে【{method === "bep20" ? "USDT_BEP20" : "USDT_TRC20"}】ট্রান্সফার আবশ্যক; অন্যথায়, লেনদেনটি সম্পন্ন করা যাবে না।🚨🚨🚨</p>
             <p className="mt-2 text-[13.5px] leading-6">🚨🚨🚨স্থানান্তরিত অর্থের পরিমাণ অবশ্যই অনুরোধকৃত পরিমাণের সাথে দশমিক স্থানসহ হুবহু মিলতে হবে; প্রতিটি কিউআর কোড বা ইউএসডিটি ঠিকানা শুধুমাত্র একটি স্থানান্তরের জন্য ব্যবহার করা যাবে। অন্যথায়, স্থানান্তরটি সম্পন্ন হবে না এবং এর ফলে সৃষ্ট যেকোনো ক্ষতির জন্য আপনি সম্পূর্ণরূপে দায়ী থাকবেন।🚨🚨🚨</p>
             <p className="mt-2 text-[13px] font-bold text-dep-red">১ USDT = ৳{usdtCfg.rate} · {Number(input) > 0 ? `${(Number(input) / usdtCfg.rate).toFixed(2)} USDT` : ""}</p>
@@ -268,7 +277,7 @@ function DepositPage() {
         {method === "sm-bkash" || method === "sm-nagad" ? (
           <>
             <div className="h-1.5 bg-dep-bg" />
-            <section className="bg-dep-card px-3 py-3">
+            <section className="deposit-reference-section">
               <img
                 src={method === "sm-bkash" ? bkashSteps.url : nagadSteps.url}
                 alt={
@@ -285,10 +294,10 @@ function DepositPage() {
 
         <div className="h-1.5 bg-dep-bg" />
 
-        <section className="bg-dep-card px-3 py-3">
+        <section className="deposit-reference-section">
           <div className="mb-2 flex items-center gap-1.5">
             <SectionDot tone="teal" />
-            <h2 className="text-[15px] font-bold">Payment channels</h2>
+            <h2 className="text-[15px] font-bold">পেমেন্ট চ্যানেল</h2>
           </div>
           <div className="grid grid-cols-3 gap-2">
             {channels.map((c, i) => {
@@ -312,9 +321,9 @@ function DepositPage() {
 
           <div className="mb-2 mt-4 flex items-center gap-1.5">
             <SectionDot tone="red" />
-            <h2 className="text-[15px] font-bold">Deposit Amounts</h2>
+            <h2 className="text-[15px] font-bold">জমা পরিমাণ</h2>
           </div>
-          <div className="grid grid-cols-5 gap-1.5">
+          <div className="grid grid-cols-4 gap-2">
             {amounts.map((a) => {
               const on = amount === a;
               return (
@@ -353,20 +362,7 @@ function DepositPage() {
 
         <div className="h-1.5 bg-dep-bg" />
 
-        <section className="bg-dep-card px-3 py-3">
-          <div className="mb-2 flex items-center gap-1.5">
-            <SectionDot tone="teal" />
-            <h2 className="text-[15px] font-bold">Promotions</h2>
-          </div>
-          <div className="mb-0.5 flex items-center gap-2 rounded-xl border border-dep-red bg-dep-red-soft px-3 py-2.5">
-            <span className="grid h-4 w-4 place-items-center rounded-full border-2 border-dep-red">
-              <span className="h-1.5 w-1.5 rounded-full bg-dep-red" />
-            </span>
-            <span className="text-[13.5px] font-bold">
-              Do not participate in any promotions
-            </span>
-          </div>
-        </section>
+        <DepositPromotion bonus={activeConfig.bonus} amount={Number(input) || 0} participate={participate && activeConfig.bonus.enabled} onParticipate={setParticipate} />
 
         <div className="mt-2 border-t border-dep-border px-3 pt-2">
           <button
@@ -479,9 +475,9 @@ function DepositPage() {
               }
               navigate({ to: "/deposit-record" }).catch(() => undefined);
             }}
-            className="w-full rounded-lg bg-dep-red py-2.5 text-[15px] font-bold text-dep-card disabled:opacity-60"
+            className="deposit-reference-action disabled:opacity-60"
           >
-            {busy ? "অপেক্ষা করুন..." : "Next"}
+            {busy ? "অপেক্ষা করুন..." : "ডিপোজিট নিশ্চিত করুন"}
           </button>
         </div>
       </div>

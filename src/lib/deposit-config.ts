@@ -12,9 +12,29 @@ export const channelSchema = z.object({
   enabled: z.boolean(),
   provider: providerSchema,
 });
+export const depositBonusSchema = z.object({
+  enabled: z.boolean().default(false),
+  title: z.string().trim().min(1).max(80).default("Deposit Bonus"),
+  kind: z.enum(["percent", "fixed"]).default("percent"),
+  value: z.number().min(0).max(100000).default(0),
+  minimum: z.number().min(0).max(100000000).default(0),
+  maximumBonus: z.number().min(0).max(100000000).default(0),
+  turnover: z.number().min(0).max(1000).default(0),
+}).superRefine((bonus, ctx) => {
+  if (bonus.kind === "percent" && bonus.value > 100) ctx.addIssue({ code: "custom", path: ["value"], message: "Percentage cannot exceed 100" });
+  if (bonus.enabled && bonus.value === 0) ctx.addIssue({ code: "custom", path: ["value"], message: "Enter a positive bonus" });
+});
+export type DepositBonus = z.infer<typeof depositBonusSchema>;
+/** An indicative quote only; never authorizes a wallet credit. */
+export function quoteDepositBonus(bonus: DepositBonus, amount: number, participate: boolean) {
+  if (!participate || !bonus.enabled || !Number.isFinite(amount) || amount <= 0 || amount < bonus.minimum) return 0;
+  const quoted = bonus.kind === "percent" ? amount * bonus.value / 100 : bonus.value;
+  return Math.round((bonus.maximumBonus > 0 ? Math.min(quoted, bonus.maximumBonus) : quoted) * 100) / 100;
+}
 export const methodConfigSchema = z.object({
   amounts: z.array(z.number().int().positive().max(100000000)).min(1).max(20),
   channels: z.array(channelSchema).min(1).max(10),
+  bonus: depositBonusSchema.default(() => depositBonusSchema.parse({})),
 }).superRefine((value, ctx) => {
   if (new Set(value.channels.map(c => c.id)).size !== value.channels.length) ctx.addIssue({ code: "custom", message: "Duplicate channel" });
   if (!value.channels.some(c => c.enabled)) ctx.addIssue({ code: "custom", message: "Enable at least one channel" });

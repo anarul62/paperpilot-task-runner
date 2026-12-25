@@ -10,11 +10,12 @@ import { AdminPaymentTypes } from "./AdminPaymentTypes";
 import { AdminPkGateways } from "./AdminPkGateways";
 import { AdminUsdt } from "./AdminUsdt";
 import { AdminGatewayDeveloper } from "./AdminGatewayDeveloper";
+import { AdminDepositBonus } from "./AdminDepositBonus";
 
 const names: Record<DepositMethod, string> = { bkash: "bKash", nagad: "Nagad", jazzcash: "JazzCash", easypaisa: "Easypaisa", "sm-bkash": "Send Money bKash", "sm-nagad": "Send Money Nagad", usdt: "USDT TRC20", bep20: "USDT BEP20" };
 const providerNames: Record<string, string> = { default: "Default", lgpay: "LG Pay", astropay: "AstroPay", gopay: "Go Pay", boompay: "BoomPay", starpago: "StarPago", karopay: "KaroPay" };
 const inputClass = "w-full min-w-0 rounded-md border border-adm-border bg-adm-bg px-3 py-2 text-sm";
-type View = "overview" | "bd" | "pk" | "crypto" | "types" | "channels" | "developer";
+type View = "overview" | "bd" | "pk" | "crypto" | "types" | "channels" | "developer" | "bonus";
 
 export function AdminDepositSettings() {
   const [view, setView] = useState<View>("overview");
@@ -57,6 +58,7 @@ export function AdminDepositSettings() {
     { view: "bd", title: "Bangladesh Settings", subtitle: "bKash · Nagad · LG Pay · AstroPay · Go Pay" },
     { view: "pk", title: "Pakistan Settings", subtitle: "JazzCash · Easypaisa · BoomPay · StarPago · KaroPay" },
     { view: "channels", title: "Channel & Amount", subtitle: "Payment channels · Deposit Amounts" },
+    { view: "bonus", title: "Deposit Bonus", subtitle: "Promotion · Percentage / Fixed · Minimum · Cap · Turnover" },
     { view: "crypto", title: "USDT / Manual Wallet", subtitle: "TRC20 · BEP20 · JazzCash · Easypaisa" },
     { view: "types", title: "Payment Types", subtitle: "Active · Min / Max · Sort · Icons" },
     { view: "developer", title: "Developer Options", subtitle: "Gateway Guide · Config · Callback · Code Starter" },
@@ -72,6 +74,7 @@ export function AdminDepositSettings() {
     {view === "crypto" && <AdminUsdt />}
     {view === "types" && <AdminPaymentTypes />}
     {view === "developer" && <AdminGatewayDeveloper />}
+    {view === "bonus" && (config ? <div className="space-y-4"><label className="block text-sm font-bold">Payment Method<select aria-label="Bonus payment method" className={inputClass} value={method} onChange={e => changeMethod(parseMigrationValue0(e.target.value))}>{Object.entries(names).map(([key, name]) => <option key={key} value={key}>{name}</option>)}</select></label><AdminDepositBonus bonus={config[method].bonus} busy={busy} onSave={save} onChange={bonus => { setConfig({ ...config, [method]: { ...config[method], bonus } }); setDirty(true); }} /></div> : loadFailed ? <Button onClick={() => load(method)}>Try Again</Button> : <p>Loading...</p>)}
     {view === "channels" && (config ? <div className="space-y-4">
       <div className="grid gap-3 sm:grid-cols-2"><label className="min-w-0 text-sm font-bold">Payment Method<select className={inputClass} value={method} onChange={e => changeMethod(parseMigrationValue0(e.target.value))}>{Object.entries(names).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label><label className="min-w-0 text-sm font-bold">Deposit Amounts<input aria-label="Deposit amount presets" className={inputClass} value={amountText} onChange={e => { setAmountText(e.target.value); setDirty(true); }} /></label></div>
       <h3 className="font-bold">Payment channels</h3>

@@ -1,0 +1,38 @@
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, expect, it, vi } from "vitest";
+import { EnglishLanguage } from "@/test/EnglishLanguage";
+import { depositConfigSchema, parseDepositConfig } from "@/lib/deposit-config";
+const calls = vi.hoisted(() => ({ load: vi.fn(), save: vi.fn() }));
+vi.mock("@/lib/deposit-config.functions", () => ({ getDepositConfig: calls.load, saveDepositConfig: calls.save }));
+vi.mock("@/lib/admin-data", () => ({ adminPass: () => "test-panel-session" }));
+vi.mock("./AdminPayment", () => ({ AdminPayment: () => null }));
+vi.mock("./AdminPaymentTypes", () => ({ AdminPaymentTypes: () => null }));
+vi.mock("./AdminPkGateways", () => ({ AdminPkGateways: () => null }));
+vi.mock("./AdminUsdt", () => ({ AdminUsdt: () => null }));
+vi.mock("./AdminGatewayDeveloper", () => ({ AdminGatewayDeveloper: () => null }));
+import { AdminDepositSettings } from "./AdminDepositSettings";
+afterEach(cleanup);
+const mount = () => render(<AdminDepositSettings />, { wrapper: EnglishLanguage });
+it("saves and reopens a method bonus without replacing other settings", async () => {
+  let stored = parseDepositConfig({});
+  const originalChannels = stored.bkash.channels;
+  calls.load.mockImplementation(() => Promise.resolve(structuredClone(stored)));
+  calls.save.mockImplementation(({ data }: { data: { password: string; config: unknown } }) => {
+    expect(data.password).toBe("test-panel-session");
+    stored = depositConfigSchema.parse(data.config);
+    return Promise.resolve(structuredClone(stored));
+  });
+  mount();
+  fireEvent.click(screen.getByRole("button", { name: /Deposit Bonus Promotion/ }));
+  fireEvent.click(await screen.findByLabelText("Show bonus promotion"));
+  fireEvent.change(screen.getByLabelText("Bonus value"), { target: { value: "10" } });
+  fireEvent.change(screen.getByLabelText("Minimum deposit"), { target: { value: "500" } });
+  fireEvent.click(screen.getByRole("button", { name: "Save Bonus Settings" }));
+  await waitFor(() => expect(stored.bkash.bonus.value).toBe(10));
+  expect(stored.bkash.channels).toEqual(originalChannels);
+  expect(stored.nagad.bonus.enabled).toBe(false);
+  cleanup(); mount();
+  fireEvent.click(screen.getByRole("button", { name: /Deposit Bonus Promotion/ }));
+  expect(await screen.findByLabelText("Show bonus promotion")).toBeChecked();
+  expect(screen.getByLabelText("Bonus value")).toHaveValue(10);
+});
