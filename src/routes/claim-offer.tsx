@@ -6,7 +6,7 @@ import { SupportButton } from "@/components/SupportButton";
 import avatar from "@/assets/v81-restored-profile-picture.webp.asset.json";
 import envelope from "@/assets/source-card-red.png.asset.json";
 import wheel from "@/assets/v81-reward-symbol-wheel.png.asset.json";
-import { getAvatar, getPhone } from "@/lib/user-data";
+import { getAvatar, restoreSessionFromDb } from "@/lib/user-data";
 
 export const Route = createFileRoute("/claim-offer")({
   component: ClaimOfferPage,
@@ -52,11 +52,36 @@ function ClaimOfferPage() {
   const navigate = useNavigate();
   const [phone, setPhone] = useState("");
   const [photo, setPhoto] = useState("");
+  const [balance, setBalance] = useState<number | null>(null);
   const [info, setInfo] = useState<string | null>(null);
 
   useEffect(() => {
-    setPhone(getPhone());
-    setPhoto(getAvatar());
+    let active = true;
+    let request = 0;
+    const refresh = async () => {
+      const current = ++request;
+      try {
+        const account = await restoreSessionFromDb();
+        if (!active || current !== request) return;
+        setPhone(account?.phone ?? "");
+        setPhoto(account ? getAvatar() : "");
+        setBalance(account?.balance ?? null);
+      } catch {
+        if (active && current === request) setBalance(null);
+      }
+    };
+    const onFocus = () => { void refresh(); };
+    const onVisible = () => {
+      if (document.visibilityState === "visible") void refresh();
+    };
+    void refresh();
+    window.addEventListener("focus", onFocus);
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      active = false;
+      window.removeEventListener("focus", onFocus);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
   }, []);
 
   return (
@@ -86,7 +111,9 @@ function ClaimOfferPage() {
           />
           <div className="min-w-0">
             <p className="claim-profile-phone" data-no-translate>{phone}</p>
-            <p className="claim-profile-balance">৳ 0.00</p>
+            <p className="claim-profile-balance" data-testid="claim-account-balance" data-no-translate>
+              ৳ {balance === null ? "—" : balance.toFixed(2)}
+            </p>
           </div>
         </section>
 
