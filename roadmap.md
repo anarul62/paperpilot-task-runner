@@ -1,3 +1,7 @@
+# Website Settings organization
+- [x] Add a compact 16-section dashboard, including promotion popup, with existing colors and actions preserved.
+- [x] Check all 16 section links, return navigation, URL selection, draft retention and existing save calls; 245 tests and lint passed. Rendered actual dashboard markup checked at 393/1280 widths with original blue buttons and no horizontal overflow. Live owner-panel save/upload remains unverified without an approved signed panel session.
+
 # Current promotion controls
 - [x] Existing catalog Featured games with reference glow and diagonal Play treatment; live catalog has 208 games and zero hot flags, so existing games fill the nine tiles.
 - [x] Upward recent-winner marquee, fading mask, visible pause/resume controls, reduced motion and compact sample disclosure; desktop/mobile checked.

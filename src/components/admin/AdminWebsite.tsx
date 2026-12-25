@@ -1,4 +1,6 @@
 import { GoogleLoginCard } from "./GoogleLoginCard";
+import { AdminPromotionMessage } from "./AdminPromotionMessage";
+import { useWebsiteSection, WebsiteSettingsNavigation, WebsiteSettingsSection } from "./WebsiteSettingsNavigation";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "@tanstack/react-router";
 import { toast } from "sonner";
@@ -77,6 +79,7 @@ function ImagePicker({
 
 export function AdminWebsite() {
   const router = useRouter();
+  const selected = useWebsiteSection();
   const [s, setS] = useState<Settings | null>(null);
   const [name, setName] = useState("");
   const [notice, setNotice] = useState("");
@@ -231,7 +234,12 @@ export function AdminWebsite() {
 
   return (
     <div className="space-y-3">
+      <WebsiteSettingsNavigation selected={selected} />
+      <WebsiteSettingsSection id="promotion" selected={selected}><AdminPromotionMessage /></WebsiteSettingsSection>
+      <WebsiteSettingsSection id="google" selected={selected}>
       <GoogleLoginCard />
+      </WebsiteSettingsSection>
+      <WebsiteSettingsSection id="languages" selected={selected}>
       <AdminCard title="Website Languages">
         <p className="text-[12px] opacity-70">Only enabled languages will appear in the site language menu. At least one must be enabled.</p>
         <div className="mt-3 space-y-2">
@@ -259,6 +267,8 @@ export function AdminWebsite() {
           })}
         </div>
       </AdminCard>
+      </WebsiteSettingsSection>
+      <WebsiteSettingsSection id="notice" selected={selected}>
       <AdminCard title="Notice / Announcement">
         <p className="text-[12px] opacity-70">
           Change the scrolling notice text displayed below the homepage slider from here।
@@ -283,7 +293,8 @@ export function AdminWebsite() {
           {busy ? "Saving..." : "SAVE NOTICE"}
         </button>
       </AdminCard>
-
+      </WebsiteSettingsSection>
+      <WebsiteSettingsSection id="name" selected={selected}>
       <AdminCard title="Site Name">
         <p className="text-[12px] opacity-70">
           This name will appear everywhere the site name is displayed (header, support, page title, app download bar)।
@@ -307,7 +318,8 @@ export function AdminWebsite() {
           {busy ? "Saving..." : "SAVE NAME"}
         </button>
       </AdminCard>
-
+      </WebsiteSettingsSection>
+      <WebsiteSettingsSection id="currency" selected={selected}>
       <AdminCard title="Site Currency">
         <p className="text-[12px] opacity-70">
           This symbol will appear in place of the currency symbol (৳) across the site. Master admin password required to change।
@@ -353,7 +365,8 @@ export function AdminWebsite() {
           SAVE CURRENCY
         </button>
       </AdminCard>
-
+      </WebsiteSettingsSection>
+      <WebsiteSettingsSection id="logo" selected={selected}>
       {imageBlock(
         "Logo",
         "logoUrl",
@@ -361,7 +374,8 @@ export function AdminWebsite() {
         "h-12 w-auto max-w-full object-contain",
         "Shown in home header, side menu, login, and register pages. Wide PNG (transparent background) is best.",
       )}
-
+      </WebsiteSettingsSection>
+      <WebsiteSettingsSection id="icon" selected={selected}>
       {imageBlock(
         "App Icon",
         "iconUrl",
@@ -369,7 +383,8 @@ export function AdminWebsite() {
         "h-20 w-20 rounded-2xl object-cover",
         "Shown on app download bar, support page, invite page, and browser tab. Square image recommended.",
       )}
-
+      </WebsiteSettingsSection>
+      <WebsiteSettingsSection id="splash" selected={selected}>
       {imageBlock(
         "Splash Image (Site launch screen)",
         "splashUrl",
@@ -377,7 +392,8 @@ export function AdminWebsite() {
         "h-48 w-auto rounded-lg object-cover",
         "This image displays for 1 second upon site launch. Upload a portrait (mobile size) image.",
       )}
-
+      </WebsiteSettingsSection>
+      <WebsiteSettingsSection id="navigation" selected={selected}>
       {imageBlock(
         "Bottom Nav Bar Image",
         "navBarUrl",
@@ -385,12 +401,20 @@ export function AdminWebsite() {
         "h-16 w-full object-fill",
         "Background image for bottom menu bar. Wide PNG (around 1920×350) recommended.",
       )}
-
+      </WebsiteSettingsSection>
+      <WebsiteSettingsSection id="promotion-banner" selected={selected}>
       {imageBlock("Promotion Page Banner", "promoBannerUrl", DEFAULT_PROMO_BANNER, "h-auto w-full rounded-lg object-cover", "Promotions page top hero banner image.")}
+      </WebsiteSettingsSection>
+      <WebsiteSettingsSection id="footer-payment" selected={selected}>
       {imageBlock("Footer: Payment Method", "footerPaymentUrl", DEFAULT_FOOTER_PAYMENT, "h-auto w-full object-contain", "Payment Method image at the bottom of the homepage. Wide PNG is best.")}
+      </WebsiteSettingsSection>
+      <WebsiteSettingsSection id="footer-provider" selected={selected}>
       {imageBlock("Footer: Game Provider", "footerProviderUrl", DEFAULT_FOOTER_PROVIDER, "h-auto w-full object-contain", "Game Provider image at the bottom of the homepage. Wide PNG is best.")}
+      </WebsiteSettingsSection>
+      <WebsiteSettingsSection id="footer-certificates" selected={selected}>
       {imageBlock("Footer: Certificates", "footerCertUrl", DEFAULT_FOOTER_CERT, "h-auto w-full object-contain", "Footer certificate image (18+, Curacao, etc.).")}
-
+      </WebsiteSettingsSection>
+      <WebsiteSettingsSection id="categories" selected={selected}>
       <AdminCard title="Game Categories (Home Page)">
         <p className="mb-3 text-[12px] opacity-70">
           Change homepage category button images, and enable/disable any category. Disabling hides it from the site।
@@ -456,7 +480,8 @@ export function AdminWebsite() {
         </ul>
         <p className="mt-2 text-[12px] opacity-70">Recommended size: transparent PNG, approx. 612×408.</p>
       </AdminCard>
-
+      </WebsiteSettingsSection>
+      <WebsiteSettingsSection id="banners" selected={selected}>
       <AdminCard title={`Home Banners (${banners.length})`}>
         {usingDefaultBanners ? (
           <p className="mb-2 text-[12px] opacity-70">Currently showing default banners.</p>
@@ -540,6 +565,7 @@ export function AdminWebsite() {
         </div>
         {busy ? <p className="mt-2 text-center text-[13px] opacity-70">wait...</p> : null}
       </AdminCard>
+      </WebsiteSettingsSection>
     </div>
   );
 }
