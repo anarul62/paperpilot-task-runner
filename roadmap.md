@@ -1,3 +1,8 @@
+# Floating reward and customer service controls
+- [x] Match supplied video with automatically sliding reward artwork and preserve manual browsing/reduced motion.
+- [x] Add a dismiss cross above customer service without closing its ticket.
+- [x] Desktop/mobile rotation and support dismissal checked; all 333 tests pass.
+
 # License card activation
 - [x] Add a masked key form to the original card, verify signed domain approval and persist it server-side.
 - [x] All 330 tests pass, including signed response/replay, approval-before-save and private per-domain database access. Actual invalid-input endpoint and desktop/mobile card checked; success reload uses a mocked approval, not a live license.

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { Link } from "@tanstack/react-router";
 import { ChevronLeft, ChevronRight, ChevronsDown, ChevronsUp, X } from "lucide-react";
@@ -16,15 +16,29 @@ const SHORTCUTS = [
   ...DAILY_REWARD_TABS.map((item) => ({ key: item.id, label: item.label, icon: item.icon })),
 ];
 
-/** Archive floating launcher with user-controlled slides and original artwork. */
+/** Original floating artwork with automatic slides and manual controls. */
 export function DailyRewardsLauncher<T extends FeaturedGame>({ featured, events, onOpen, onPlay, onEvent }: { featured: T[]; events: EventBanner[]; onOpen: (game: DailyGame) => void; onPlay: (game: T) => void; onEvent?: () => void }) {
   const [expanded, setExpanded] = useState(false);
   const [hidden, setHidden] = useState(false);
   const [slide, setSlide] = useState(0);
+  const [playing, setPlaying] = useState(false);
+  useEffect(() => {
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    setPlaying(!motion.matches);
+    const changed = () => setPlaying(!motion.matches);
+    motion.addEventListener("change", changed);
+    return () => motion.removeEventListener("change", changed);
+  }, []);
+  useEffect(() => {
+    if (!playing || expanded || hidden) return;
+    const timer = window.setInterval(() => setSlide((value) => (value + 1) % SHORTCUTS.length), 1800);
+    return () => window.clearInterval(timer);
+  }, [playing, expanded, hidden]);
   const [panel, setPanel] = useState<"featured" | "events" | null>(null);
   const current = SHORTCUTS[slide % SHORTCUTS.length];
   const items = expanded ? SHORTCUTS : current ? [current] : [];
   const press = (key: string) => {
+    setPlaying(false);
     if (key === "events") onEvent?.();
     if (key === "featured" || key === "events") setPanel(key);
     else if (key === "egg" || key === "wheel" || key === "envelope") onOpen(key);
@@ -36,8 +50,8 @@ export function DailyRewardsLauncher<T extends FeaturedGame>({ featured, events,
         <button type="button" aria-label={expanded ? "Collapse rewards" : "Show all rewards"} onClick={() => setExpanded((value) => !value)} className="grid h-7 w-7 place-items-center rounded-full bg-home-gold text-home-bg">{expanded ? <ChevronsDown className="h-4 w-4" /> : <ChevronsUp className="h-4 w-4" />}</button>
         <button type="button" aria-label="Hide rewards" onClick={() => { setHidden(true); setPanel(null); }} className="grid h-7 w-7 place-items-center rounded-full bg-foreground/25 text-foreground"><X className="h-4 w-4" /></button>
       </div>
-      {items.map((item) => <button key={item.key} type="button" aria-label={item.label} onClick={() => press(item.key)} className="h-12 w-12 p-0 active:scale-90"><img src={item.icon} alt="" width={48} height={48} loading="lazy" className="h-full w-full object-contain drop-shadow-lg" /></button>)}
-      {!expanded ? <div className="flex gap-2"><button type="button" aria-label="Previous shortcut" onClick={() => setSlide((value) => (value + SHORTCUTS.length - 1) % SHORTCUTS.length)} className="grid h-7 w-7 place-items-center rounded-full bg-home-surface text-home-gold"><ChevronLeft className="h-4 w-4" /></button><button type="button" aria-label="Next shortcut" onClick={() => setSlide((value) => value + 1)} className="grid h-7 w-7 place-items-center rounded-full bg-home-surface text-home-gold"><ChevronRight className="h-4 w-4" /></button></div> : null}
+      <div className="overflow-hidden">{items.map((item) => <button key={`${item.key}-${expanded ? "expanded" : slide}`} type="button" aria-label={item.label} onClick={() => press(item.key)} className={`h-12 w-12 p-0 active:scale-90 ${expanded ? "block" : "reward-shortcut-slide"}`}><img src={item.icon} alt="" width={48} height={48} loading="lazy" className="h-full w-full object-contain drop-shadow-lg" /></button>)}</div>
+      {!expanded ? <div className="flex gap-2"><button type="button" aria-label="Previous shortcut" onClick={() => { setPlaying(false); setSlide((value) => (value + SHORTCUTS.length - 1) % SHORTCUTS.length); }} className="grid h-7 w-7 place-items-center rounded-full bg-home-surface text-home-gold"><ChevronLeft className="h-4 w-4" /></button><button type="button" aria-label="Next shortcut" onClick={() => { setPlaying(false); setSlide((value) => (value + 1) % SHORTCUTS.length); }} className="grid h-7 w-7 place-items-center rounded-full bg-home-surface text-home-gold"><ChevronRight className="h-4 w-4" /></button></div> : null}
       {expanded ? <Link to="/promotion" aria-label="Promotion" className="block h-12 w-12"><img src={trophy.url} alt="" width={48} height={48} loading="lazy" className="h-full w-full object-contain" /></Link> : null}
     </aside>
     <Dialog.Root open={panel !== null} onOpenChange={(open) => { if (!open) setPanel(null); }}>

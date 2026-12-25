@@ -1167,3 +1167,8 @@ body:not(:has(.admin-theme)) .bg-dep-card { background-color: color-mix(in oklch
 .claim-voucher-description { display: flex; align-items: center; justify-content: center; gap: 4px; margin: 5px auto 0; min-height: 24px; font-size: 11px; color: #66565b; }
 .claim-voucher-info { font-size: 11px; line-height: 1.5; margin-top: 4px; color: #66565b; }
 @media (max-width: 360px) { .claim-voucher { grid-template-columns: 115px minmax(0, 1fr); } .claim-voucher-details { padding-inline: 10px; } }
+
+/* Floating reward carousel slides sideways like the supplied reference. */
+@keyframes reward-shortcut-enter { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+.reward-shortcut-slide { display: block; animation: reward-shortcut-enter 350ms ease-out; }
+@media (prefers-reduced-motion: reduce) { .reward-shortcut-slide { animation: none; } }
