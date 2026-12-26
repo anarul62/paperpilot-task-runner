@@ -1,7 +1,7 @@
 # Manual game balance requests
 - [x] Add PHP-compatible launch balance/member/callback parameters using a separate read-only signed token, never the member login token.
 - [x] Restore authenticated balance checks on every callback alias; reject unsigned identity, mismatches and all unverified wallet changes.
-- [ ] Run regressions, lint/typecheck and signed-in browser request checks.
+- [x] Signed-in temporary-member checks pass on both game pages, all four callback aliases, reload/mobile and guest protection; no wallet changes or external data transmission. All 35 manual regressions pass, lint is clean and build is OK. The full run passed 408 of 409 tests with one old VIP database-startup timeout; moving startup into its fixture makes both VIP tests pass, with the 35 manual tests rechecked. Test member row removed.
 - [ ] Real provider bet/win settlement waits for official callback authentication documentation and sandbox verification; do not enable unsigned PHP wallet writes.
 
 # Manual game launch correction

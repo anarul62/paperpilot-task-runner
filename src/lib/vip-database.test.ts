@@ -1,10 +1,13 @@
 // @vitest-environment node
 import { readFileSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
-import { expect, it } from "vitest";
+import { afterEach, beforeEach, expect, it } from "vitest";
+
+let db: PGlite;
+// Boot the isolated database in the fixture hook, not the business-rule test.
+beforeEach(async () => { db = new PGlite(); await db.waitReady; });
+afterEach(async () => { await db.close(); });
 it("counts only the caller's credited deposits and verified wagers, never pending deposits", async () => {
-  const db = new PGlite();
-  try {
     await db.exec(`CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role; CREATE SCHEMA auth;
     CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$ SELECT '00000000-0000-4000-8000-000000000001'::uuid $$;
     CREATE TABLE deposit_orders(user_id uuid,credited boolean,status text,paid_money numeric,amount numeric);
@@ -16,11 +19,8 @@ it("counts only the caller's credited deposits and verified wagers, never pendin
     expect(result.rows[0]?.totals).toEqual({ deposit: 2000, bet: 1000 });
     const initial = await db.query<{ enabled: boolean; levels: unknown[] }>("SELECT enabled,levels FROM vip_control");
     expect(initial.rows[0]).toEqual({ enabled: false, levels: [] });
-  } finally { await db.close(); }
 });
 it("blocks members from reading the VIP rules table directly", async () => {
-  const db = new PGlite();
-  try {
     await db.exec(`CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role; CREATE SCHEMA auth;
     CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$ SELECT '00000000-0000-4000-8000-000000000001'::uuid $$;
     CREATE TABLE deposit_orders(user_id uuid,credited boolean,status text,paid_money numeric,amount numeric);
@@ -33,5 +33,4 @@ it("blocks members from reading the VIP rules table directly", async () => {
     await expect(db.query("SELECT enabled FROM vip_control")).rejects.toThrow(/permission denied/);
     await db.exec("RESET ROLE; SET ROLE anon");
     await expect(db.query("SELECT enabled FROM vip_control")).rejects.toThrow(/permission denied/);
-  } finally { await db.close(); }
 });
