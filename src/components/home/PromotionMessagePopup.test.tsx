@@ -20,8 +20,12 @@ describe("member promotion popup sequence", () => {
  it("browses multiple images and closes without reopening", async () => {
   calls.load.mockResolvedValue([message, { ...message, id: "second", title: "Second announcement" }]);
   mount(); await screen.findByRole("dialog", { name: "Member announcement" });
+  expect(screen.getByRole("button", { name: "Previous popup" })).toBeDisabled();
+  expect(screen.getByRole("button", { name: "Next popup" })).toBeEnabled();
   fireEvent.click(screen.getByRole("button", { name: "Next popup" }));
   await screen.findByRole("dialog", { name: "Second announcement" });
+  expect(screen.getByRole("button", { name: "Next popup" })).toBeDisabled();
+  expect(screen.getByRole("button", { name: "Previous popup" })).toBeEnabled();
   fireEvent.click(screen.getByRole("button", { name: "Previous popup" }));
   await screen.findByRole("dialog", { name: "Member announcement" });
   fireEvent.click(screen.getByRole("button", { name: "Close promotion message" }));

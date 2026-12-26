@@ -303,22 +303,22 @@ function WithdrawalPage() {
 
 
   return (
-    <div className="min-h-screen bg-[oklch(0.97_0.003_250)] pb-6 text-dep-text">
-      <header className="flex items-center gap-2 bg-rec-head px-3 py-3">
+    <div className="withdrawal-reference min-h-screen pb-6 text-dep-text">
+      <header className="withdrawal-reference-header flex items-center gap-2 px-3 py-3">
         <button
           type="button"
           aria-label="ব্যাক"
           onClick={() => navigate({ to: "/account" })}
-          className="text-rec-gold active:scale-90"
+          className="text-withdrawal-header active:scale-90"
         >
           <ChevronLeft className="h-6 w-6" strokeWidth={3} />
         </button>
-        <h1 className="flex-1 text-center text-[17px] font-bold text-rec-gold">Withdrawal</h1>
+        <h1 className="flex-1 text-center text-[17px] font-bold text-withdrawal-header">উত্তোলন</h1>
         <button
           type="button"
           aria-label="Withdrawal Record"
           onClick={() => navigate({ to: "/withdrawal-record" })}
-          className="text-rec-gold active:scale-90"
+          className="text-withdrawal-header active:scale-90"
         >
           <NotepadText className="h-5 w-5" />
         </button>
@@ -326,7 +326,7 @@ function WithdrawalPage() {
           type="button"
           aria-label="সাপোর্ট"
           onClick={() => navigate({ to: "/support" })}
-          className="text-rec-gold active:scale-90"
+          className="text-withdrawal-header active:scale-90"
         >
           <MessageCircle className="h-5 w-5" />
         </button>
@@ -344,7 +344,8 @@ function WithdrawalPage() {
               key={t.id}
               type="button"
               onClick={() => setTab(t.id)}
-              className="relative flex min-w-max shrink-0 flex-1 items-center justify-center gap-1.5 whitespace-nowrap px-4 py-3 text-[14px] font-semibold"
+              aria-pressed={tab === t.id}
+              className="withdrawal-reference-tab relative flex min-w-max shrink-0 flex-1 items-center justify-center gap-1.5 whitespace-nowrap px-4 py-3 text-[14px] font-semibold"
             >
               <img src={t.logo} alt="" aria-hidden="true" className="h-5 w-5 shrink-0 object-contain" />
               {t.label}

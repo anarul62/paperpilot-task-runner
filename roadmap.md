@@ -1,3 +1,8 @@
+# Withdrawal and popup reference colors
+- [x] Scope white/red withdrawal styling and black/white header without changing financial actions.
+- [x] Position previous/next announcement controls below the card with gold active and gray disabled colors.
+- [x] Withdrawal desktop/mobile colors, method selection and password visibility checked in browser; announcement navigation/boundaries covered by UI tests; lint clean. Live signed-in announcements not checked.
+
 # Reference deposit page and bonus controls
 - [x] Match supplied light/red deposit cards, E-Pay/crypto categories and supplied icons; preserve existing payment actions.
 - [x] Add saved administrator bonus configuration, promotion selection and indicative bonus detail sheet.
