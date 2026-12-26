@@ -1,0 +1,52 @@
+// Save as server.mjs. Node 22+; no dependencies. cPanel startup file: server.mjs.
+// Separate Node application; not the existing website's compiled entry point.
+import { createServer } from 'node:http';
+import { timingSafeEqual } from 'node:crypto';
+import { launchGame } from './provider-adapter.mjs';
+
+function reply(res, status, body) {
+  res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+  res.end(JSON.stringify(body));
+}
+function authorized(value) {
+  const expected = process.env.BRIDGE_TOKEN;
+  if (!expected || expected.length < 32 || typeof value !== 'string') return false;
+  const a = Buffer.from(value); const b = Buffer.from(expected);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+export async function handle(req, res) {
+  if (req.url !== '/launch') return reply(res, 404, { code: 1, msg: 'not_found' });
+  if (req.method !== 'POST') return reply(res, 405, { code: 1, msg: 'post_required' });
+  if (!req.headers['content-type']?.startsWith('application/json')) return reply(res, 415, { code: 1, msg: 'json_required' });
+  try {
+    let raw = ''; let bytes = 0;
+    for await (const chunk of req) {
+      bytes += chunk.length;
+      if (bytes > 16384) { reply(res, 413, { code: 1, msg: 'too_large' }); return; }
+      raw += chunk.toString('utf8');
+    }
+    let body;
+    try { body = JSON.parse(raw); } catch { return reply(res, 400, { code: 1, msg: 'invalid_json' }); }
+    if (!body || typeof body !== 'object' || Array.isArray(body)) return reply(res, 400, { code: 1, msg: 'invalid_input' });
+    if (!authorized(body.token)) return reply(res, 401, { code: 1, msg: 'unauthorized' });
+    if (typeof body.user_id !== 'string' || !/^[1-9]\d{4,8}$/.test(body.user_id) ||
+        typeof body.game_uid !== 'string' || !body.game_uid || body.game_uid.length > 120 ||
+        typeof body.balance !== 'number' || !Number.isFinite(body.balance) || body.balance < 0 ||
+        typeof body.return !== 'string' || body.return.length > 400) return reply(res, 400, { code: 1, msg: 'invalid_input' });
+    let returnUrl;
+    try { returnUrl = new URL(body.return); } catch { return reply(res, 400, { code: 1, msg: 'invalid_return' }); }
+    if (returnUrl.protocol !== 'https:') return reply(res, 400, { code: 1, msg: 'https_required' });
+    const result = await launchGame({ memberId: body.user_id, gameId: body.game_uid, balance: body.balance, returnUrl: returnUrl.toString() });
+    if (!result || typeof result.url !== 'string') throw new Error('invalid_provider_response');
+    const url = new URL(result.url);
+    if (url.protocol !== 'https:') throw new Error('invalid_provider_url');
+    return reply(res, 200, { code: 0, data: { url: url.toString() } });
+  } catch {
+    // Never log bodies, keys, signatures, player IDs or provider URLs.
+    return reply(res, 502, { code: 1, msg: 'provider_launch_failed' });
+  }
+}
+const server = createServer((req, res) => { handle(req, res).catch(() => reply(res, 500, { code: 1, msg: 'internal_error' })); });
+server.requestTimeout = 15000;
+server.headersTimeout = 10000;
+server.listen(Number(process.env.PORT || 3000), '0.0.0.0');

@@ -4,6 +4,7 @@ import { Check, Eye, EyeOff, Pencil } from "lucide-react";
 import { AdminCard, admBtn } from "@/components/admin/AdminShell";
 import { adminPass } from "@/lib/admin-data";
 import { getApiGameSettings, saveApiGameSettings } from "@/lib/api-game.functions";
+import { AdminGameDeveloper } from "./AdminGameDeveloper";
 
 type Form = {
   getGameUrl: string;
@@ -134,6 +135,7 @@ export function AdminApiGame({
         </button>
       </AdminCard>
 
+      <AdminGameDeveloper />
       <AdminCard title="All Reset (Balance + History)">
         <p className="text-[13px] leading-5 text-foreground/75">
           Resetting will set all user balances to 0 and delete all deposit & withdrawal history

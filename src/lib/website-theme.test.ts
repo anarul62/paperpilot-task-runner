@@ -4,6 +4,13 @@ import { WEBSITE_THEME_PRESETS } from "./website-theme-presets";
 import { DEFAULT_WEBSITE_THEME, decodeThemeSnapshot, gradientPaint, paintCss, websiteThemeSchema, websiteThemeStyle } from "./website-theme";
 
 describe("owner website theme rules", () => {
+  it("accepts only a safe shared login/register image and retains it in saved snapshots", () => {
+    const theme = { ...DEFAULT_WEBSITE_THEME, authBackground: "https://images.example/auth.webp" };
+    expect(decodeThemeSnapshot({ theme, version: 3 }).theme.authBackground).toBe(theme.authBackground);
+    for (const authBackground of ["javascript:alert(1)", "data:image/svg+xml,test", "//unsafe.example/image", "/api/public/branding/../private"]) expect(websiteThemeSchema.safeParse({ ...theme, authBackground }).success).toBe(false);
+    expect(websiteThemeSchema.safeParse({ ...theme, authBackground: "/api/public/branding/owned.webp" }).success).toBe(true);
+    expect(websiteThemeSchema.safeParse({ ...theme, authBackground: "" }).success).toBe(true);
+  });
   it("keeps exactly thirty independently selectable original references", () => {
     expect(WEBSITE_THEME_PRESETS).toHaveLength(30);
     expect(new Set(WEBSITE_THEME_PRESETS.map((preset) => preset.id)).size).toBe(30);

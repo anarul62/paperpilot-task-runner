@@ -6,6 +6,7 @@ const calls = vi.hoisted(() => ({ load: vi.fn(), save: vi.fn(), invalidate: vi.f
 vi.mock("@tanstack/react-start", () => ({ useServerFn: (fn: unknown) => fn }));
 vi.mock("@tanstack/react-router", async (importOriginal) => ({ ...await importOriginal<typeof import("@tanstack/react-router")>(), useRouter: () => ({ invalidate: calls.invalidate }) }));
 vi.mock("@/lib/website-theme.functions", () => ({ getWebsiteTheme: calls.load, saveWebsiteTheme: calls.save }));
+vi.mock("@/lib/branding.functions", () => ({ uploadWebsiteImage: vi.fn() }));
 vi.mock("@/lib/admin-data", () => ({ adminPass: () => "signed-test-panel" }));
 vi.mock("./ThemeLivePreview", () => ({ ThemeLivePreview: ({ theme }: { theme: { presetId: string; header: { colors: string[] } } }) => <div data-testid="live-preview">{theme.presetId} {theme.header.colors.join(" ")}</div> }));
 import { AdminWebsiteColors } from "./AdminWebsiteColors";
@@ -16,6 +17,18 @@ async function mount() {
 afterEach(cleanup);
 beforeEach(() => { vi.clearAllMocks(); calls.load.mockResolvedValue({ theme: DEFAULT_WEBSITE_THEME, version: 3 }); calls.save.mockImplementation(({ data }) => Promise.resolve({ theme: data.theme, version: data.version + 1 })); calls.invalidate.mockResolvedValue(undefined); });
 describe("website administrator color controls", () => {
+  it("saves the shared auth image independently of global presets and page locks", async () => {
+    await mount();
+    fireEvent.change(screen.getByLabelText("Background image URL"), { target: { value: "https://images.example/auth.webp" } });
+    fireEvent.click(screen.getByRole("button", { name: "Preview Image" }));
+    expect(calls.save).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByLabelText("Section / Page"), { target: { value: "login" } });
+    fireEvent.change(screen.getByLabelText("Section Mode"), { target: { value: "default" } });
+    fireEvent.change(screen.getByLabelText("Section / Page"), { target: { value: "global" } });
+    fireEvent.click(screen.getByRole("button", { name: "Select sample 2: Mint Green Violet" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save Changes" }));
+    await waitFor(() => expect(calls.save).toHaveBeenCalledWith({ data: expect.objectContaining({ theme: expect.objectContaining({ authBackground: "https://images.example/auth.webp", pages: { login: { mode: "default" } }, presetId: "sample-02" }) }) }));
+  });
   it("shows thirty selections with customization beneath every original sample", async () => {
     await mount();
     expect(screen.getAllByRole("button", { name: /^Select sample / })).toHaveLength(30);

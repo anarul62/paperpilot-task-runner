@@ -31,7 +31,8 @@ export const pageThemeSettingSchema = z.discriminatedUnion("mode", [
   z.object({ mode: z.literal("inherit") }), z.object({ mode: z.literal("default") }),
   z.object({ mode: z.literal("custom"), theme: themeColorsSchema }),
 ]);
-export const websiteThemeSchema = themeColorsSchema.extend({ pages: z.partialRecord(themePageIdSchema, pageThemeSettingSchema).optional() });
+export const authBackgroundSchema = z.string().max(400).refine((value) => value === "" || /^https:\/\//i.test(value) || /^\/api\/public\/branding\/[^/]+$/.test(value), "Use an HTTPS image URL or an uploaded website image");
+export const websiteThemeSchema = themeColorsSchema.extend({ authBackground: authBackgroundSchema.optional(), pages: z.partialRecord(themePageIdSchema, pageThemeSettingSchema).optional() });
 export type WebsiteTheme = z.infer<typeof websiteThemeSchema>;
 export const themeSnapshotSchema = z.object({ theme: websiteThemeSchema, version: z.number().int().nonnegative() });
 export const solidPaint = (color: string): ThemePaint => ({ mode: "solid", colors: [color, color, color], direction: 90 });

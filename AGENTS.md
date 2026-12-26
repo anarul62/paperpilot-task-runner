@@ -79,3 +79,4 @@ Common findings:
 - Website color settings live in their own versioned singleton table, with signed-panel website permission for writes and schema-validated CSS values; scope theme overrides to member pages, never admin or financial logic.
 
 - Store independent page modes and reward appearance overrides in the existing versioned theme JSON; resolve them through the shared page registry and isolate reward portals, so default locks and unrelated page settings survive global preset changes.
+- Keep auth artwork independent in the versioned theme JSON and preserve it on palette changes; game-provider handover uses a separate private cPanel Node bridge starter, never executable admin-pasted code or a bypass of provider/financial verification.

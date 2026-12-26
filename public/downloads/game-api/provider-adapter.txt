@@ -1,0 +1,22 @@
+// Save as provider-adapter.mjs in your PRIVATE cPanel Node application root.
+// Replace ONLY this file when a provider's protocol changes, then restart.
+// This starter intentionally refuses to launch until YOU implement the provider.
+// Never import this into the website's client bundle or upload real keys here.
+export async function launchGame(input) {
+  // input: { memberId: string, gameId: string, balance: number, returnUrl: string }
+  // 1. Read PROVIDER_URL, PROVIDER_API_KEY, PROVIDER_SECRET from process.env.
+  // 2. Map input fields to the provider's documented names and money units.
+  // 3. Sign EXACT documented bytes, field order, timestamp/nonce and encoding.
+  //    HMAC example only (NOT a universal provider signature):
+  //    const { createHmac } = await import('node:crypto');
+  //    const signature = createHmac('sha256', process.env.PROVIDER_SECRET)
+  //      .update(documentedSigningBytes).digest('hex');
+  // 4. POST to the configured HTTPS provider URL with a 10s timeout.
+  //    fetch(endpoint, { method: 'POST', headers, body,
+  //      redirect: 'error', signal: AbortSignal.timeout(10000) });
+  // 5. Check response HTTP status AND documented success status.
+  // 6. Extract the real HTTPS game URL. Return ONLY { url }.
+  // No random success, invented game URL, database access or wallet writes.
+  // Do not use input.balance as permission to credit/debit a provider wallet.
+  throw new Error('provider_not_implemented');
+}

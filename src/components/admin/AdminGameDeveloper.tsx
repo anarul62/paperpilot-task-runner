@@ -1,0 +1,23 @@
+import { AdminCard, admBtn } from "./AdminShell";
+
+const files = [
+  ["README.md", "Website API Documentation", "game-api-guide.md"],
+  ["server.txt", "Download server.mjs", "server.mjs"],
+  ["provider-adapter.txt", "Download provider-adapter.mjs", "provider-adapter.mjs"],
+];
+export function AdminGameDeveloper() {
+  return <AdminCard title="Game API Developer Documentation">
+    <div translate="no" className="min-w-0 space-y-4 text-sm leading-6">
+      <p>আপনার নতুন provider-এর documentation-এর সঙ্গে এই website contract ও starter মিলিয়ে ব্যবহার করুন। cPanel-এর আলাদা Node app-এ <strong>provider-adapter.mjs</strong> বদলিয়ে Restart করবেন; website-এর compiled chunk edit করবেন না।</p>
+      <p className="rounded-lg border border-adm-border p-3">বাস্তব game launch বর্তমানে verification gate-এ বন্ধ। এই guide বা settings save সেটি চালু করে না। Starter fail-closed; provider signature ও request/response আপনার developer লিখবেন। Wallet settlement এই bridge-এর অংশ নয়।</p>
+      <div className="flex flex-wrap gap-2">{files.map(([path, label, filename]) => <a key={path} className={`${admBtn} text-center`} href={`/downloads/game-api/${path}`} download={filename}>{label}</a>)}</div>
+      <details className="rounded-lg border border-adm-border p-3" open><summary className="cursor-pointer font-bold">cPanel-এ কোন ফাইল বদলাবেন?</summary><ol className="mt-2 list-decimal space-y-2 pl-5">
+        <li>Node 22+ সহ private application folder-এ server.mjs ও provider-adapter.mjs রাখুন। আলাদা Node app-এর startup file: server.mjs।</li>
+        <li>Provider documentation মেনে provider-adapter.mjs-এর launchGame লিখুন। Provider keys private environment-এ থাকবে।</li>
+        <li>Get Game URL-এ bridge-এর HTTPS /launch দিন। API Key = private BRIDGE_TOKEN (অন্তত ৩২ অক্ষর)। Exit URL = আপনার website।</li>
+        <li>পরে provider পরিবর্তনে provider-adapter.mjs replace, environment update, Restart ও sandbox test। Bridge URL/token একই থাকলে website output rebuild লাগে না।</li>
+      </ol></details>
+      <details className="rounded-lg border border-adm-border p-3"><summary className="cursor-pointer font-bold">Website source file ও সীমা</summary><p className="mt-2 break-words">src/lib/game-provider.server.ts — launch payload/signature/response। src/lib/game-launch.server.ts — account ও launch selection। src/lib/game-callback.server.ts — callback/wallet; production integration-এর আগে signed atomic settlement যাচাই চাই। Source বদলালে compatible output rebuild লাগে। বর্তমান Cloud output সরাসরি সব cPanel-এ চলে না; full Node website export আলাদা কাজ।</p><p className="mt-2">Provider URL বর্তমানে informational; launch path পড়ে না। Manual game URL থাকলে API-এর বদলে সেটি খোলে। API বদলাতে All Reset ব্যবহার করবেন না।</p></details>
+    </div>
+  </AdminCard>;
+}

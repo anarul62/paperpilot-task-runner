@@ -12,6 +12,7 @@ import { RewardAppearanceEditor } from "./RewardAppearanceEditor";
 import { ThemePaintEditor } from "./ThemePaintEditor";
 import { ThemeLivePreview } from "./ThemeLivePreview";
 import { AdminCard, admBtn, admInput } from "./AdminShell";
+import { AuthBackgroundEditor } from "./AuthBackgroundEditor";
 
 export function AdminWebsiteColors() {
   const load = useServerFn(getWebsiteTheme); const save = useServerFn(saveWebsiteTheme);
@@ -25,7 +26,7 @@ export function AdminWebsiteColors() {
   const displayedTheme = resolvePageTheme(theme, section === "global" ? undefined : section);
   const mode = section === "global" ? "inherit" : theme.pages?.[section]?.mode ?? "inherit";
   const setSectionTheme = (next: WebsiteTheme) => {
-    if (section === "global") setDraft({ ...next, ...(theme.pages ? { pages: theme.pages } : {}) });
+    if (section === "global") setDraft({ ...next, ...(theme.authBackground !== undefined ? { authBackground: theme.authBackground } : {}), ...(theme.pages ? { pages: theme.pages } : {}) });
     else { const { pages: _pages, ...colors } = next; setDraft({ ...theme, pages: { ...theme.pages, [section]: { mode: "custom", theme: { ...colors, enabled: true } } } }); }
   };
   const setMode = (next: "inherit" | "default" | "custom") => {
@@ -43,6 +44,7 @@ export function AdminWebsiteColors() {
     <p className="text-sm">30 original reference samples. Select a sample or customize its colors; your existing artwork and features are preserved.</p>
     {query.isPending ? <p role="status" className="mt-4">Loading website colors…</p> : query.isError ? <div className="mt-3"><p role="alert">{query.error.message}</p><button type="button" className={admBtn} onClick={() => query.refetch().catch(() => undefined)}>Reload saved settings</button></div> : <div className="theme-editor-layout mt-4">
       <div className="min-w-0 space-y-4">
+        <AuthBackgroundEditor value={theme.authBackground ?? ""} disabled={mutation.isPending} onChange={(authBackground) => { setDraft({ ...theme, authBackground }); setStatus("Unsaved login/register image — select Save Changes to apply."); }} />
         <div className="theme-editor-actions"><span className="text-xs font-bold">Selected: {displayedTheme.enabled ? WEBSITE_THEME_PRESETS.find((preset) => preset.id === displayedTheme.presetId)?.name : "Original Default"}</span>
           <div className="flex flex-wrap gap-2"><button type="button" className={admBtn} disabled={mutation.isPending || !draft} onClick={() => mutation.mutate()}>{mutation.isPending ? "Saving…" : "Save Changes"}</button><button type="button" className={admBtn} disabled={mutation.isPending} onClick={() => { if (section === "global") choose(DEFAULT_WEBSITE_THEME, false); else setMode("default"); }}>Reset Default</button><button type="button" className={admBtn} disabled={mutation.isPending || !draft} onClick={() => { setDraft(null); setStatus("Unsaved changes discarded."); }}>Discard Changes</button></div>
         </div>

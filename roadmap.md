@@ -1,3 +1,9 @@
+# Login/register artwork and game API documentation
+- [x] Use supplied background and add shared Website Settings image upload, URL preview and independent default reset.
+- [x] Add Game API developer guide, actual source mapping and separate replaceable cPanel Node bridge starters; no live provider or wallet enabled.
+- [x] Actual login/register artwork decodes at 393/1280 widths; isolated admin image preview/save/reset and all three downloads pass. 362 regression tests plus 3 new upload/reset tests pass; saved-image PostgreSQL test and lint pass. Preview deliberately blocks scripts; existing preview-only hydration warnings remain.
+- [ ] Actual owner upload/save, cPanel hosting and new provider launch require owner access, official provider documentation and sandbox credentials.
+
 # Page-specific website colors
 - [x] Add independent Global / Original Default / Custom Color modes to all requested member pages and Daily Rewards popup; preserve other page settings on global selection/reset.
 - [x] Extend live preview destinations; mobile/desktop original deposit lock, custom withdrawal, global-change isolation and optional countdown colors pass. All 359 tests and lint/build pass.

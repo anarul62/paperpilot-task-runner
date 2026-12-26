@@ -1,0 +1,56 @@
+# Game API — website contract and cPanel replacement guide
+
+## কী পাবেন
+এই গাইড ও দুইটি code starter আপনার নতুন provider-এর official documentation-এর সঙ্গে মিলিয়ে ব্যবহার করুন। কোনো provider-এর signature অনুমান করা হয়নি। Starter নিজে গেম চালায় না। এটি launch-only; bet/win/wallet settlement এর অংশ নয়।
+
+## বর্তমান অবস্থা — গুরুত্বপূর্ণ
+Website-এর game launch `requireProviderSetup` দ্বারা বন্ধ। শুধু API Key সেভ, adapter বদল বা Node app restart করলে এই নিরাপত্তা বন্ধ উঠে যায় না। Verified provider setup, account ownership, signed/deduplicated atomic settlement ও sandbox tests সম্পূর্ণ করে authorized release করতে হবে। বর্তমান callback implementation-কে production-ready settlement ধরে নেবেন না; adapter কোনো balance বদলাবে না।
+
+## ওয়েবসাইটের প্রকৃত source file map
+- `src/components/admin/AdminApiGame.tsx`: admin-এর পাঁচটি field ও এই developer guide।
+- `src/lib/api-game.functions.ts`: signed panel session যাচাই করে settings read/save।
+- `src/lib/game-launch.functions.ts`: authenticated launch entry points।
+- `src/lib/game-launch.server.ts`: account balance/UID পড়া, manual per-game URL priority ও provider launch call।
+- `src/lib/game-provider.server.ts`: payload mapping, signing, HTTP request এবং response URL parsing। Source-based integration করলে এই ফাইলের protocol branch পরিবর্তন করুন; existing providers retain করুন।
+- `src/lib/migration-access.ts`: provider readiness/member identity gate। যাচাই না করে gate সরাবেন না।
+- `src/lib/game-token.server.ts`: legacy game session token; নতুন provider-এর secret-এর বিকল্প নয়।
+- `src/routes/api/public/game/callback.ts` এবং `src/routes/api/public/game/Callback[.]php.ts`: callback entry points।
+- `src/lib/game-callback.server.ts`: বর্তমান callback parsing/wallet code; নতুন provider চালুর আগে signature, owner mapping, event uniqueness, currency/amount, atomic wallet/log write ও rollback যাচাই/বাস্তবায়ন প্রয়োজন।
+- `src/lib/game-provider.test.ts`: existing launch regression tests।
+
+## বর্তমান সাধারণ launch contract (bridge-এর জন্য)
+Website server POST করে JSON পাঠায়:
+```
+{ "token": "<private bridge token>", "user_id": "1000000", "balance": 100,
+  "game_uid": "<actual game code>", "language": "en", "return": "https://your-site.example/" }
+```
+`balance` website account থেকে পড়া reference amount, settlement authorization নয়। `user_id` numeric UID, `game_uid` real provider code। Bridge endpoint `/launch` হবে; `/functions/v1/game-api` নাম দেবেন না (ওই path অন্য payload বেছে নেয়)। Provider API secret এই request-এ পাঠানো হয় না। Bridge নিজের private environment থেকে provider keys পড়বে।
+
+Bridge successful response:
+```
+{ "code": 0, "data": { "url": "https://actual-provider-game.example/play" } }
+```
+Failure: non-2xx এবং `{ "code": 1, "msg": "provider_launch_failed" }`। Browser-এ API key, raw provider response বা signature ফেরত দেবেন না। বর্তমান website অন্য branch-এ nested `data.payload.game_launch_url`, `data.game_launch_url`, `payload.game_launch_url`-ও পড়ে। Bridge-এর জন্য উপরের একটিই ব্যবহার করুন।
+
+## cPanel-এ output হওয়ার পরে এক ফাইল বদলানোর পদ্ধতি
+১. আপনার host-এ Node.js application support ও Node 22+ আছে কিনা দেখুন। PHP-only hosting যথেষ্ট নয়। Private application root যেমন `/home/<account>/game-api-bridge/` তৈরি করুন — `public_html`-এ code/keys রাখবেন না।
+২. Admin থেকে `server.mjs` এবং `provider-adapter.mjs` ডাউনলোড করুন। ঐ private root-এ রাখুন। `server.mjs` startup file দিয়ে আলাদা Node app তৈরি করুন এবং HTTPS application URL দিন। Certificate ও reverse proxy host অনুযায়ী configure করতে হবে।
+৩. দুই documentation মিলিয়ে **শুধু `provider-adapter.mjs`-এর `launchGame(input)`** লিখুন: request fields, JSON/form, signature, timestamp/nonce, money units, success/error ও actual game URL। Live wallet transfer এই launch bridge-এ যোগ করবেন না।
+৪. Node app-এর private environment-এ `BRIDGE_TOKEN` (নিজে বানানো অন্তত ৩২ অক্ষরের secret), `PROVIDER_URL`, `PROVIDER_API_KEY`, `PROVIDER_SECRET` দিন। বাস্তব values গাইড/ZIP/source/Git-এ রাখবেন না।
+৫. Admin → Api Game Settings: Get Game URL = bridge-এর HTTPS URL + `/launch`; API Key = নিজের BRIDGE_TOKEN; Exit URL = website HTTPS return URL। Provider URL বর্তমানে launch code পড়ে না; informational field। Secret Key bridge mode-এ ব্যবহার হয় না; provider secret bridge environment-এ থাকে। সরাসরি GamingAPI branch-এ website Secret Key ব্যবহৃত হয়।
+৬. Provider sandbox-এ adapter পরীক্ষা করুন। Provider IP allowlist-এ bridge-এর outbound IP লাগতে পারে; hosting provider থেকে নিন। Website-এর game gate এখনও locked থাকলে integration যাচাই করে authorized release লাগবে।
+৭. ভবিষ্যতে অন্য provider: আগের adapter/environment backup → `provider-adapter.mjs` replace → নতুন provider keys/URL environment-এ দিন → cPanel Node app Restart → sandbox পরীক্ষা। Bridge URL/token একই থাকলে website compiled output পরিবর্তন লাগে না। Provider game codes বদলালে Admin Games catalog সংশোধন করতে হবে।
+
+## Source বদল বনাম compiled output
+Website source `src/lib/game-provider.server.ts` বদলালে পূর্ণ rebuild এবং নতুন compatible output deploy করতে হবে। Compiled hashed chunk-এ source ফাইল copy করলে কাজ হবে না। বর্তমান Lovable build Cloud runtime লক্ষ্য করে; এই output সব cPanel-এ সরাসরি চলবে—এমন নিশ্চয়তা নেই। Full website Node-target export আলাদা কাজ; এই bridge সেটি তৈরি করে না। Adapter replacement শুধু আলাদা Node bridge app-এর জন্য।
+
+## নতুন provider-এর documentation থেকে যা মিলাবেন
+Launch endpoint/method/content-type; API key header/body; signature algorithm ও exact bytes/field ordering; hex/base64 casing; timestamp unit ও nonce; UID/game-code mapping; money units/currency; timezone; response success/error format; redirect handling; callback authentication; round/event IDs, replay/duplicate, rollback/cancel; IP whitelist। একই HMAC নাম হলেও signing string আলাদা হতে পারে।
+
+## Production চালুর আগে
+- Missing/wrong bridge token → 401; malformed JSON/input → 400; unsupported method/content → 405/415।
+- Provider timeout/error/unsafe URL → failure, কোনো fake success নয়।
+- Real UID/game code mapping, correct currency/units ও exit URL। Manual per-game URL থাকলে তা API bypass করে — test game-এর explicit URL clear করে API path পরীক্ষা করুন।
+- Callback missing/wrong signature, mismatched member/currency/amount, duplicate event, concurrent rounds, insufficient funds, transaction rollback, void/reversal ও immutable history test করতে হবে।
+- Browser input বা supplied balance দিয়ে টাকা credit/debit নয়। Existing identity, licensing ও financial gates retain করুন।
+- Rollback: আগের adapter/environment restore ও Restart। Accounts, deposits/history reset করবেন না; API change-এর জন্য All Reset নয়।
