@@ -11,13 +11,32 @@ vi.mock("@/integrations/supabase/client.server", () => ({ supabaseAdmin: {
     return query;
   },
 } }));
-import { handleGameCallback, readCallbackPayload } from "./game-callback.server";
+import { handleApiGameCallback, handleGameCallback, handleManualGameCallback, readCallbackPayload } from "./game-callback.server";
 const account = { uid: "1000001", balance: 42.75 };
 async function launch() { return new URL(await createManualBalanceLaunch("https://game.example/?lang=en", account, "https://site.example", "800", "owner-id")); }
 async function token() { return (await launch()).searchParams.get("token") ?? ""; }
 beforeEach(() => { vi.stubEnv("GAME_TOKEN_SECRET", "test-signing-key-not-a-real-key"); state.filters = []; state.reads = 0; state.error = false; });
 afterEach(() => { vi.unstubAllEnvs(); vi.useRealTimers(); });
 describe("PHP-compatible read-only game balance handshake", () => {
+  it("keeps the compatibility entry on the manual handler", () => {
+    expect(handleGameCallback).toBe(handleManualGameCallback);
+  });
+  it("does not grant API access using a valid manual game token", async () => {
+    const response = await handleApiGameCallback({ token: await token(), member_account: account.uid });
+    expect(response.status).toBe(503);
+    expect(await response.json()).toEqual({ ok: false, code: 1, msg: "API game callback requires verified provider authentication" });
+    expect(state.reads).toBe(0);
+  });
+  it("rejects malformed API events without invoking manual balance reads", async () => {
+    expect((await handleApiGameCallback(null)).status).toBe(400);
+    expect(state.reads).toBe(0);
+  });
+  it("does not settle an unverified API win or disclose a balance", async () => {
+    const response = await handleApiGameCallback({ token: await token(), member_account: account.uid, win_amount: 100, serial_number: "api-event" });
+    expect(response.status).toBe(503);
+    expect(await response.json()).not.toHaveProperty("balance");
+    expect(state.reads).toBe(0);
+  });
   it("sends server balance, numeric member, return URL and callback token without a member login token", async () => {
     const url = await launch();
     expect(url.searchParams.get("balance")).toBe("42.75");

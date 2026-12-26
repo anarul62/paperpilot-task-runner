@@ -38,11 +38,11 @@ function reply(payload: Reply, status = 200) {
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
 /**
- * Provider wallet callback (Callback.php compatible).
+ * Manual game callback (Callback.php compatible).
  * Reads only the signed launch identity’s balance in the PHP response shape.
  * Never accepts player tokens as authorization for bet/win settlement.
  */
-export async function handleGameCallback(payload: unknown) {
+export async function handleManualGameCallback(payload: unknown) {
   const parsed = schema.safeParse(payload);
   if (!parsed.success) {
     return reply({ code: 1, msg: "Invalid payload", balance: 0, credit_amount: 0 }, 400);
@@ -67,6 +67,29 @@ export async function handleGameCallback(payload: unknown) {
     return reply({ code: 1, msg: "Wallet settlement requires verified provider authentication", balance, credit_amount: balance }, 503);
   }
   return reply({ code: 0, msg: "Success", balance, credit_amount: balance });
+}
+
+/** Compatibility for existing internal callers; public API routes never use it. */
+export const handleGameCallback = handleManualGameCallback;
+
+/** API provider events require their own verified contract, not a player capability. */
+export async function handleApiGameCallback(payload: unknown) {
+  const parsed = schema.safeParse(payload);
+  // Do not invoke the manual verifier or query any account on this path.
+  // No provider-specific callback authentication contract is configured yet.
+  return Response.json({
+    ok: false,
+    code: 1,
+    msg: parsed.success ? "API game callback requires verified provider authentication" : "Invalid payload",
+  }, {
+    status: parsed.success ? 503 : 400,
+    headers: {
+      "Access-Control-Allow-Origin": "*",
+      "Access-Control-Allow-Headers": "Content-Type, Authorization",
+      "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+      "Cache-Control": "no-store",
+    },
+  });
 }
 
 export function callbackOptions() {

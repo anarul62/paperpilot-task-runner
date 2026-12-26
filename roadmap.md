@@ -1,3 +1,9 @@
+# Separate manual and API game callbacks
+- [x] Keep manual Callback.php and root aliases on the signed balance handler; give API events a separate uppercase Callback endpoint and lowercase compatibility alias.
+- [x] Document both addresses in the admin guide; reject manual tokens on API callbacks without reading accounts or enabling unverified settlement.
+- [x] All 60 manual/API launch and callback regressions pass; lint has zero findings and build OK. Browser GET/POST checks pass for three manual aliases and both API addresses, malformed API body and cross-origin preflight. No live wager or wallet change exercised.
+- [ ] Manual/API win-loss settlement waits for each provider's authentic server-event contract; do not trust browser-generated wins.
+
 # PHP manual-game request compatibility
 - [x] Match supplied Aviator codes 800/804 and MD5 lookup while preserving administrator links and locks.
 - [x] Parse PHP-style raw JSON, form, multipart, GET and header balance requests; reject malformed bodies and return authenticated current balance on rejected wallet writes.

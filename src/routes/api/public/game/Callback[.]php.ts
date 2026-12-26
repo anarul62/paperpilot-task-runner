@@ -1,11 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
 
 async function run(request: Request) {
-  const { handleGameCallback, readCallbackPayload } = await import("@/lib/game-callback.server");
-  return handleGameCallback(await readCallbackPayload(request));
+  const { handleManualGameCallback, readCallbackPayload } = await import("@/lib/game-callback.server");
+  return handleManualGameCallback(await readCallbackPayload(request));
 }
 
-/** Alias so providers can post to /api/public/game/Callback.php as well. */
+/** Manual PHP-compatible callback; independent of the API provider handler. */
 export const Route = createFileRoute("/api/public/game/Callback.php")({
   server: {
     handlers: {

@@ -1,8 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 
 async function run(request: Request) {
-  const { handleGameCallback, readCallbackPayload } = await import("@/lib/game-callback.server");
-  return handleGameCallback(await readCallbackPayload(request));
+  const { handleApiGameCallback, readCallbackPayload } = await import("@/lib/game-callback.server");
+  return handleApiGameCallback(await readCallbackPayload(request));
 }
 
 export const Route = createFileRoute("/api/public/game/callback")({
