@@ -1,11 +1,12 @@
 import { z } from "zod";
 
 const num = z.coerce.number().min(-100000000).max(100000000);
+const memberId = z.union([z.string(), z.number().int().nonnegative()]).transform(String).pipe(z.string().max(80));
 
 const schema = z.object({
   token: z.string().max(4000).optional(),
-  member_account: z.string().max(80).default(""),
-  uid: z.string().max(80).optional(),
+  member_account: memberId.default(""),
+  uid: memberId.optional(),
   game_uid: z.string().max(120).optional(),
   game_code: z.string().max(120).optional(),
   bet_amount: num.optional(),
@@ -54,16 +55,17 @@ export async function handleGameCallback(payload: unknown) {
   if (member !== claims.id || (d.uid && d.uid !== claims.id)) {
     return reply({ code: 1, msg: "Member mismatch", balance: 0, credit_amount: 0 }, 403);
   }
-  // Possession of a player launch token is NOT proof of a provider bet/win.
-  if (d.balance !== undefined || d.amount !== undefined || (d.bet_amount ?? d.bet ?? 0) !== 0 || (d.win_amount ?? d.win ?? 0) !== 0) {
-    return reply({ code: 1, msg: "Wallet settlement requires verified provider authentication", balance: 0, credit_amount: 0 }, 503);
-  }
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { data: account, error } = await supabaseAdmin.from("app_accounts")
     .select("uid,balance").eq("user_id", claims.userId).eq("uid", claims.id).maybeSingle();
   if (error) return reply({ code: 1, msg: "Balance lookup failed", balance: 0, credit_amount: 0 }, 500);
   if (!account) return reply({ code: 1, msg: "User not found", balance: 0, credit_amount: 0 }, 404);
   const balance = round2(account.balance ?? 0);
+  // Read authority is owner-scoped. It is NOT proof of a provider bet/win.
+  // A rejected request must not replace the game's display with a false zero.
+  if (d.balance !== undefined || d.amount !== undefined || [d.bet_amount, d.bet, d.win_amount, d.win].some((value) => value !== undefined && value !== 0)) {
+    return reply({ code: 1, msg: "Wallet settlement requires verified provider authentication", balance, credit_amount: balance }, 503);
+  }
   return reply({ code: 0, msg: "Success", balance, credit_amount: balance });
 }
 
@@ -73,20 +75,29 @@ export function callbackOptions() {
 
 export async function readCallbackPayload(request: Request) {
   const query = Object.fromEntries(new URL(request.url).searchParams.entries());
-  if (request.method === "GET") return query;
   const type = request.headers.get("content-type") ?? "";
+  let body: unknown = {};
   try {
-    if (type.includes("application/json")) {
-      return { ...query, ...(await request.json()) };
+    if (request.method !== "GET") {
+      if (type.includes("multipart/form-data")) {
+        body = Object.fromEntries((await request.formData()).entries());
+      } else {
+        // Consume the body once. PHP clients may send JSON as text/plain or
+        // without a Content-Type; formData() would consume and lose it.
+        const text = await request.text();
+        if (text.trim()) {
+          body = type.includes("application/x-www-form-urlencoded")
+            ? Object.fromEntries(new URLSearchParams(text))
+            : JSON.parse(text);
+        }
+      }
     }
-    const form = await request.formData();
-    return { ...query, ...Object.fromEntries(form.entries()) };
   } catch {
-    try {
-      const text = await request.text();
-      return { ...query, ...JSON.parse(text) };
-    } catch {
-      return query;
-    }
+    return null;
   }
+  if (!body || typeof body !== "object" || Array.isArray(body)) return null;
+  const payload: Record<string, unknown> = { ...query, ...body };
+  const bearer = /^Bearer\s+(\S+)$/i.exec(request.headers.get("authorization") ?? "")?.[1];
+  if (!payload["token"] && bearer) payload["token"] = bearer;
+  return payload;
 }

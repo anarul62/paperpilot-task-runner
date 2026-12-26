@@ -2,12 +2,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const state = vi.hoisted(() => ({
   game: { launch_url: "", locked: false },
+  filters: [] as [string, string][],
   config: { game_launch_url: "", api_get_game_url: "", api_key: "", api_secret_key: "", api_exit_url: "" },
   findAccount: vi.fn(), provider: vi.fn(),
 }));
 vi.mock("@/integrations/supabase/client.server", () => ({ supabaseAdmin: {
   from: (table: string) => {
-    const query = { select: () => query, eq: () => query, limit: () => query,
+    const query = { select: () => query, eq: (key: string, value: string) => { state.filters.push([key, value]); return query; }, limit: () => query,
       maybeSingle: async () => ({ data: table === "site_games" ? state.game : state.config, error: null }) };
     return query;
   },
@@ -20,6 +21,7 @@ const input = { userId: "owner-id", phone: "member", gameId: "manual-test", orig
 beforeEach(() => {
   vi.stubEnv("GAME_TOKEN_SECRET", "test-key-not-a-real-key");
   state.game = { launch_url: "", locked: false };
+  state.filters = [];
   state.config = { game_launch_url: "", api_get_game_url: "", api_key: "", api_secret_key: "", api_exit_url: "" };
   state.findAccount.mockReset().mockResolvedValue({ uid: "1000001", phone: "member", balance: 42 });
   state.provider.mockReset();
@@ -49,6 +51,23 @@ describe("manual game launch with read-only balance authority", () => {
     const result = await buildLaunchUrl({ ...input, gameId: "802" });
     expect(new URL(result.url).origin).toBe("https://aviator.rdxclub1.com");
     expect(new URL(result.url).searchParams.has("token")).toBe(true);
+  });
+  it.each(["800", "804"])("matches the supplied Aviator code %s and its MD5 without a provider API call", async (gameId) => {
+    const { md5 } = await import("./md5");
+    for (const code of [gameId, md5(gameId).toUpperCase()]) {
+      const result = await buildLaunchUrl({ ...input, gameId: code });
+      expect(new URL(result.url).origin).toBe("https://aviator.ckclub999.com");
+      expect(new URL(result.url).searchParams.get("balance")).toBe("42.00");
+      expect(state.filters).toContainEqual(["game_id", gameId]);
+    }
+    expect(state.provider).not.toHaveBeenCalled();
+  });
+  it("MD5 resolves the original manual row and cannot bypass its lock", async () => {
+    const { md5 } = await import("./md5");
+    state.game = { launch_url: "https://owner-selected.example/", locked: true };
+    await expect(buildLaunchUrl({ ...input, gameId: md5("800") })).rejects.toThrow("লক");
+    state.game.locked = false;
+    expect(new URL((await buildLaunchUrl({ ...input, gameId: md5("800") })).url).origin).toBe("https://owner-selected.example");
   });
   it("blocks locked games on both lookup paths", async () => {
     state.game = { launch_url: "https://game.example/", locked: true };

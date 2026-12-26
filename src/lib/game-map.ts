@@ -3,8 +3,9 @@
  * A game row's own launch_url always wins over this map.
  */
 export const GAME_URL_MAP: Record<string, string> = {
-  "800": "https://hug-my-hindi-joy.lovable.app/",
+  "800": "https://aviator.ckclub999.com/",
   "802": "https://aviator.rdxclub1.com/",
+  "804": "https://aviator.ckclub999.com/",
   "810": "https://color-cast-bet.lovable.app/",
   "811": "https://bet-high-low-joy.lovable.app/",
   "812": "https://thrill-crash-game.lovable.app/",
@@ -22,14 +23,18 @@ export const GAME_URL_MAP: Record<string, string> = {
 };
 
 /** Accepts the plain game code or its md5 hash, like the PHP launcher did. */
-export function resolveMappedGameUrl(code: string, md5OfCode?: (c: string) => string) {
+export function resolveMappedGameCode(code: string, md5OfCode?: (c: string) => string) {
   const key = code.trim().toLowerCase();
   if (!key) return "";
-  if (GAME_URL_MAP[key]) return GAME_URL_MAP[key];
+  if (GAME_URL_MAP[key]) return key;
   if (md5OfCode) {
     for (const plain of Object.keys(GAME_URL_MAP)) {
-      if (md5OfCode(plain) === key) return GAME_URL_MAP[plain]!;
+      if (md5OfCode(plain) === key) return plain;
     }
   }
   return "";
+}
+
+export function resolveMappedGameUrl(code: string, md5OfCode?: (c: string) => string) {
+  return GAME_URL_MAP[resolveMappedGameCode(code, md5OfCode)] ?? "";
 }

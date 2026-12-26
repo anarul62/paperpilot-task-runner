@@ -7,6 +7,7 @@
 Website-এর API game launch `providerVerificationReady()` দ্বারা বন্ধ; manual navigation-এর আগে `requireMigrationUser` সদস্যের ownership যাচাই করে। Admin Games-এর per-game manual link (বা configured global manual link) signed-in সদস্যের জন্য খোলে; URL-এ balance, member_account, token, callback_url ও return_url যোগ করে। Token আলাদা read-only capability; member login token নয়। /api/public/game/Callback.php-তে token-সহ zero bet/win check শুধু নিজের বর্তমান balance ফেরত দেয়; unsigned callback এবং সব bet/win/absolute balance update প্রত্যাখ্যাত হয়। Locked game খোলে না। Game website-এর domain সচল ও iframe embedding অনুমোদিত হতে হবে। শুধু API Key সেভ, adapter বদল বা Node app restart করলে এই নিরাপত্তা বন্ধ উঠে যায় না। Verified provider setup, account ownership, signed/deduplicated atomic settlement ও sandbox tests সম্পূর্ণ করে authorized release করতে হবে। বর্তমান callback implementation-কে production-ready settlement ধরে নেবেন না; adapter কোনো balance বদলাবে না।
 
 ## ওয়েবসাইটের প্রকৃত source file map
+- `src/lib/game-map.ts`: supplied Aviator code `800`/`804` ও তাদের MD5 hash resolve করে `https://aviator.ckclub999.com/`-এ। Canonical code দিয়ে saved game/lock পড়ে, তাই admin-এর per-game link ও lock অক্ষত থাকে। অন্য mapped games অপরিবর্তিত।
 - `src/components/admin/AdminApiGame.tsx`: admin-এর পাঁচটি field ও এই developer guide।
 - `src/lib/api-game.functions.ts`: signed panel session যাচাই করে settings read/save।
 - `src/lib/game-launch.functions.ts`: authenticated launch entry points।
@@ -18,6 +19,9 @@ Website-এর API game launch `providerVerificationReady()` দ্বারা 
 - `src/routes/api/public/game/callback.ts` এবং `src/routes/api/public/game/Callback[.]php.ts`: callback entry points।
 - `src/lib/game-callback.server.ts`: read-only balance callback; নতুন provider চালুর আগে signature, owner mapping, event uniqueness, currency/amount, atomic wallet/log write ও rollback যাচাই/বাস্তবায়ন প্রয়োজন।
 - `src/lib/game-provider.test.ts`: existing launch regression tests।
+
+## PHP-compatible balance requests
+Callback JSON `application/json`, `text/plain` বা content-type ছাড়াও পড়ে; URL-encoded এবং multipart form-ও গ্রহণ করে। Member UID string বা integer হতে পারে। Scoped balance token callback URL-এ, body-তে অথবা `Authorization: Bearer` header-এ থাকতে পারে; member login token পাঠাবেন না। Malformed JSON/array/null body `400`, missing token `401`, wrong member `403`। Authorized zero bet/win check `code:0`, `msg:Success`, `balance`, `credit_amount` ফেরত দেয়। Unverified bet/win `503` ও `code:1` ফেরত দেয়, তবে ভুল শূন্যের বদলে ওই সদস্যের বর্তমান balance থাকে; টাকা বদলায় না। গেমকে error code/status মানতে হবে। Browser-generated bet/win বা MD5 game code provider authentication নয়; settlement-এর জন্য verified server-side events লাগবে।
 
 ## বর্তমান সাধারণ launch contract (bridge-এর জন্য)
 Website server POST করে JSON পাঠায়:

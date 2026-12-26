@@ -1,3 +1,9 @@
+# PHP manual-game request compatibility
+- [x] Match supplied Aviator codes 800/804 and MD5 lookup while preserving administrator links and locks.
+- [x] Parse PHP-style raw JSON, form, multipart, GET and header balance requests; reject malformed bodies and return authenticated current balance on rejected wallet writes.
+- [x] Browser: temporary member 1000073 with 42.75 balance passes codes 800/804, both MD5 codes, slug, all four aliases, cross-origin raw JSON, rejected bet preserving balance, reload/mobile and guest protection. Actual Aviator displays 42.75 BDT; no real wager placed. All 47 targeted tests pass, lint clean and build OK.
+- [ ] Real bet/win remains blocked until the game sends verified server-side events; browser-generated wagers are not authoritative.
+
 # Manual game balance requests
 - [x] Add PHP-compatible launch balance/member/callback parameters using a separate read-only signed token, never the member login token.
 - [x] Restore authenticated balance checks on every callback alias; reject unsigned identity, mismatches and all unverified wallet changes.

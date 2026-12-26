@@ -55,7 +55,40 @@ describe("PHP-compatible read-only game balance handshake", () => {
     expect(await verifyManualBalanceToken(`${parts[0]}.${parts[1]}.invalid`)).toBeNull();
   });
   it.each([{ bet_amount: 1 }, { win_amount: 2 }, { balance: 1000 }, { amount: 50 }, { bet: -5 }])("never turns a balance token into wallet authority: %j", async (changes) => {
-    expect((await handleGameCallback({ token: await token(), ...changes })).status).toBe(503);
+    const response = await handleGameCallback({ token: await token(), ...changes });
+    expect(response.status).toBe(503);
+    expect(await response.json()).toMatchObject({ code: 1, balance: 42.75, credit_amount: 42.75 });
+    expect(state.filters).toEqual([["user_id", "owner-id"], ["uid", "1000001"]]);
+  });
+  it("rejects a nonzero alias even if the primary bet field is zero", async () => {
+    const response = await handleGameCallback({ token: await token(), bet_amount: 0, bet: 10, win_amount: 0 });
+    expect(response.status).toBe(503);
+    expect(await response.json()).toMatchObject({ code: 1, balance: 42.75 });
+  });
+  it.each(["text/plain", "application/json", ""])("reads PHP JSON without losing the body: %s", async (type) => {
+    const url = await launch();
+    const request = new Request(url.searchParams.get("callback_url") ?? "", { method: "POST", headers: type ? { "Content-Type": type } : {}, body: JSON.stringify({ member_account: 1000001, bet_amount: 0, win_amount: 0 }) });
+    const response = await handleGameCallback(await readCallbackPayload(request));
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ code: 0, balance: 42.75 });
+  });
+  it("accepts the scoped balance token in the Authorization header with form fields", async () => {
+    const request = new Request("https://site.example/Callback.php", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded", Authorization: `Bearer ${await token()}` }, body: "member_account=1000001&bet_amount=0&win_amount=0" });
+    expect((await handleGameCallback(await readCallbackPayload(request))).status).toBe(200);
+  });
+  it("reads multipart PHP fields and GET balance queries", async () => {
+    const form = new FormData();
+    form.set("member_account", "1000001"); form.set("bet_amount", "0"); form.set("win_amount", "0");
+    const callback = (await launch()).searchParams.get("callback_url") ?? "";
+    for (const request of [new Request(callback, { method: "POST", body: form }), new Request(callback)]) {
+      const response = await handleGameCallback(await readCallbackPayload(request));
+      expect(response.status).toBe(200);
+      expect(await response.json()).toMatchObject({ code: 0, balance: 42.75 });
+    }
+  });
+  it.each(["{broken", "null", "[]"])("rejects invalid PHP bodies instead of silently returning success: %s", async (body) => {
+    const request = new Request((await launch()).searchParams.get("callback_url") ?? "", { method: "POST", headers: { "Content-Type": "application/json" }, body });
+    expect((await handleGameCallback(await readCallbackPayload(request))).status).toBe(400);
     expect(state.reads).toBe(0);
   });
   it("rejects the legacy absolute-wallet writer", async () => {
