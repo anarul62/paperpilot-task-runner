@@ -61,10 +61,13 @@ export async function isLicensedHost(
 
   try {
     const { readDomainLicense } = await import("./license-storage.server");
-    const licenseKey = getLicenseKey() || await readDomainLicense(host);
+    // A newly activated domain key must take precedence over an older
+    // environment key. An environment key still requires signed Hub approval.
+    const licenseKey = await readDomainLicense(host) || getLicenseKey();
     return licenseKey ? await verifyDomainLicenseKey(host, licenseKey, fetcher, now) : false;
   } catch {
-    return false;
+    const licenseKey = getLicenseKey();
+    return licenseKey ? await verifyDomainLicenseKey(host, licenseKey, fetcher, now) : false;
   }
 }
 

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { checkDomainLicenseRequest, clearLicenseCache, isLicensedHost, normalizeHost, requiresDomainLicense } from "./license.server";
 import { verifyLicenseResponse } from "./license-signature.server";
 import { readDomainLicense } from "./license-storage.server";
@@ -8,7 +8,32 @@ vi.mock("./license-storage.server", () => ({ readDomainLicense: vi.fn(async () =
 const hubDown: typeof fetch = async () => { throw new Error("offline"); };
 
 describe("domain license lock", () => {
-  beforeEach(() => { clearLicenseCache(); vi.resetAllMocks(); vi.mocked(readDomainLicense).mockResolvedValue("test-license"); });
+  beforeEach(() => { vi.stubEnv("LICENSE_KEY", ""); clearLicenseCache(); vi.resetAllMocks(); vi.mocked(readDomainLicense).mockResolvedValue("test-license"); });
+  afterEach(() => { vi.unstubAllEnvs(); });
+  it("uses the activated domain key rather than an old environment key after reload", async () => {
+    vi.stubEnv("LICENSE_KEY", "old-environment-key");
+    vi.mocked(readDomainLicense).mockResolvedValue("new-domain-key");
+    const hub: typeof fetch = async (_url, init) => {
+      if (typeof init?.body !== "string") throw new Error("Expected JSON");
+      expect(JSON.parse(init.body)).toMatchObject({ license_key: "new-domain-key" });
+      return Response.json({ valid: true });
+    };
+    await isLicensedHost("licensed.example", hub);
+    expect(verifyLicenseResponse).toHaveBeenCalledWith({ valid: true }, 200, {},
+      expect.objectContaining({ licenseKey: "new-domain-key" }), expect.any(Number));
+  });
+  it("verifies an environment key when private storage is unavailable; never grants unsigned access", async () => {
+    vi.stubEnv("LICENSE_KEY", "environment-maintenance-key");
+    vi.mocked(readDomainLicense).mockRejectedValue(new Error("storage unavailable"));
+    vi.mocked(verifyLicenseResponse).mockReturnValue(null);
+    const hub: typeof fetch = async (_url, init) => {
+      if (typeof init?.body !== "string") throw new Error("Expected JSON");
+      expect(JSON.parse(init.body)).toMatchObject({ license_key: "environment-maintenance-key" });
+      return Response.json({ valid: true });
+    };
+    expect(await isLicensedHost("licensed.example", hub)).toBe(false);
+    expect(verifyLicenseResponse).toHaveBeenCalled();
+  });
   it("requires a verified response bound to the current request", async () => {
     vi.mocked(verifyLicenseResponse).mockReturnValue({
       context: "LicenseVault.response.v1", key_id: "test", http_status: 200,
