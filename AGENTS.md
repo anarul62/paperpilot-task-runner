@@ -80,3 +80,5 @@ Common findings:
 
 - Store independent page modes and reward appearance overrides in the existing versioned theme JSON; resolve them through the shared page registry and isolate reward portals, so default locks and unrelated page settings survive global preset changes.
 - Keep auth artwork independent in the versioned theme JSON and preserve it on palette changes; game-provider handover uses a separate private cPanel Node bridge starter, never executable admin-pasted code or a bypass of provider/financial verification.
+
+- Manual game launch uses a purpose-separated read-only balance token and the public callback URL; never forward member sign-in credentials or treat that token as provider authorization for wallet settlement.

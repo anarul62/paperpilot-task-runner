@@ -1,0 +1,75 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createManualBalanceLaunch, verifyManualBalanceToken } from "./manual-game-balance.server";
+import { applyGameCallback } from "./game-launch.server";
+
+const state = vi.hoisted(() => ({ filters: [] as [string, string][], reads: 0, error: false }));
+vi.mock("@/integrations/supabase/client.server", () => ({ supabaseAdmin: {
+  from: () => {
+    state.reads += 1;
+    const query = { select: () => query, eq: (name: string, value: string) => { state.filters.push([name, value]); return query; },
+      maybeSingle: async () => ({ data: { uid: "1000001", balance: 42.75 }, error: state.error ? new Error("read failed") : null }) };
+    return query;
+  },
+} }));
+import { handleGameCallback, readCallbackPayload } from "./game-callback.server";
+const account = { uid: "1000001", balance: 42.75 };
+async function launch() { return new URL(await createManualBalanceLaunch("https://game.example/?lang=en", account, "https://site.example", "800", "owner-id")); }
+async function token() { return (await launch()).searchParams.get("token") ?? ""; }
+beforeEach(() => { vi.stubEnv("GAME_TOKEN_SECRET", "test-signing-key-not-a-real-key"); state.filters = []; state.reads = 0; state.error = false; });
+afterEach(() => { vi.unstubAllEnvs(); vi.useRealTimers(); });
+describe("PHP-compatible read-only game balance handshake", () => {
+  it("sends server balance, numeric member, return URL and callback token without a member login token", async () => {
+    const url = await launch();
+    expect(url.searchParams.get("balance")).toBe("42.75");
+    expect(url.searchParams.get("member_account")).toBe("1000001");
+    expect(url.searchParams.get("lang")).toBe("en");
+    expect(url.searchParams.get("return_url")).toBe("https://site.example");
+    const callback = new URL(url.searchParams.get("callback_url") ?? "");
+    expect(callback.pathname).toBe("/api/public/game/Callback.php");
+    expect(callback.searchParams.get("token")).toBe(url.searchParams.get("token"));
+    expect(await verifyManualBalanceToken(url.searchParams.get("token") ?? "")).toEqual({ id: "1000001", userId: "owner-id" });
+  });
+  it("reads the current balance through callback URL token plus PHP JSON body", async () => {
+    const url = await launch();
+    const request = new Request(url.searchParams.get("callback_url") ?? "", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ member_account: "1000001", bet_amount: 0, win_amount: 0 }) });
+    const response = await handleGameCallback(await readCallbackPayload(request));
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ code: 0, msg: "Success", balance: 42.75, credit_amount: 42.75 });
+    expect(response.headers.get("Cache-Control")).toBe("no-store");
+    expect(state.filters).toEqual([["user_id", "owner-id"], ["uid", "1000001"]]);
+  });
+  it.each(["", "not.a.jwt", "%%%.$.$"])("rejects unsigned or malformed requests before reading private data: %s", async (value) => {
+    expect((await handleGameCallback({ token: value, member_account: account.uid })).status).toBe(401);
+    expect(state.reads).toBe(0);
+  });
+  it("rejects another member even with a valid player token", async () => {
+    expect((await handleGameCallback({ token: await token(), member_account: "1000002" })).status).toBe(403);
+    expect(state.reads).toBe(0);
+  });
+  it("expires the balance capability after 30 minutes", async () => {
+    vi.useFakeTimers(); const value = await token(); vi.advanceTimersByTime(1800000);
+    expect(await verifyManualBalanceToken(value)).toBeNull();
+  });
+  it("rejects a modified signature", async () => {
+    const value = await token(); const parts = value.split(".");
+    expect(await verifyManualBalanceToken(`${parts[0]}.${parts[1]}.invalid`)).toBeNull();
+  });
+  it.each([{ bet_amount: 1 }, { win_amount: 2 }, { balance: 1000 }, { amount: 50 }, { bet: -5 }])("never turns a balance token into wallet authority: %j", async (changes) => {
+    expect((await handleGameCallback({ token: await token(), ...changes })).status).toBe(503);
+    expect(state.reads).toBe(0);
+  });
+  it("rejects the legacy absolute-wallet writer", async () => {
+    await expect(applyGameCallback({ token: await token(), memberAccount: account.uid, balance: 999 })).resolves.toEqual({ ok: false, error: "provider_verification_required" });
+    expect(state.reads).toBe(0);
+  });
+  it("reports failed balance reads instead of false success", async () => {
+    state.error = true;
+    expect((await handleGameCallback({ token: await token() })).status).toBe(500);
+  });
+  it("uses a purpose-separated server session key when a dedicated key is not set", async () => {
+    vi.stubEnv("GAME_TOKEN_SECRET", ""); vi.stubEnv("ADMIN_SESSION_SECRET", "test-panel-key");
+    const value = await token(); expect(await verifyManualBalanceToken(value)).not.toBeNull();
+    vi.stubEnv("ADMIN_SESSION_SECRET", ""); expect(await verifyManualBalanceToken(value)).toBeNull();
+    await expect(launch()).rejects.toThrow("প্রস্তুত নেই");
+  });
+});

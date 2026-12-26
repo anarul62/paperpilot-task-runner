@@ -73,8 +73,8 @@ return (
         <div className="space-y-2">
           <p className="text-[12px] opacity-80">
             A game's custom link takes priority over the global manual link. Manual links open for signed-in members
-            without adding wallet balance, member identity, or callback tokens. Locked games stay blocked.
-            API games and wallet callbacks still require provider verification. The game website must allow iframe embedding.
+            with balance, member UID and a read-only callback token. Locked games stay blocked.
+            API games and bet/win settlement still require provider verification. The game website must allow iframe embedding.
           </p>
           <input
             value={launchUrl}

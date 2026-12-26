@@ -1,0 +1,43 @@
+import { signGameToken, verifyGameToken } from "./game-token.server";
+
+const purpose = "manual-game:balance-read:v1";
+
+/** A purpose-separated key: never expose or reuse the panel/login token. */
+async function balanceKey() {
+  const secret = process.env["GAME_TOKEN_SECRET"] || process.env["ADMIN_SESSION_SECRET"];
+  if (!secret) return null;
+  const encoder = new TextEncoder();
+  const key = await crypto.subtle.importKey("raw", encoder.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const signature = await crypto.subtle.sign("HMAC", key, encoder.encode(purpose));
+  return Array.from(new Uint8Array(signature), (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+export async function createManualBalanceLaunch(base: string, account: { uid: string; balance: number }, origin: string, gameId: string, userId: string) {
+  const secret = await balanceKey();
+  if (!secret || !userId || !account.uid) throw new Error("নিরাপদ গেম ব্যালেন্স সংযোগ প্রস্তুত নেই");
+  const now = Math.floor(Date.now() / 1000);
+  const token = await signGameToken({ id: account.uid, mobile: "", sub: userId, status: purpose, expire: now + 1800, iat: now, game_id: gameId }, secret);
+  // Carry the read-only token in callback_url as well: PHP-style callbacks may
+  // omit token from their JSON body. These capabilities cannot change money.
+  const callback = new URL("/api/public/game/Callback.php", origin);
+  callback.searchParams.set("token", token);
+  const url = new URL(base);
+  url.searchParams.set("token", token);
+  url.searchParams.set("member_account", account.uid);
+  url.searchParams.set("balance", (Math.round(account.balance * 100) / 100).toFixed(2));
+  url.searchParams.set("callback_url", callback.toString());
+  url.searchParams.set("return_url", new URL(origin).origin);
+  return url.toString();
+}
+
+export async function verifyManualBalanceToken(token: string) {
+  const secret = await balanceKey();
+  if (!secret || !token) return null;
+  try {
+    const claims = await verifyGameToken(token, secret);
+    if (!claims || claims.status !== purpose || typeof claims["sub"] !== "string" || !claims["sub"] || claims.expire <= Math.floor(Date.now() / 1000)) return null;
+    return { id: claims.id, userId: claims["sub"] };
+  } catch {
+    return null;
+  }
+}

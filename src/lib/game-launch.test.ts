@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const state = vi.hoisted(() => ({
   game: { launch_url: "", locked: false },
@@ -16,37 +16,39 @@ vi.mock("./accounts.server", () => ({ findAccountRow: state.findAccount }));
 vi.mock("./game-provider.server", () => ({ launchProviderGame: state.provider }));
 import { buildLaunchUrl, manualGameUrl } from "./game-launch.server";
 
-const input = { phone: "member", gameId: "manual-test", origin: "https://site.example" };
+const input = { userId: "owner-id", phone: "member", gameId: "manual-test", origin: "https://site.example" };
 beforeEach(() => {
+  vi.stubEnv("GAME_TOKEN_SECRET", "test-key-not-a-real-key");
   state.game = { launch_url: "", locked: false };
   state.config = { game_launch_url: "", api_get_game_url: "", api_key: "", api_secret_key: "", api_exit_url: "" };
   state.findAccount.mockReset().mockResolvedValue({ uid: "1000001", phone: "member", balance: 42 });
   state.provider.mockReset();
 });
-describe("manual game navigation without payment authority", () => {
-  it("opens the administrator's manual link without a game signing secret or API call", async () => {
+afterEach(() => vi.unstubAllEnvs());
+describe("manual game launch with read-only balance authority", () => {
+  it("opens the administrator's manual link with a read-only balance token and no API call", async () => {
     state.game.launch_url = "https://game.example/play?mode=demo";
     state.config.api_key = "test-key"; state.config.api_get_game_url = "https://provider.example/launch";
     const result = await buildLaunchUrl(input);
-    expect(result.url).toBe("https://game.example/play?mode=demo");
+    expect(new URL(result.url).pathname).toBe("/play");
+    expect(new URL(result.url).searchParams.get("mode")).toBe("demo");
     expect(result.balance).toBe(42);
     expect(state.provider).not.toHaveBeenCalled();
     for (const key of ["token", "balance", "member_account", "callback_url"]) {
-      expect(new URL(result.url).searchParams.has(key)).toBe(false);
+      expect(new URL(result.url).searchParams.has(key)).toBe(true);
     }
   });
   it("opens the configured global manual link", async () => {
     state.config.game_launch_url = "https://game.example/global";
-    await expect(buildLaunchUrl(input)).resolves.toMatchObject({ url: "https://game.example/global" });
+    expect(new URL((await buildLaunchUrl(input)).url).pathname).toBe("/global");
   });
   it("opens slug-resolved manual games even without a provider game code", async () => {
-    await expect(buildLaunchUrl({ ...input, gameId: "", game: { launch_url: "https://game.example/slug", locked: false } }))
-      .resolves.toMatchObject({ url: "https://game.example/slug" });
+    expect(new URL((await buildLaunchUrl({ ...input, gameId: "", game: { launch_url: "https://game.example/slug", locked: false } })).url).pathname).toBe("/slug");
   });
-  it("retains the existing built-in game mapping as navigation only", async () => {
+  it("retains the existing built-in game mapping with a balance handshake", async () => {
     const result = await buildLaunchUrl({ ...input, gameId: "802" });
-    expect(result.url).toBe("https://aviator.rdxclub1.com/");
-    expect(new URL(result.url).searchParams.has("token")).toBe(false);
+    expect(new URL(result.url).origin).toBe("https://aviator.rdxclub1.com");
+    expect(new URL(result.url).searchParams.has("token")).toBe(true);
   });
   it("blocks locked games on both lookup paths", async () => {
     state.game = { launch_url: "https://game.example/", locked: true };

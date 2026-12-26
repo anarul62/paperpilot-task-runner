@@ -4,7 +4,7 @@
 এই গাইড ও দুইটি code starter আপনার নতুন provider-এর official documentation-এর সঙ্গে মিলিয়ে ব্যবহার করুন। কোনো provider-এর signature অনুমান করা হয়নি। Starter নিজে গেম চালায় না। এটি launch-only; bet/win/wallet settlement এর অংশ নয়।
 
 ## বর্তমান অবস্থা — গুরুত্বপূর্ণ
-Website-এর API game launch `providerVerificationReady()` দ্বারা বন্ধ; manual navigation-এর আগে `requireMigrationUser` সদস্যের ownership যাচাই করে। Admin Games-এর per-game manual link (বা configured global manual link) signed-in সদস্যের জন্য খোলে; URL-এ wallet balance, member identity বা callback token যোগ করে না। Locked game খোলে না। Game website-এর domain সচল ও iframe embedding অনুমোদিত হতে হবে। শুধু API Key সেভ, adapter বদল বা Node app restart করলে এই নিরাপত্তা বন্ধ উঠে যায় না। Verified provider setup, account ownership, signed/deduplicated atomic settlement ও sandbox tests সম্পূর্ণ করে authorized release করতে হবে। বর্তমান callback implementation-কে production-ready settlement ধরে নেবেন না; adapter কোনো balance বদলাবে না।
+Website-এর API game launch `providerVerificationReady()` দ্বারা বন্ধ; manual navigation-এর আগে `requireMigrationUser` সদস্যের ownership যাচাই করে। Admin Games-এর per-game manual link (বা configured global manual link) signed-in সদস্যের জন্য খোলে; URL-এ balance, member_account, token, callback_url ও return_url যোগ করে। Token আলাদা read-only capability; member login token নয়। /api/public/game/Callback.php-তে token-সহ zero bet/win check শুধু নিজের বর্তমান balance ফেরত দেয়; unsigned callback এবং সব bet/win/absolute balance update প্রত্যাখ্যাত হয়। Locked game খোলে না। Game website-এর domain সচল ও iframe embedding অনুমোদিত হতে হবে। শুধু API Key সেভ, adapter বদল বা Node app restart করলে এই নিরাপত্তা বন্ধ উঠে যায় না। Verified provider setup, account ownership, signed/deduplicated atomic settlement ও sandbox tests সম্পূর্ণ করে authorized release করতে হবে। বর্তমান callback implementation-কে production-ready settlement ধরে নেবেন না; adapter কোনো balance বদলাবে না।
 
 ## ওয়েবসাইটের প্রকৃত source file map
 - `src/components/admin/AdminApiGame.tsx`: admin-এর পাঁচটি field ও এই developer guide।
@@ -13,9 +13,10 @@ Website-এর API game launch `providerVerificationReady()` দ্বারা 
 - `src/lib/game-launch.server.ts`: account balance/UID পড়া, manual per-game URL priority ও provider launch call।
 - `src/lib/game-provider.server.ts`: payload mapping, signing, HTTP request এবং response URL parsing। Source-based integration করলে এই ফাইলের protocol branch পরিবর্তন করুন; existing providers retain করুন।
 - `src/lib/migration-access.ts`: provider readiness/member identity gate। যাচাই না করে gate সরাবেন না।
+- `src/lib/manual-game-balance.server.ts`: ৩০ মিনিটের purpose-separated balance capability; GAME_TOKEN_SECRET অথবা existing ADMIN_SESSION_SECRET থেকে আলাদা signing key derive করে। Callback URL-এর query token PHP body-তে token না থাকলেও কাজ করে। Provider event signature এর বিকল্প নয়।
 - `src/lib/game-token.server.ts`: legacy game session token; নতুন provider-এর secret-এর বিকল্প নয়।
 - `src/routes/api/public/game/callback.ts` এবং `src/routes/api/public/game/Callback[.]php.ts`: callback entry points।
-- `src/lib/game-callback.server.ts`: বর্তমান callback parsing/wallet code; নতুন provider চালুর আগে signature, owner mapping, event uniqueness, currency/amount, atomic wallet/log write ও rollback যাচাই/বাস্তবায়ন প্রয়োজন।
+- `src/lib/game-callback.server.ts`: read-only balance callback; নতুন provider চালুর আগে signature, owner mapping, event uniqueness, currency/amount, atomic wallet/log write ও rollback যাচাই/বাস্তবায়ন প্রয়োজন।
 - `src/lib/game-provider.test.ts`: existing launch regression tests।
 
 ## বর্তমান সাধারণ launch contract (bridge-এর জন্য)

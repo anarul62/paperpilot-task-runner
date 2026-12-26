@@ -1,3 +1,9 @@
+# Manual game balance requests
+- [x] Add PHP-compatible launch balance/member/callback parameters using a separate read-only signed token, never the member login token.
+- [x] Restore authenticated balance checks on every callback alias; reject unsigned identity, mismatches and all unverified wallet changes.
+- [ ] Run regressions, lint/typecheck and signed-in browser request checks.
+- [ ] Real provider bet/win settlement waits for official callback authentication documentation and sandbox verification; do not enable unsigned PHP wallet writes.
+
 # Manual game launch correction
 - [x] Compare the latest ZIP frame and restore external-origin storage access on both game pages; controlled browser regression reproduced the sandbox SecurityError before correction. Shared frame rejects member-site and unsafe URLs before granting external game storage.
 - [x] Separate authenticated manual navigation from the unverified API/money gate; enforce game locks and retain callback protection.

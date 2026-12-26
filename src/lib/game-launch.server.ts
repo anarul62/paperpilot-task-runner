@@ -1,9 +1,9 @@
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
-import { verifyGameToken } from "./game-token.server";
+import { createManualBalanceLaunch } from "./manual-game-balance.server";
 import { findAccountRow } from "./accounts.server";
 import { launchProviderGame } from "./game-provider.server";
 
-/** Manual links are navigation only; they never authorize wallet callbacks. */
+/** Validate external navigation; manual balance capabilities never authorize wallet writes. */
 export function manualGameUrl(base: string, origin: string) {
   let url: URL;
   try { url = new URL(base); } catch {
@@ -20,6 +20,7 @@ export function manualGameUrl(base: string, origin: string) {
 
 export async function buildLaunchUrl(input: {
   phone: string;
+  userId?: string;
   gameId: string;
   origin: string;
   game?: { launch_url: string; locked: boolean };
@@ -37,7 +38,7 @@ export async function buildLaunchUrl(input: {
   const balance = account.balance ?? 0;
   const memberAccount = account.uid || account.phone;
   const manualBase = (game?.launch_url ?? "").trim();
-  if (manualBase) return { url: manualGameUrl(manualBase, input.origin), balance, memberAccount };
+  if (manualBase) return { url: await createManualBalanceLaunch(manualGameUrl(manualBase, input.origin), account, input.origin, input.gameId, input.userId ?? ""), balance, memberAccount };
 
   const { data: api, error } = await supabaseAdmin.from("site_config")
     .select("api_get_game_url, api_key, api_secret_key, api_exit_url, game_launch_url")
@@ -58,46 +59,16 @@ export async function buildLaunchUrl(input: {
   const { md5 } = await import("./md5");
   const base = resolveMappedGameUrl(input.gameId, md5) || (api?.game_launch_url ?? "").trim();
   if (!base) throw new Error("গেম লিংক সেট করা নেই (Admin → Games → Game Launch Link)");
-  return { url: manualGameUrl(base, input.origin), balance, memberAccount };
+  return { url: await createManualBalanceLaunch(manualGameUrl(base, input.origin), account, input.origin, input.gameId, input.userId ?? ""), balance, memberAccount };
 }
 
-/**
- * Applies a provider callback (Callback.php style): verifies the token, then
- * stores either an absolute balance or applies a win/bet amount delta.
- */
+/** Legacy wallet entry stays closed; a player token never authorizes money movement. */
 export async function applyGameCallback(input: {
   token: string;
   memberAccount: string;
   balance?: number | undefined;
   amount?: number | undefined;
 }) {
-  const secret = process.env["GAME_TOKEN_SECRET"];
-  if (!secret) return { ok: false as const, error: "not_configured" };
-
-  const claims = await verifyGameToken(input.token, secret);
-  if (!claims) return { ok: false as const, error: "invalid_token" };
-  if (input.memberAccount && claims.id !== input.memberAccount) {
-    return { ok: false as const, error: "member_mismatch" };
-  }
-
-  const account = await findAccountRow(claims.mobile);
-  if (!account) return { ok: false as const, error: "account_not_found" };
-
-  let next: number;
-  if (typeof input.balance === "number" && Number.isFinite(input.balance)) {
-    next = input.balance;
-  } else if (typeof input.amount === "number" && Number.isFinite(input.amount)) {
-    next = account.balance ?? 0 + input.amount;
-  } else {
-    return { ok: false as const, error: "invalid_balance" };
-  }
-  if (next < 0) next = 0;
-  next = Math.round(next * 100) / 100;
-
-  const { error } = await supabaseAdmin
-    .from("app_accounts")
-    .update({ balance: next, last_seen: new Date().toISOString() })
-    .eq("phone", claims.mobile);
-  if (error) return { ok: false as const, error: "update_failed" };
-  return { ok: true as const, balance: next };
+  if (!input.token) return { ok: false as const, error: "invalid_token" };
+  return { ok: false as const, error: "provider_verification_required" };
 }

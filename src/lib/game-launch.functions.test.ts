@@ -3,7 +3,7 @@ const state = vi.hoisted(() => ({
   user: {}, admin: {},
   registrations: [] as { middleware: unknown[]; handler: (args: {
     data: { phone: string; gameId: string; origin: string; slug: string };
-    context: { account: { phone: string } };
+    context: { userId: string; account: { phone: string } };
   }) => Promise<unknown> }[],
   build: vi.fn().mockResolvedValue({ url: "https://game.example/", balance: 0 }),
   fetchGames: vi.fn().mockResolvedValue([{ id: "abcdef12-0000", name: "Manual", game_id: "", launch_url: "https://game.example/", locked: false }]),
@@ -31,8 +31,8 @@ describe("manual game entry points", () => {
     if (!registration) throw new Error("Missing game handler");
     await registration.handler({
       data: { phone: "untrusted-browser-phone", gameId: "manual", slug: "manual-abcdef12", origin: "https://site.example" },
-      context: { account: { phone: "verified-member" } },
+      context: { userId: "verified-owner", account: { phone: "verified-member" } },
     });
-    expect(state.build).toHaveBeenCalledWith(expect.objectContaining({ phone: "verified-member" }));
+    expect(state.build).toHaveBeenCalledWith(expect.objectContaining({ phone: "verified-member", userId: "verified-owner" }));
   });
 });

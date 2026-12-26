@@ -15,7 +15,7 @@ export const getGameLaunchUrl = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }) => {
     const { buildLaunchUrl } = await import("./game-launch.server");
-    return buildLaunchUrl({ ...data, phone: context.account.phone });
+    return buildLaunchUrl({ ...data, phone: context.account.phone, userId: context.userId });
   });
 
 export const saveGameLaunchUrl = createServerFn({ method: "POST" })
@@ -88,6 +88,7 @@ export const getGameLaunchBySlug = createServerFn({ method: "POST" })
     if (!game) throw new Error("গেম পাওয়া যায়নি");
     const res = await buildLaunchUrl({
       phone: context.account.phone,
+      userId: context.userId,
       game: { launch_url: game.launch_url, locked: game.locked },
       gameId: game.game_id ?? "",
       origin: data.origin,
