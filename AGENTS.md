@@ -77,3 +77,5 @@ Common findings:
 - License-card activation stores keys per domain in a server-only Cloud table after pinned Hub approval; never embed a default key or return stored keys, because distributed code and visitors must not reveal owner credentials. Keep server environment overrides available for owner maintenance without an unsigned bypass.
 
 - Website color settings live in their own versioned singleton table, with signed-panel website permission for writes and schema-validated CSS values; scope theme overrides to member pages, never admin or financial logic.
+
+- Store independent page modes and reward appearance overrides in the existing versioned theme JSON; resolve them through the shared page registry and isolate reward portals, so default locks and unrelated page settings survive global preset changes.

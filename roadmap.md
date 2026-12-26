@@ -1,3 +1,8 @@
+# Page-specific website colors
+- [x] Add independent Global / Original Default / Custom Color modes to all requested member pages and Daily Rewards popup; preserve other page settings on global selection/reset.
+- [x] Extend live preview destinations; mobile/desktop original deposit lock, custom withdrawal, global-change isolation and optional countdown colors pass. All 359 tests and lint/build pass.
+- [ ] Live owner-panel persistence and authenticated private-page previews remain unverified without approved member/panel access; saves were exercised in isolated UI/PostgreSQL tests, and no live settings or money were changed.
+
 # Website color presets
 - [x] Add exactly 30 original sample previews and separate signed-panel theme storage.
 - [x] Add per-sample customization, solid/two/three-color controls, direction, glow, reset and live website preview.

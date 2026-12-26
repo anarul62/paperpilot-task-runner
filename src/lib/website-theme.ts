@@ -13,13 +13,25 @@ export const THEME_PARTS = [
 ] as const;
 export type ThemePart = typeof THEME_PARTS[number][0];
 export type ThemePaint = z.infer<typeof themePaintSchema>;
-export const websiteThemeSchema = z.object({
+export const themeColorsSchema = z.object({
   enabled: z.boolean(), presetId: z.string().regex(/^(default|sample-(0[1-9]|[12]\d|30))$/),
   font: themePaintSchema, header: themePaintSchema, footer: themePaintSchema,
   button: themePaintSchema, card: themePaintSchema, background: themePaintSchema, border: themePaintSchema,
   glow: z.number().int().min(0).max(30),
   buttonText: z.string().regex(/^#[\da-f]{6}$/i),
+  rewardAppearance: z.object({
+    backdrop: z.string().regex(/^#[\da-f]{6}$/i), opacity: z.number().int().min(0).max(100),
+    panel: themePaintSchema, countdownBackground: z.string().regex(/^#[\da-f]{6}$/i), countdownText: z.string().regex(/^#[\da-f]{6}$/i),
+  }).optional(),
 });
+export const themePageIdSchema = z.enum([
+  "home", "game-center", "account", "my-account", "invite-friends", "deposit-record", "withdrawal-record", "betting-record", "account-record", "profit-loss", "security-center", "change-password", "internal-message", "my-cards", "reward-center", "reward-popup", "deposit", "withdrawal", "login", "register", "forgot-password", "support", "promotion", "vip", "rescue-fund", "claim-offer", "temu-coupon", "send-money", "agent-record", "agent-charge-payment",
+]);
+export const pageThemeSettingSchema = z.discriminatedUnion("mode", [
+  z.object({ mode: z.literal("inherit") }), z.object({ mode: z.literal("default") }),
+  z.object({ mode: z.literal("custom"), theme: themeColorsSchema }),
+]);
+export const websiteThemeSchema = themeColorsSchema.extend({ pages: z.partialRecord(themePageIdSchema, pageThemeSettingSchema).optional() });
 export type WebsiteTheme = z.infer<typeof websiteThemeSchema>;
 export const themeSnapshotSchema = z.object({ theme: websiteThemeSchema, version: z.number().int().nonnegative() });
 export const solidPaint = (color: string): ThemePaint => ({ mode: "solid", colors: [color, color, color], direction: 90 });
@@ -55,6 +67,10 @@ export function websiteThemeStyle(theme: WebsiteTheme): CSSProperties {
     "--dep-bg": bg, "--dep-card": card, "--dep-text": text, "--dep-muted": text, "--dep-border": theme.border.colors[0], "--dep-red": theme.button.colors[0], "--dep-teal": theme.button.colors[0],
     "--support-bg": bg, "--support-panel": card, "--support-ink": text, "--support-muted": text, "--support-line": theme.border.colors[0], "--support-blue": theme.button.colors[0], "--support-on-blue": theme.buttonText,
     "--rec-head": theme.header.colors[0], "--rec-gold": theme.button.colors[0], "--wr-bg": bg, "--wr-filter": card, "--wr-header": theme.header.colors[0],
+  });
+  if (theme.rewardAppearance) Object.assign(values, {
+    "--wt-reward-backdrop": theme.rewardAppearance.backdrop, "--wt-reward-opacity": `${theme.rewardAppearance.opacity}%`,
+    "--wt-reward-panel": paintCss(theme.rewardAppearance.panel), "--wt-countdown-bg": theme.rewardAppearance.countdownBackground, "--wt-countdown-text": theme.rewardAppearance.countdownText,
   });
   return values;
 }

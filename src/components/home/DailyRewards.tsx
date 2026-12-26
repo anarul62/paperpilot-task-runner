@@ -1,3 +1,4 @@
+import { RewardThemeScope } from "@/components/WebsiteThemeContext";
 import { useEffect, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { Link } from "@tanstack/react-router";
@@ -228,8 +229,8 @@ export function DailyRewards({ start, onClose, extraOnly = false, giftId }: { st
 
   return (
     <Dialog.Root open onOpenChange={(open) => { if (!open) onClose(); }}>
-      <Dialog.Portal>
-        <Dialog.Overlay className={`fixed inset-0 z-[85] ${ticketOpen ? "bg-background/35" : "bg-background/80"}`} />
+      <Dialog.Portal><RewardThemeScope>
+        <Dialog.Overlay data-reward-overlay="true" className={`fixed inset-0 z-[85] ${ticketOpen ? "bg-background/35" : "bg-background/80"}`} />
         <Dialog.Content data-testid="daily-reward-dialog" className="fixed inset-0 z-[90] overflow-y-auto px-3 pb-6 pt-3 text-foreground outline-none">
           <div className={`relative mx-auto w-full max-w-sm ${ticketOpen ? "hidden" : ""}`}>
             <Dialog.Close aria-label="Close rewards" className="absolute right-0 top-2 z-10 grid h-8 w-8 place-items-center rounded-full border-2 border-home-gold text-home-gold"><X className="h-4 w-4" /></Dialog.Close>
@@ -264,7 +265,7 @@ export function DailyRewards({ start, onClose, extraOnly = false, giftId }: { st
           {criteria ? <RewardCriteriaDialog open={criteriaOpen} criteria={criteria} downloading={appDownload.pending} reviewing={reviewRule.isPending} onReview={(key) => reviewRule.mutate(key)} onOpenChange={setCriteriaOpen} onDownload={() => void appDownload.download()} /> : null}
           <RewardResultDialog claim={result} open={phase === "revealed"} onClose={closeResult} />
         </Dialog.Content>
-      </Dialog.Portal>
+      </RewardThemeScope></Dialog.Portal>
     </Dialog.Root>
   );
 }

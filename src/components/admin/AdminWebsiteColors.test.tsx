@@ -49,3 +49,35 @@ describe("website administrator color controls", () => {
     expect(calls.invalidate).not.toHaveBeenCalled();
   });
 });
+
+describe("independent page settings", () => {
+  it("saves default locks and custom page colors without changing global or other pages", async () => {
+    await mount();
+    fireEvent.change(screen.getByLabelText("Section / Page"), { target: { value: "deposit" } });
+    fireEvent.change(screen.getByLabelText("Section Mode"), { target: { value: "default" } });
+    fireEvent.change(screen.getByLabelText("Section / Page"), { target: { value: "account" } });
+    fireEvent.change(screen.getByLabelText("Section Mode"), { target: { value: "custom" } });
+    fireEvent.change(screen.getByLabelText("Header Color / Gradient color 1 picker"), { target: { value: "#123456" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save Changes" }));
+    await waitFor(() => expect(calls.save).toHaveBeenCalledWith({ data: expect.objectContaining({ theme: expect.objectContaining({ enabled: false, presetId: "default", pages: { deposit: { mode: "default" }, account: { mode: "custom", theme: expect.objectContaining({ header: expect.objectContaining({ colors: ["#123456", "#130c24", "#130c24"] }) }) } } }) }) }));
+  });
+  it("changing or resetting global presets preserves all section overrides", async () => {
+    await mount();
+    fireEvent.change(screen.getByLabelText("Section / Page"), { target: { value: "my-cards" } });
+    fireEvent.change(screen.getByLabelText("Section Mode"), { target: { value: "default" } });
+    fireEvent.change(screen.getByLabelText("Section / Page"), { target: { value: "global" } });
+    fireEvent.click(screen.getByRole("button", { name: "Select sample 30: Night Blue Glow" }));
+    fireEvent.click(screen.getByRole("button", { name: "Reset Default" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save Changes" }));
+    await waitFor(() => expect(calls.save).toHaveBeenCalledWith({ data: expect.objectContaining({ theme: { ...DEFAULT_WEBSITE_THEME, pages: { "my-cards": { mode: "default" } } } }) }));
+  });
+  it("only saves optional countdown fixes for the selected reward popup", async () => {
+    await mount();
+    fireEvent.change(screen.getByLabelText("Section / Page"), { target: { value: "reward-popup" } });
+    fireEvent.change(screen.getByLabelText("Section Mode"), { target: { value: "custom" } });
+    fireEvent.click(screen.getByRole("button", { name: "Customize reward popup & countdown" }));
+    fireEvent.change(screen.getByLabelText("Countdown text"), { target: { value: "#123456" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save Changes" }));
+    await waitFor(() => expect(calls.save).toHaveBeenCalledWith({ data: expect.objectContaining({ theme: expect.objectContaining({ enabled: false, pages: { "reward-popup": { mode: "custom", theme: expect.objectContaining({ rewardAppearance: expect.objectContaining({ countdownText: "#123456" }) }) } } }) }) }));
+  });
+});

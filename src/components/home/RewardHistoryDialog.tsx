@@ -1,3 +1,4 @@
+import { RewardThemeScope } from "@/components/WebsiteThemeContext";
 import { useLanguage } from "@/lib/i18n/context";
 import * as Dialog from "@radix-ui/react-dialog";
 import { ChevronRight, X } from "lucide-react";
@@ -15,8 +16,8 @@ export function RewardHistoryDialog({ rows }: { rows: RewardHistory[] }) {
           More <ChevronRight className="h-3.5 w-3.5" />
         </button>
       </Dialog.Trigger>
-      <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-[105] bg-background/70 backdrop-blur-md" />
+      <Dialog.Portal><RewardThemeScope>
+        <Dialog.Overlay data-reward-overlay="true" className="fixed inset-0 z-[105] bg-background/70 backdrop-blur-md" />
         <Dialog.Content data-testid="reward-history-dialog" className="reward-light-glass fixed left-1/2 top-1/2 z-[110] flex max-h-[82dvh] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 flex-col rounded-3xl p-4 text-foreground outline-none sm:p-5">
           <div className="flex items-start justify-between gap-3">
             <div>
@@ -55,7 +56,7 @@ export function RewardHistoryDialog({ rows }: { rows: RewardHistory[] }) {
             )}
           </div>
         </Dialog.Content>
-      </Dialog.Portal>
+      </RewardThemeScope></Dialog.Portal>
     </Dialog.Root>
   );
 }

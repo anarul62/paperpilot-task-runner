@@ -1,3 +1,4 @@
+import { RewardThemeScope } from "@/components/WebsiteThemeContext";
 import * as Dialog from "@radix-ui/react-dialog";
 import { ChevronLeft, X } from "lucide-react";
 import type { ReactNode } from "react";
@@ -20,8 +21,8 @@ export function RewardTicketShell({ open, onOpenChange, testId, percent, childre
 }) {
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
-      <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-[105] bg-background/55" />
+      <Dialog.Portal><RewardThemeScope>
+        <Dialog.Overlay data-reward-overlay="true" className="fixed inset-0 z-[105] bg-background/55" />
         <Dialog.Content data-testid={testId} className="fixed inset-0 z-[110] overflow-y-auto text-foreground outline-none">
           <div className="mx-auto min-h-full w-full max-w-sm px-3 pb-6 pt-3">
             <div className="relative mx-auto w-full">
@@ -45,7 +46,7 @@ export function RewardTicketShell({ open, onOpenChange, testId, percent, childre
             {children}
           </div>
         </Dialog.Content>
-      </Dialog.Portal>
+      </RewardThemeScope></Dialog.Portal>
     </Dialog.Root>
   );
 }

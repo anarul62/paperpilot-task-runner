@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { THEME_PAGES, themePageForPath, resolvePageTheme } from "./website-theme-pages";
 import { WEBSITE_THEME_PRESETS } from "./website-theme-presets";
 import { DEFAULT_WEBSITE_THEME, decodeThemeSnapshot, gradientPaint, paintCss, websiteThemeSchema, websiteThemeStyle } from "./website-theme";
 
@@ -27,5 +28,43 @@ describe("owner website theme rules", () => {
     const style = websiteThemeStyle(DEFAULT_WEBSITE_THEME);
     expect(Object.keys(style).some((key) => key.startsWith("--adm"))).toBe(false);
     expect(style).toHaveProperty("--wt-button-text", "#221319");
+  });
+});
+
+describe("page-specific theme modes", () => {
+  const global = WEBSITE_THEME_PRESETS[0]?.theme;
+  const custom = WEBSITE_THEME_PRESETS[1]?.theme;
+  if (!global || !custom) throw new Error("Missing reference themes");
+  it("inherits global colors when no section override exists", () => {
+    for (const page of THEME_PAGES) expect(resolvePageTheme(global, page.id)).toEqual(global);
+  });
+  it("original default stays locked when global colors change", () => {
+    for (const preset of WEBSITE_THEME_PRESETS) {
+      const settings = { ...preset.theme, pages: { deposit: { mode: "default" } } };
+      const parsed = websiteThemeSchema.parse(settings);
+      expect(resolvePageTheme(parsed, "deposit")).toEqual(DEFAULT_WEBSITE_THEME);
+      expect(resolvePageTheme(parsed, "withdrawal").presetId).toBe(preset.id);
+    }
+  });
+  it("custom colors apply only to the chosen section, including reward popup", () => {
+    for (const page of THEME_PAGES) {
+      const parsed = websiteThemeSchema.parse({ ...global, pages: { [page.id]: { mode: "custom", theme: custom } } });
+      expect(resolvePageTheme(parsed, page.id).header).toEqual(custom.header);
+      for (const other of THEME_PAGES.filter((item) => item.id !== page.id)) expect(resolvePageTheme(parsed, other.id).header).toEqual(global.header);
+    }
+  });
+  it("maps the requested URLs and route aliases without treating popup as a page", () => {
+    for (const page of THEME_PAGES.filter((item) => item.id !== "reward-popup")) expect(themePageForPath(page.path)).toBe(page.id);
+    expect(themePageForPath("/")).toBe("home");
+    expect(themePageForPath("/signup")).toBe("register");
+    expect(themePageForPath("/game/test")).toBe("game-center");
+    expect(themePageForPath("/deposit-record")).toBe("deposit-record");
+    expect(themePageForPath("/jdckkenffiejdnekcneei")).toBeUndefined();
+  });
+  it("retains old saved themes and rejects incomplete or unsafe custom settings", () => {
+    expect(decodeThemeSnapshot({ theme: global, version: 7 }).theme).toEqual(global);
+    expect(websiteThemeSchema.safeParse({ ...global, pages: { deposit: { mode: "custom" } } }).success).toBe(false);
+    expect(websiteThemeSchema.safeParse({ ...global, pages: { deposit: { mode: "custom", theme: { ...custom, buttonText: "url(secret)" } } } }).success).toBe(false);
+    expect(websiteThemeSchema.safeParse({ ...global, rewardAppearance: { backdrop: "#000000", opacity: 101, panel: custom.card, countdownBackground: "#ffffff", countdownText: "#000000" } }).success).toBe(false);
   });
 });

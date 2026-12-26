@@ -16,10 +16,12 @@ describe("website theme persistence and access", () => {
       }
       await db.exec("RESET ROLE; SET ROLE service_role;");
       await db.exec("UPDATE public.website_theme_settings SET theme='{\"presetId\":\"sample-30\",\"enabled\":true}',version=version+1 WHERE id='default' AND version=0;");
+      const configuration = { presetId: "sample-30", enabled: true, pages: { deposit: { mode: "default" }, account: { mode: "custom", theme: { presetId: "sample-02" } } } };
+      await db.query("UPDATE public.website_theme_settings SET theme=$1 WHERE id='default' AND version=1", [JSON.stringify(configuration)]);
       // A stale window must not silently overwrite a newer selection.
       await db.exec("UPDATE public.website_theme_settings SET theme='{\"presetId\":\"sample-01\"}',version=version+1 WHERE id='default' AND version=0;");
       const saved = await db.query("SELECT theme,version FROM public.website_theme_settings WHERE id='default'");
-      expect(saved.rows).toEqual([{ theme: { presetId: "sample-30", enabled: true }, version: 1 }]);
+      expect(saved.rows).toEqual([{ theme: configuration, version: 1 }]);
       await db.exec("UPDATE public.website_theme_settings SET theme='{\"presetId\":\"default\",\"enabled\":false}',version=version+1 WHERE id='default' AND version=1;");
       expect((await db.query("SELECT theme,version FROM public.website_theme_settings WHERE id='default'")).rows).toEqual([{ theme: { presetId: "default", enabled: false }, version: 2 }]);
     } finally { await db.close(); }
