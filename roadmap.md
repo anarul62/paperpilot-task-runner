@@ -1,8 +1,9 @@
 # Manual game launch correction
+- [x] Compare the latest ZIP frame and restore external-origin storage access on both game pages; controlled browser regression reproduced the sandbox SecurityError before correction. Shared frame rejects member-site and unsafe URLs before granting external game storage.
 - [x] Separate authenticated manual navigation from the unverified API/money gate; enforce game locks and retain callback protection.
 - [x] 19 new regressions cover manual/global/slug links, numeric game codes, identity, locks and retained API gates. Authenticated temporary-member browser launch/reload and mobile frame checked.
 - [x] All 384 tests pass with one worker; lint has zero findings; latest build OK. Browser checks signed-in direct launch/reload/mobile and signed-out protection; no money movement.
-- [ ] External game content: the tested Aviator domain does not resolve; waits for the owner's working game URL. No wallet credit or provider verification enabled.
+- [x] Current stored Aviator URL (`aviator.ckclub999.com`) finishes loading on both `/play?game=801` and `/game/aviator-96a1cfb7`; temporary-member desktop/mobile, controlled storage/interaction, reload and guest protection pass. Nine new frame regressions plus 19 launch tests pass; lint and build pass. No real bet, wallet credit or provider verification enabled; built-in fallback `aviator.rdxclub1.com` remains a separate unavailable external URL.
 
 # Login/register artwork and game API documentation
 - [x] Use supplied background and add shared Website Settings image upload, URL preview and independent default reset.

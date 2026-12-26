@@ -3,6 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useState } from "react";
 import { getGameLaunchBySlug } from "@/lib/game-launch.functions";
 import { GameTopBar } from "@/components/game/GameTopBar";
+import { GameFrame } from "@/components/game/GameFrame";
 import { getCurrentAccount, refreshBalanceFromDb, restoreSessionFromDb } from "@/lib/user-data";
 
 export const Route = createFileRoute("/game/$slug")({
@@ -94,14 +95,7 @@ function GamePage() {
         {error ? (
           <p className="p-6 text-center text-sm text-red-300">{error}</p>
         ) : url ? (
-          <iframe
-              sandbox="allow-scripts allow-forms allow-popups"
-            src={url}
-            title="Game"
-            className="h-full w-full border-0"
-            allow="autoplay; fullscreen; clipboard-write; payment"
-            allowFullScreen
-          />
+          <GameFrame url={url} />
         ) : (
           <p className="p-6 text-center text-sm text-white/70">লোড হচ্ছে…</p>
         )}
