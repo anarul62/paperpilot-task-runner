@@ -1,8 +1,9 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useState } from "react";
 import { getGameLaunchBySlug } from "@/lib/game-launch.functions";
 import { GameTopBar } from "@/components/game/GameTopBar";
-import { getCurrentAccount, refreshBalanceFromDb } from "@/lib/user-data";
+import { getCurrentAccount, refreshBalanceFromDb, restoreSessionFromDb } from "@/lib/user-data";
 
 export const Route = createFileRoute("/game/$slug")({
   head: ({ params }) => {
@@ -50,32 +51,37 @@ export const Route = createFileRoute("/game/$slug")({
 function GamePage() {
   const { slug } = Route.useParams();
   const navigate = useNavigate();
+  const launch = useServerFn(getGameLaunchBySlug);
   const [url, setUrl] = useState("");
   const [error, setError] = useState("");
   const [balance, setBalance] = useState(0);
 
   useEffect(() => {
-    const account = getCurrentAccount();
-    if (!account) {
-      void navigate({ to: "/login" });
-      return;
-    }
-    setBalance(account.balance ?? 0);
-    getGameLaunchBySlug({ data: { phone: account.phone, slug, origin: window.location.origin } })
-      .then((res) => {
-        setUrl(res.url);
-        setBalance(res.balance);
-      })
-      .catch((err: unknown) =>
-        setError(err instanceof Error && err.message ? err.message : "গেম ওপেন করা যায়নি"),
-      );
-  }, [slug, navigate]);
+    let active = true;
+    setUrl("");
+    setError("");
+    const openGame = async () => {
+      const account = getCurrentAccount() ?? await restoreSessionFromDb();
+      if (!active) return;
+      if (!account) {
+        await navigate({ to: "/login" });
+        return;
+      }
+      setBalance(account.balance ?? 0);
+      const result = await launch({ data: { phone: account.phone, slug, origin: window.location.origin } });
+      if (active) { setUrl(result.url); setBalance(result.balance); }
+    };
+    openGame().catch((err: unknown) => {
+      if (active) setError(err instanceof Error && err.message ? err.message : "গেম ওপেন করা যায়নি");
+    });
+    return () => { active = false; };
+  }, [slug, navigate, launch]);
 
   useEffect(() => {
     const id = window.setInterval(() => {
       void refreshBalanceFromDb().then((b) => {
         if (typeof b === "number") setBalance(b);
-      });
+      }).catch(() => undefined);
     }, 5000);
     return () => window.clearInterval(id);
   }, []);

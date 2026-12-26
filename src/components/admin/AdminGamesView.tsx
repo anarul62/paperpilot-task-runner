@@ -72,9 +72,9 @@ return (
       <AdminCard title="Game Launch Link">
         <div className="space-y-2">
           <p className="text-[12px] opacity-80">
-            If a custom link is provided for a game, it takes priority; otherwise, the default link below is used
-            needed. In the link token, member_account, callback_url, balance, return_url Will be sent।
-            Balance Update Callback: <code>/api/public/game/callback</code>
+            A game's custom link takes priority over the global manual link. Manual links open for signed-in members
+            without adding wallet balance, member identity, or callback tokens. Locked games stay blocked.
+            API games and wallet callbacks still require provider verification. The game website must allow iframe embedding.
           </p>
           <input
             value={launchUrl}

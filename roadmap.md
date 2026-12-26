@@ -1,3 +1,9 @@
+# Manual game launch correction
+- [x] Separate authenticated manual navigation from the unverified API/money gate; enforce game locks and retain callback protection.
+- [x] 19 new regressions cover manual/global/slug links, numeric game codes, identity, locks and retained API gates. Authenticated temporary-member browser launch/reload and mobile frame checked.
+- [x] All 384 tests pass with one worker; lint has zero findings; latest build OK. Browser checks signed-in direct launch/reload/mobile and signed-out protection; no money movement.
+- [ ] External game content: the tested Aviator domain does not resolve; waits for the owner's working game URL. No wallet credit or provider verification enabled.
+
 # Login/register artwork and game API documentation
 - [x] Use supplied background and add shared Website Settings image upload, URL preview and independent default reset.
 - [x] Add Game API developer guide, actual source mapping and separate replaceable cPanel Node bridge starters; no live provider or wallet enabled.

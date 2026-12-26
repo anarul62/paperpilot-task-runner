@@ -1,130 +1,64 @@
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
-import { signGameToken, verifyGameToken } from "./game-token.server";
+import { verifyGameToken } from "./game-token.server";
 import { findAccountRow } from "./accounts.server";
 import { launchProviderGame } from "./game-provider.server";
 
-function randomMemberCode() {
-  const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
-  let out = "Member";
-  for (let i = 0; i < 8; i += 1) out += chars[Math.floor(Math.random() * chars.length)];
-  return out;
-}
-
-async function launchBase(gameId: string, perGameOnly = false) {
-  // 1) per-game link set in Admin → Games
-  if (gameId) {
-    const { data: game } = await supabaseAdmin
-      .from("site_games")
-      .select("launch_url")
-      .eq("game_id", gameId)
-      .neq("launch_url", "")
-      .limit(1)
-      .maybeSingle();
-    const perGame = (game?.launch_url ?? "").trim();
-    if (perGame) return perGame;
-    if (perGameOnly) return "";
-
-    // 2) built-in gameCode → URL map (plain code or its md5)
-    const { resolveMappedGameUrl } = await import("./game-map");
-    const { md5 } = await import("./md5");
-    const mapped = resolveMappedGameUrl(gameId, md5);
-    if (mapped) return mapped;
+/** Manual links are navigation only; they never authorize wallet callbacks. */
+export function manualGameUrl(base: string, origin: string) {
+  let url: URL;
+  try { url = new URL(base); } catch {
+    throw new Error("গেম লঞ্চ লিংক ভুল আছে (Admin → Games → Game Launch Link)");
   }
-
-  // 3) global fallback link
-  const { data } = await supabaseAdmin
-    .from("site_config")
-    .select("game_launch_url, api_get_game_url")
-    .eq("id", "default")
-    .maybeSingle();
-  return (data?.api_get_game_url || data?.game_launch_url || "https://trclub.com/").trim();
+  if (!["https:", "http:"].includes(url.protocol) || url.username || url.password) {
+    throw new Error("গেমের জন্য সঠিক HTTP/HTTPS লিংক দিন");
+  }
+  if (url.hostname.replace(/^www\./, "") === new URL(origin).hostname.replace(/^www\./, "")) {
+    throw new Error("গেম লঞ্চ লিংকে নিজের সাইট নয়, গেমের লিংক দিন");
+  }
+  return url.toString();
 }
 
-/**
- * Builds the provider launch URL: token carries the member identity, and the
- * provider reports wins/losses back through callback_url.
- */
 export async function buildLaunchUrl(input: {
   phone: string;
   gameId: string;
   origin: string;
+  game?: { launch_url: string; locked: boolean };
 }) {
-  const secret = process.env["GAME_TOKEN_SECRET"];
-  if (!secret) throw new Error("গেম টোকেন কনফিগার করা হয়নি");
-
   const account = await findAccountRow(input.phone);
   if (!account) throw new Error("অ্যাকাউন্ট পাওয়া যায়নি");
+  let game = input.game;
+  if (!game && input.gameId) {
+    const { data, error } = await supabaseAdmin.from("site_games")
+      .select("launch_url, locked").eq("game_id", input.gameId).limit(1).maybeSingle();
+    if (error) throw new Error("গেমের তথ্য পাওয়া যায়নি");
+    if (data) game = data;
+  }
+  if (game?.locked) throw new Error("এই গেমটি এখন লক করা আছে");
+  const balance = account.balance ?? 0;
+  const memberAccount = account.uid || account.phone;
+  const manualBase = (game?.launch_url ?? "").trim();
+  if (manualBase) return { url: manualGameUrl(manualBase, input.origin), balance, memberAccount };
 
-  const memberId = /^[1-9]\d*$/.test(account.uid ?? "") ? account.uid : account.phone.replace(/\D/g, "");
-  const { data: api } = await supabaseAdmin
-    .from("site_config")
-    .select("api_get_game_url, api_key, api_secret_key, api_exit_url")
-    .eq("id", "default")
-    .maybeSingle();
-  // Manual games (own launch link set in Admin) always open their own link.
-  const manualBase = input.gameId ? await launchBase(input.gameId, true) : "";
-  // API launcher: protocol auto-detected from the endpoint (GamingAPI / seamless / token).
-  if (!manualBase && api?.api_key && api.api_get_game_url && input.gameId) {
+  const { data: api, error } = await supabaseAdmin.from("site_config")
+    .select("api_get_game_url, api_key, api_secret_key, api_exit_url, game_launch_url")
+    .eq("id", "default").maybeSingle();
+  if (error) throw new Error("গেম সেটিং পাওয়া যায়নি");
+  if (api?.api_key && api.api_get_game_url && input.gameId) {
+    const { providerVerificationReady } = await import("./provider-readiness");
+    if (!providerVerificationReady()) throw new Error("Payments and game play are not enabled: provider setup and verification are required.");
     const url = await launchProviderGame({
-      endpoint: api.api_get_game_url,
-      apiKey: api.api_key,
-      secret: api.api_secret_key ?? "",
-      memberId: memberId,
-      gameId: input.gameId,
-      balance: account.balance ?? 0,
+      endpoint: api.api_get_game_url, apiKey: api.api_key,
+      secret: api.api_secret_key ?? "", memberId: memberAccount,
+      gameId: input.gameId, balance,
       returnUrl: (api.api_exit_url || "").trim() || input.origin,
     });
-    return { url, balance: account.balance ?? 0, memberAccount: memberId };
+    return { url, balance, memberAccount };
   }
-
-  const base = manualBase || (await launchBase(input.gameId));
-  let url: URL;
-  try {
-    url = new URL(base);
-  } catch {
-    throw new Error("গেম লঞ্চ লিংক ভুল আছে (Admin → Games → Game Launch Link)");
-  }
-  // Pointing the launch link at our own site just reloads this app instead of
-  // opening the provider, which looks like "the game does not play".
-  const selfHost = (() => {
-    try {
-      return new URL(input.origin).hostname.replace(/^www\./, "");
-    } catch {
-      return "";
-    }
-  })();
-  if (url.hostname.replace(/^www\./, "") === selfHost && url.pathname === "/") {
-    throw new Error(
-      "গেম লঞ্চ লিংক এখনও প্রোভাইডারের লিংক দিয়ে সেট করা হয়নি (Admin → Games → Game Launch Link)",
-    );
-  }
-
-  const memberAccount = account.uid || account.phone;
-  const balance = account.balance ?? 0;
-  const token = await signGameToken(
-    {
-      id: memberAccount,
-      mobile: account.phone,
-      status: "1",
-      expire: Math.floor(Date.now() / 1000) + 60 * 60 * 12,
-      codechorkamukala: randomMemberCode(),
-      gameId: input.gameId,
-    },
-    secret,
-  );
-
-  url.searchParams.set("token", token);
-  url.searchParams.set("member_account", memberAccount);
-  url.searchParams.set("callback_url", `${input.origin}/Callback.php`);
-  url.searchParams.set("balance", String(balance));
-  const { data: cfg } = await supabaseAdmin
-    .from("site_config")
-    .select("api_exit_url")
-    .eq("id", "default")
-    .maybeSingle();
-  url.searchParams.set("return_url", (cfg?.api_exit_url || "").trim() || input.origin);
-  return { url: url.toString(), balance, memberAccount };
-
+  const { resolveMappedGameUrl } = await import("./game-map");
+  const { md5 } = await import("./md5");
+  const base = resolveMappedGameUrl(input.gameId, md5) || (api?.game_launch_url ?? "").trim();
+  if (!base) throw new Error("গেম লিংক সেট করা নেই (Admin → Games → Game Launch Link)");
+  return { url: manualGameUrl(base, input.origin), balance, memberAccount };
 }
 
 /**

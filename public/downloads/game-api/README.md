@@ -4,7 +4,7 @@
 এই গাইড ও দুইটি code starter আপনার নতুন provider-এর official documentation-এর সঙ্গে মিলিয়ে ব্যবহার করুন। কোনো provider-এর signature অনুমান করা হয়নি। Starter নিজে গেম চালায় না। এটি launch-only; bet/win/wallet settlement এর অংশ নয়।
 
 ## বর্তমান অবস্থা — গুরুত্বপূর্ণ
-Website-এর game launch `requireProviderSetup` দ্বারা বন্ধ। শুধু API Key সেভ, adapter বদল বা Node app restart করলে এই নিরাপত্তা বন্ধ উঠে যায় না। Verified provider setup, account ownership, signed/deduplicated atomic settlement ও sandbox tests সম্পূর্ণ করে authorized release করতে হবে। বর্তমান callback implementation-কে production-ready settlement ধরে নেবেন না; adapter কোনো balance বদলাবে না।
+Website-এর API game launch `providerVerificationReady()` দ্বারা বন্ধ; manual navigation-এর আগে `requireMigrationUser` সদস্যের ownership যাচাই করে। Admin Games-এর per-game manual link (বা configured global manual link) signed-in সদস্যের জন্য খোলে; URL-এ wallet balance, member identity বা callback token যোগ করে না। Locked game খোলে না। Game website-এর domain সচল ও iframe embedding অনুমোদিত হতে হবে। শুধু API Key সেভ, adapter বদল বা Node app restart করলে এই নিরাপত্তা বন্ধ উঠে যায় না। Verified provider setup, account ownership, signed/deduplicated atomic settlement ও sandbox tests সম্পূর্ণ করে authorized release করতে হবে। বর্তমান callback implementation-কে production-ready settlement ধরে নেবেন না; adapter কোনো balance বদলাবে না।
 
 ## ওয়েবসাইটের প্রকৃত source file map
 - `src/components/admin/AdminApiGame.tsx`: admin-এর পাঁচটি field ও এই developer guide।

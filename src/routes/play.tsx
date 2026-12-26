@@ -1,12 +1,14 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useState } from "react";
+import { gameLaunchCode } from "@/lib/game-slug";
 import { getGameLaunchUrl } from "@/lib/game-launch.functions";
 import { GameTopBar } from "@/components/game/GameTopBar";
-import { getCurrentAccount, refreshBalanceFromDb } from "@/lib/user-data";
+import { getCurrentAccount, refreshBalanceFromDb, restoreSessionFromDb } from "@/lib/user-data";
 
 export const Route = createFileRoute("/play")({
   validateSearch: (search: Record<string, unknown>) => ({
-    game: typeof search["game"] === "string" ? (search["game"]) : "",
+    game: gameLaunchCode(search["game"]),
     name: typeof search["name"] === "string" ? (search["name"]) : "",
 
   }),
@@ -27,34 +29,37 @@ export const Route = createFileRoute("/play")({
 function PlayPage() {
   const { game } = Route.useSearch();
   const navigate = useNavigate();
+  const launch = useServerFn(getGameLaunchUrl);
   const [url, setUrl] = useState("");
   const [error, setError] = useState("");
   const [balance, setBalance] = useState(0);
 
   useEffect(() => {
-    const account = getCurrentAccount();
-    if (!account) {
-      void navigate({ to: "/login" });
-      return;
-    }
-    setBalance(account.balance ?? 0);
-    getGameLaunchUrl({
-      data: { phone: account.phone, gameId: game, origin: window.location.origin },
-    })
-      .then((res) => {
-        setUrl(res.url);
-        setBalance(res.balance);
-      })
-      .catch((err: unknown) =>
-        setError(err instanceof Error && err.message ? err.message : "গেম ওপেন করা যায়নি"),
-      );
-  }, [game, navigate]);
+    let active = true;
+    setUrl("");
+    setError("");
+    const openGame = async () => {
+      const account = getCurrentAccount() ?? await restoreSessionFromDb();
+      if (!active) return;
+      if (!account) {
+        await navigate({ to: "/login" });
+        return;
+      }
+      setBalance(account.balance ?? 0);
+      const result = await launch({ data: { phone: account.phone, gameId: game, origin: window.location.origin } });
+      if (active) { setUrl(result.url); setBalance(result.balance); }
+    };
+    openGame().catch((err: unknown) => {
+      if (active) setError(err instanceof Error && err.message ? err.message : "গেম ওপেন করা যায়নি");
+    });
+    return () => { active = false; };
+  }, [game, navigate, launch]);
 
   useEffect(() => {
     const tick = () => {
       void refreshBalanceFromDb().then((b) => {
         if (typeof b === "number") setBalance(b);
-      });
+      }).catch(() => undefined);
     };
     const id = window.setInterval(tick, 5000);
     return () => window.clearInterval(id);

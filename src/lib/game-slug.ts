@@ -18,3 +18,9 @@ export function parseGameSlug(slug: string) {
   if (m) return { name: m[1] ?? "", tag: m[2] ?? "" };
   return { name: clean, tag: "" };
 }
+
+/** Router search decoding can represent an all-numeric game code as a number. */
+export function gameLaunchCode(value: unknown): string {
+  if (typeof value === "string") return value;
+  return typeof value === "number" && Number.isFinite(value) ? String(value) : "";
+}
