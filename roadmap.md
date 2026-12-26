@@ -1,3 +1,9 @@
+# cPanel source handover and MySQL request
+- [x] Prepare current tracked website source, seven unchanged callback reference files, Bengali setup guide and original legacy MySQL schema without credentials, seed rows or compiled output.
+- [x] Verify ZIP integrity, 1,070 checksums, callback equality and 20 legacy MySQL table definitions; explicitly label the package as source/reference, not a cPanel-ready or current MySQL runtime.
+- [ ] Current full database data export requires the owner to use More → Database → Manage → Settings → Export data; no full database dump is included.
+- [ ] Actual cPanel Node-target deployment and full current MySQL conversion remain incomplete; first require the owner's hosting Node.js availability/version and chosen standalone data/auth/storage environment. Cloud privileged credentials are not available for handover.
+
 # Separate manual and API game callbacks
 - [x] Keep manual Callback.php and root aliases on the signed balance handler; give API events a separate uppercase Callback endpoint and lowercase compatibility alias.
 - [x] Document both addresses in the admin guide; reject manual tokens on API callbacks without reading accounts or enabling unverified settlement.
