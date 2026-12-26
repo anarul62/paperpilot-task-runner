@@ -96,6 +96,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   },
   staleTime: Infinity,
   head: ({ loaderData }) => ({
+    scripts: [{ src: "/protection.js" }],
     meta: [
       { charSet: "utf-8" },
       {
