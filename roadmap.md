@@ -1,4 +1,6 @@
 # cPanel source handover and MySQL request
+- [x] Prepare an isolated current-source Node-server export with cPanel startup bridge, compiled runtime and Bengali guide; preserve the live preview configuration. Node build, startup, eight static/manual/API HTTP checks and 51 launch/balance tests passed.
+- [ ] Standalone MySQL/PostgreSQL conversion remains incomplete: needs the owner's available database and Node.js version, a separate identity/session/storage implementation and private live-data restore. Node startup success is not full cPanel feature verification.
 - [x] Prepare current tracked website source, seven unchanged callback reference files, Bengali setup guide and original legacy MySQL schema without credentials, seed rows or compiled output.
 - [x] Verify ZIP integrity, 1,070 checksums, callback equality and 20 legacy MySQL table definitions; explicitly label the package as source/reference, not a cPanel-ready or current MySQL runtime.
 - [ ] Current full database data export requires the owner to use More → Database → Manage → Settings → Export data; no full database dump is included.
