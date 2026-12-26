@@ -11,11 +11,12 @@ describe("domain license lock", () => {
   beforeEach(() => { vi.stubEnv("LICENSE_KEY", ""); clearLicenseCache(); vi.resetAllMocks(); vi.mocked(readDomainLicense).mockResolvedValue("test-license"); });
   afterEach(() => { vi.unstubAllEnvs(); });
   it("uses the activated domain key rather than an old environment key after reload", async () => {
+    const expectedKey = "new-domain-key";
     vi.stubEnv("LICENSE_KEY", "old-environment-key");
     vi.mocked(readDomainLicense).mockResolvedValue("new-domain-key");
     const hub: typeof fetch = async (_url, init) => {
       if (typeof init?.body !== "string") throw new Error("Expected JSON");
-      expect(JSON.parse(init.body)).toMatchObject({ license_key: "new-domain-key" });
+      expect(JSON.parse(init.body)).toMatchObject({ license_key: expectedKey });
       return Response.json({ valid: true });
     };
     await isLicensedHost("licensed.example", hub);
@@ -23,12 +24,13 @@ describe("domain license lock", () => {
       expect.objectContaining({ licenseKey: "new-domain-key" }), expect.any(Number));
   });
   it("verifies an environment key when private storage is unavailable; never grants unsigned access", async () => {
+    const expectedKey = "environment-maintenance-key";
     vi.stubEnv("LICENSE_KEY", "environment-maintenance-key");
     vi.mocked(readDomainLicense).mockRejectedValue(new Error("storage unavailable"));
     vi.mocked(verifyLicenseResponse).mockReturnValue(null);
     const hub: typeof fetch = async (_url, init) => {
       if (typeof init?.body !== "string") throw new Error("Expected JSON");
-      expect(JSON.parse(init.body)).toMatchObject({ license_key: "environment-maintenance-key" });
+      expect(JSON.parse(init.body)).toMatchObject({ license_key: expectedKey });
       return Response.json({ valid: true });
     };
     expect(await isLicensedHost("licensed.example", hub)).toBe(false);

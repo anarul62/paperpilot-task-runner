@@ -1,4 +1,6 @@
 # cPanel source handover and MySQL request
+- [ ] Rdxclub 2.1: finish isolated Node ZIP with bundled media, blank private env templates, MySQL-only license persistence, supplied presentation SQL, setup and verification.
+- [ ] Full standalone MySQL identity/session/storage and all financial/reward RPC migration remains unimplemented; a reference schema is not a working replacement. Full current data export waits on owner export.
 - [x] Deliver a source-only VS Code/Node.js cPanel ZIP with bundled SETUP.md, seven callback copies, legacy MySQL reference and verification report. New Node-target build/startup, eight HTTP checks, 51 tests, lint and all 1,078 checksums pass; no dependencies, compiled output, credentials or live data included.
 - [x] Prepare an isolated current-source Node-server export with cPanel startup bridge, compiled runtime and Bengali guide; preserve the live preview configuration. Node build, startup, eight static/manual/API HTTP checks and 51 launch/balance tests passed.
 - [ ] Standalone MySQL conversion remains incomplete: the owner selected MySQL; hosting Node.js availability/version is unconfirmed, and a separate full data/identity/session/storage migration plus private live-data restore is still required. Node startup success is not full cPanel feature verification.

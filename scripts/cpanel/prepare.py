@@ -3,10 +3,12 @@ import argparse
 from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import json
+import re
 from pathlib import Path
 import shutil
 import subprocess
 import zipfile
+from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -38,10 +40,10 @@ def prepare(destination: Path, legacy_zip: Path, uploaded_data: Path):
     package['scripts'].update({'build:cpanel': 'vite build', 'start': 'node app.cjs'})
     (site / 'package.json').write_text(json.dumps(package, indent=2) + '\n')
     (site / 'app.cjs').write_text('''// Keep this file and .env in the PRIVATE application root, not public_html.
-const fs = require("node:fs");
-const { loadEnvFile } = require("node:process");
-if (fs.existsSync(".env")) loadEnvFile(".env");
-import("./.output/server/index.mjs").catch(() => {
+Promise.all([import("node:fs"), import("node:process")]).then(async ([fs, processModule]) => {
+  if (fs.existsSync(".env")) processModule.loadEnvFile(".env");
+  await import("./.output/server/index.mjs");
+}).catch(() => {
   console.error("Website startup failed. Check the private application log and required environment settings.");
   process.exitCode = 1;
 });
@@ -75,9 +77,9 @@ VITE_SUPABASE_PUBLISHABLE_KEY=
     (site / 'src/lib/license-storage.server.ts').write_text('''import { z } from "zod";
 import { readMysqlDomainLicense, saveMysqlDomainLicense } from "./cpanel-license-storage.server";
 
-function useMysql() { return process.env["CPANEL_LICENSE_MYSQL"] === "1"; }
+function mysqlLicenseEnabled() { return process.env["CPANEL_LICENSE_MYSQL"] === "1"; }
 export async function readDomainLicense(domain: string): Promise<string | null> {
-  if (useMysql()) return readMysqlDomainLicense(domain);
+  if (mysqlLicenseEnabled()) return readMysqlDomainLicense(domain);
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { data, error } = await supabaseAdmin.from("domain_license_activations")
     .select("license_key").eq("domain", domain).maybeSingle();
@@ -85,7 +87,7 @@ export async function readDomainLicense(domain: string): Promise<string | null> 
   return z.string().nullable().parse(data?.license_key ?? null);
 }
 export async function saveDomainLicense(domain: string, licenseKey: string): Promise<void> {
-  if (useMysql()) return saveMysqlDomainLicense(domain, licenseKey);
+  if (mysqlLicenseEnabled()) return saveMysqlDomainLicense(domain, licenseKey);
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { error } = await supabaseAdmin.from("domain_license_activations")
     .upsert({ domain, license_key: licenseKey, activated_at: new Date().toISOString() });
@@ -162,7 +164,7 @@ describe("private cPanel license storage", () => {
         (database / '1_legacy_schema.sql').write_bytes(archive.read('bd777-mysql/database/1_schema.sql'))
     uploaded = json.loads(uploaded_data.read_text())
     rows = uploaded.get('site_config', [])
-    allowed = {'id', 'site_name', 'logo_url', 'icon_url', 'splash_url', 'banners', 'apk_url', 'apk_version', 'seo_enabled', 'seo_keywords'}
+    allowed = {'id', 'updated_at', 'site_name', 'logo_url', 'icon_url', 'splash_url', 'banners', 'apk_url', 'apk_version', 'seo_enabled', 'seo_keywords'}
     statements = ['-- Uploaded site_config presentation data only. Not current member/wallet data.',
                   '-- Import ONLY into a new empty test database AFTER 1_legacy_schema.sql.',
                   'SET NAMES utf8mb4;', "SET SESSION sql_mode = CONCAT_WS(',', @@sql_mode, 'NO_BACKSLASH_ESCAPES');"]
@@ -174,6 +176,14 @@ describe("private cPanel license storage", () => {
         return "'" + text.replace("'", "''") + "'"
     for row in rows:
         filtered = {k: v for k, v in row.items() if k in allowed}
+        schema_text = (database / '1_legacy_schema.sql').read_text()
+        config_definition = schema_text.split('CREATE TABLE IF NOT EXISTS `site_config` (')[1].split(') ENGINE')[0]
+        for column, kind, nullable in re.findall(r'`(\w+)` (\w+(?:\([^)]*\))?) (NOT NULL|NULL)', config_definition):
+            if column not in filtered:
+                # Required legacy columns need explicit neutral values. Do not
+                # copy credentials or enable old payment/block configurations.
+                filtered[column] = None if nullable == 'NULL' else (
+                    0 if kind.startswith(('TINYINT', 'DECIMAL', 'BIGINT')) else '')
         columns = ', '.join('`' + k + '`' for k in filtered)
         values = ', '.join(literal(v) for v in filtered.values())
         statements.append(f'INSERT INTO `site_config` ({columns}) VALUES ({values});')
@@ -194,19 +204,41 @@ CREATE TABLE IF NOT EXISTS domain_license_activations (
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(ROOT / name, target)
     pointers = list((site / 'src/assets').glob('*.asset.json'))
+    # Imported pointers can belong to a different project. Do not bypass the
+    # scoped asset downloader: use the owner's uploaded source archive instead.
+    with zipfile.ZipFile(legacy_zip) as archive:
+        archive_media = {n: archive.read(n) for n in archive.namelist()
+                         if '/public/media/' in n and not n.endswith('/')}
     def download(pointer):
         data = json.loads(pointer.read_text())
-        url = data['url']
+        original_url = data['url']
+        url = urlsplit(original_url).path
         if not url.startswith('/__l5e/assets-v1/') or '..' in Path(url).parts:
             raise ValueError(f'Unsupported asset URL: {pointer.name}')
         target = site / 'public' / url.lstrip('/')
         target.parent.mkdir(parents=True, exist_ok=True)
-        subprocess.run(['lovable-assets', 'get', '--file', str(pointer), '--output', str(target)],
-                       check=True, capture_output=True)
-        if target.stat().st_size != data['size']:
+        suffix = url.removeprefix('/__l5e/assets-v1/')
+        archive_name = 'bd777-mysql/public/media/' + suffix
+        source_name = 'bd777-mysql/src/assets/' + data['original_filename']
+        origin = 'scoped-cdn'
+        if archive_name in archive_media:
+            target.write_bytes(archive_media[archive_name])
+            origin = 'owner-uploaded-archive'
+        elif original_url.startswith('https://'):
+            with zipfile.ZipFile(legacy_zip) as archive:
+                target.write_bytes(archive.read(source_name))
+            data['url'] = url
+            pointer.write_text(json.dumps(data, indent=2) + '\n')
+            origin = 'owner-uploaded-archive'
+        else:
+            result = subprocess.run(['lovable-assets', 'get', '--file', str(pointer), '--output', str(target)],
+                                    capture_output=True, text=True)
+            if result.returncode:
+                raise RuntimeError(f'{pointer.name}: {result.stderr[:400]}')
+        if origin == 'scoped-cdn' and target.stat().st_size != data['size']:
             raise ValueError(f'Asset size mismatch: {pointer.name}')
         return {'pointer': str(pointer.relative_to(site)), 'url': url, 'bytes': target.stat().st_size,
-                'sha256': hashlib.sha256(target.read_bytes()).hexdigest()}
+                'source': origin, 'sha256': hashlib.sha256(target.read_bytes()).hexdigest()}
     with ThreadPoolExecutor(max_workers=4) as pool:
         inventory = list(pool.map(download, pointers))
     (destination / 'MEDIA-INVENTORY.json').write_text(json.dumps(inventory, indent=2) + '\n')
