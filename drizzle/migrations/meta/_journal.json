@@ -197,6 +197,13 @@
       "when": 1798200705841,
       "tag": "0027_domain_license_activation",
       "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1798256417663,
+      "tag": "0028_restrict_site_games_read",
+      "breakpoints": true
     }
   ]
 }
