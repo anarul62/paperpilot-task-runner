@@ -1,3 +1,7 @@
+# Customer service reference
+- [x] Match supplied gray/white chat, rounded consultant header, assistant avatars, topic cards and rounded input.
+- [x] Mobile/desktop header, topics, avatars and typing checked without sending; 10 support tests pass, lint clean. Authenticated live delivery and new uploads not exercised.
+
 # Withdrawal and popup reference colors
 - [x] Scope white/red withdrawal styling and black/white header without changing financial actions.
 - [x] Position previous/next announcement controls below the card with gold active and gray disabled colors.

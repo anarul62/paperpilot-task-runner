@@ -195,7 +195,7 @@ function SupportPage() {
 
   if (!uid) {
     return (
-      <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-support-bg px-5 py-10 text-support-ink">
+      <main className="support-reference relative flex min-h-screen items-center justify-center overflow-hidden bg-support-bg px-5 py-10 text-support-ink">
         <div className="absolute inset-x-0 top-0 h-48 bg-support-blue" />
         <section className="relative w-full max-w-sm overflow-hidden rounded-2xl bg-support-panel shadow-xl">
           <div className="flex min-h-48 flex-col items-center justify-center bg-support-blue px-6 py-7 text-support-on-blue">
@@ -241,8 +241,8 @@ function SupportPage() {
   }
 
   return (
-    <main className="mx-auto flex h-[100dvh] w-full max-w-md flex-col overflow-hidden bg-support-bg text-support-ink shadow-xl">
-      <header className="flex shrink-0 items-center gap-3 bg-support-blue px-3 py-3 text-support-on-blue">
+    <main className="support-reference mx-auto flex h-[100dvh] w-full max-w-md flex-col overflow-hidden bg-support-bg text-support-ink shadow-xl">
+      <header className="support-reference-header flex shrink-0 items-center gap-3 bg-support-blue px-3 py-3 text-support-on-blue">
         <Button
           type="button"
           size="icon"
@@ -258,7 +258,7 @@ function SupportPage() {
         </span>
         <div className="min-w-0 flex-1">
           <h1 className="truncate text-base font-bold">{brand.siteName}</h1>
-          <p className="flex items-center gap-1 text-xs opacity-90"><span className="h-2 w-2 rounded-full bg-accent" /> সব সময় অনলাইন</p>
+          <p className="flex items-center gap-1 text-xs opacity-90"><span className="h-2 w-2 rounded-full bg-accent" /> 24/7 অনলাইন গ্রাহক পরিষেবা</p>
         </div>
         <LanguageSelector />
         <Headphones className="h-5 w-5 shrink-0" aria-hidden="true" />
@@ -276,7 +276,8 @@ function SupportPage() {
         <ConversationContent className="gap-3 px-3 py-4">
           {hasMore ? <Button type="button" variant="outline" disabled={loadingOlder} onClick={() => void loadOlder()}>Load older messages</Button> : null}
           {messages.map((message) => (
-            <Message key={message.id} from={message.role}>
+            <Message key={message.id} from={message.role} className={message.role === "assistant" ? "support-reference-assistant" : ""}>
+              {message.role === "assistant" ? <img src={brand.icon} alt="" aria-hidden="true" className="support-reference-avatar" /> : null}
               <MessageContent
                 className={message.role === "user"
                   ? "rounded-2xl rounded-br-sm bg-support-blue px-3.5 py-2.5 !text-support-on-blue shadow-sm group-[.is-user]:bg-support-blue group-[.is-user]:!text-support-on-blue"
@@ -302,6 +303,9 @@ function SupportPage() {
                     ))}
                   </div>
                 ) : null}
+                {message.welcome ? <div className="support-reference-topics">
+                  {config.options.map((option) => <Button key={option.id} type="button" variant="ghost" disabled={replying} onClick={() => { sendMessage(t(option.label), [], option).catch(() => undefined); }} className="support-reference-topic">{t(option.label)}</Button>)}
+                </div> : null}
                 <div className={`flex items-center justify-between gap-2 ${message.role === "user" ? "text-support-on-blue" : "text-support-muted"}`}>
                   <time translate="no" className="text-[11px] font-medium">
                     {new Date(message.createdAt).toLocaleTimeString(language === "bn" ? "bn-BD" : language === "ur" ? "ur-PK" : "en-US", { hour: "2-digit", minute: "2-digit" })}
@@ -324,8 +328,8 @@ function SupportPage() {
         <ConversationScrollButton className="border-support-line bg-support-panel text-support-blue" />
       </Conversation>
 
-      <section className="shrink-0 border-t border-support-line bg-support-panel px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2">
-        <div className="mb-2 flex gap-2 overflow-x-auto pb-1">
+      <section className="support-reference-composer shrink-0 border-t border-support-line bg-support-panel px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2">
+        <div className="mb-2 flex gap-2 overflow-x-auto pb-1" hidden={messages.length <= 1}>
           {config.options.map((option) => (
             <Button
               key={option.id}
@@ -347,7 +351,7 @@ function SupportPage() {
           maxFileSize={SUPPORT_IMAGE_MAX_BYTES}
           onError={({ code }) => toast.error(t(code === "max_file_size" ? "প্রতিটি ছবি ৫ MB-এর মধ্যে দিন" : code === "accept" ? "শুধু JPG, PNG বা WEBP ছবি পাঠানো যাবে" : "সর্বোচ্চ ৩টি ছবি দিন"))}
           onSubmit={(message: PromptInputMessage) => sendMessage(message.text, message.files)}
-          className="rounded-2xl border-support-line bg-support-bg shadow-none"
+          className="support-reference-input rounded-2xl border-support-line bg-support-bg shadow-none"
         >
           <PromptInputHeader className="px-2 pt-2">
             <SelectedAttachments />
