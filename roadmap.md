@@ -1,10 +1,11 @@
 # cPanel source handover and MySQL request
+- [x] Deliver a source-only VS Code/Node.js cPanel ZIP with bundled SETUP.md, seven callback copies, legacy MySQL reference and verification report. New Node-target build/startup, eight HTTP checks, 51 tests, lint and all 1,078 checksums pass; no dependencies, compiled output, credentials or live data included.
 - [x] Prepare an isolated current-source Node-server export with cPanel startup bridge, compiled runtime and Bengali guide; preserve the live preview configuration. Node build, startup, eight static/manual/API HTTP checks and 51 launch/balance tests passed.
-- [ ] Standalone MySQL/PostgreSQL conversion remains incomplete: needs the owner's available database and Node.js version, a separate identity/session/storage implementation and private live-data restore. Node startup success is not full cPanel feature verification.
+- [ ] Standalone MySQL conversion remains incomplete: the owner selected MySQL; hosting Node.js availability/version is unconfirmed, and a separate full data/identity/session/storage migration plus private live-data restore is still required. Node startup success is not full cPanel feature verification.
 - [x] Prepare current tracked website source, seven unchanged callback reference files, Bengali setup guide and original legacy MySQL schema without credentials, seed rows or compiled output.
 - [x] Verify ZIP integrity, 1,070 checksums, callback equality and 20 legacy MySQL table definitions; explicitly label the package as source/reference, not a cPanel-ready or current MySQL runtime.
 - [ ] Current full database data export requires the owner to use More → Database → Manage → Settings → Export data; no full database dump is included.
-- [ ] Actual cPanel Node-target deployment and full current MySQL conversion remain incomplete; first require the owner's hosting Node.js availability/version and chosen standalone data/auth/storage environment. Cloud privileged credentials are not available for handover.
+- [ ] Actual cPanel Node-target deployment and full current MySQL conversion remain incomplete; the owner selected MySQL; hosting Node.js availability/version, production restore data and the full standalone data/auth/storage migration remain outstanding. Cloud privileged credentials are not available for handover.
 
 # Separate manual and API game callbacks
 - [x] Keep manual Callback.php and root aliases on the signed balance handler; give API events a separate uppercase Callback endpoint and lowercase compatibility alias.
