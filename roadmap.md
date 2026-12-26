@@ -1,3 +1,9 @@
+# Website color presets
+- [x] Add exactly 30 original sample previews and separate signed-panel theme storage.
+- [x] Add per-sample customization, solid/two/three-color controls, direction, glow, reset and live website preview.
+- [x] Verify 30 original images, per-sample customization, actual website iframe colors, three-color gradients and default restoration at 393/1280 widths; 351 tests and lint/build pass.
+- [ ] Live owner-panel save and every preset’s pixel-level whole-site match remain unverified without owner-approved access; sample thumbnails use the original image crops, while actual artwork/layout stays unchanged.
+
 # Compact customer service proportions
 - [x] Reduce header, avatars, chat font and topic button sizes to reference proportions.
 - [x] Mobile/desktop header at 56px, topic font at 12px, chat font at 13px and typing checked; lint/build pass. No live messages or uploads sent.

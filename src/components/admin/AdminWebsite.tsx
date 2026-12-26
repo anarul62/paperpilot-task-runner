@@ -1,3 +1,4 @@
+import { AdminWebsiteColors } from "./AdminWebsiteColors";
 import { GoogleLoginCard } from "./GoogleLoginCard";
 import { AdminPromotionMessage } from "./AdminPromotionMessage";
 import { useWebsiteSection, WebsiteSettingsNavigation, WebsiteSettingsSection } from "./WebsiteSettingsNavigation";
@@ -235,6 +236,7 @@ export function AdminWebsite() {
   return (
     <div className="space-y-3">
       <WebsiteSettingsNavigation selected={selected} />
+      {selected === "colors" ? <AdminWebsiteColors /> : null}
       <WebsiteSettingsSection id="promotion" selected={selected}><AdminPromotionMessage /></WebsiteSettingsSection>
       <WebsiteSettingsSection id="google" selected={selected}>
       <GoogleLoginCard />

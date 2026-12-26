@@ -1698,6 +1698,28 @@ export type Database = {
         }
         Relationships: []
       }
+      website_theme_settings: {
+        Row: {
+          id: string
+          theme: NonNullable<Json>
+          updated_at: string
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          id: string
+          theme?: NonNullable<Json>
+          updated_at?: string
+          version?: number
+        }
+        Update: {
+          id?: string
+          theme?: NonNullable<Json>
+          updated_at?: string
+          version?: number
+        }
+        Relationships: []
+      }
       withdrawal_requests: {
         Row: {
           amount: number

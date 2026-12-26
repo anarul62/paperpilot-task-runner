@@ -204,6 +204,20 @@
       "when": 1798256417663,
       "tag": "0028_restrict_site_games_read",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1798260063801,
+      "tag": "0029_website_theme_settings",
+      "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1798260859847,
+      "tag": "0030_restrict_website_theme_writes",
+      "breakpoints": true
     }
   ]
 }

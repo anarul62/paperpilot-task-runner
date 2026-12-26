@@ -12,6 +12,9 @@ import { useEffect, type ReactNode } from "react";
 import { restoreSessionFromDb } from "@/lib/user-data";
 import { supabase } from "@/integrations/supabase/client";
 import { getVerificationTokens } from "@/lib/gsc.functions";
+import { WebsiteTheme } from "@/components/WebsiteTheme";
+import { getWebsiteTheme } from "@/lib/website-theme.functions";
+import { DEFAULT_WEBSITE_THEME } from "@/lib/website-theme";
 import { getBranding } from "@/lib/branding.functions";
 import { brandText, resolveBranding } from "@/lib/branding";
 
@@ -85,10 +88,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   // Website Settings (logo, icon, banners, site name) for every page; refreshed after admin saves.
   loader: async () => {
     try {
-      const [branding, gscTokens] = await Promise.all([getBranding(), getVerificationTokens().catch((): string[] => [])]);
-      return { branding, gscTokens };
+      const [branding, gscTokens, websiteTheme] = await Promise.all([getBranding(), getVerificationTokens().catch((): string[] => []), getWebsiteTheme().catch(() => ({ theme: DEFAULT_WEBSITE_THEME, version: 0 }))]);
+      return { branding, gscTokens, websiteTheme };
     } catch {
-      return { branding: null, gscTokens: [] };
+      return { branding: null, gscTokens: [], websiteTheme: { theme: DEFAULT_WEBSITE_THEME, version: 0 } };
     }
   },
   staleTime: Infinity,
@@ -161,7 +164,7 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
-  const { branding } = Route.useLoaderData();
+  const { branding, websiteTheme } = Route.useLoaderData();
   const siteName = resolveBranding(branding).siteName;
 
   // Page titles carry the built-in name; swap in the admin-chosen site name.
@@ -192,8 +195,10 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       <LanguageProvider currency={resolveBranding(branding).currency} available={resolveBranding(branding).languages}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
+      <WebsiteTheme initial={websiteTheme}>
       <Outlet />
       <SplashScreen />
+      </WebsiteTheme>
       <Toaster position="top-center" />
       </LanguageProvider>
     </QueryClientProvider>
