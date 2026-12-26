@@ -1,3 +1,7 @@
+# Compact customer service proportions
+- [x] Reduce header, avatars, chat font and topic button sizes to reference proportions.
+- [x] Mobile/desktop header at 56px, topic font at 12px, chat font at 13px and typing checked; lint/build pass. No live messages or uploads sent.
+
 # Customer service reference
 - [x] Match supplied gray/white chat, rounded consultant header, assistant avatars, topic cards and rounded input.
 - [x] Mobile/desktop header, topics, avatars and typing checked without sending; 10 support tests pass, lint clean. Authenticated live delivery and new uploads not exercised.
