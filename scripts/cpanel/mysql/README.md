@@ -19,6 +19,10 @@ are exercised. The current managed preview remains unchanged.
 - Checksummed migration journal with an installer lock; interrupted DDL is
   marked incomplete and requires restoration of a clean test database.
 - An import audit refuses standalone-ready status while Cloud clients remain.
+- A narrow request handler sets the opaque session only in a Secure HttpOnly
+  cookie, checks the configured HTTPS origin for writes, limits request bodies,
+  refuses visitor-supplied identity/balance fields and hides connection errors.
+  This handler is tested but not yet mounted in the full website.
 
 ## Local testing
 

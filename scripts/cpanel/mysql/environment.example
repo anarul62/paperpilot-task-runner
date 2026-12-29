@@ -1,0 +1,9 @@
+# PRIVATE APPLICATION SETTINGS. Copy to .env only in a private application root.
+# This foundation is NOT the complete website and does not contain credentials.
+NODE_ENV=production
+SITE_URL=
+DB_HOST=localhost
+DB_PORT=3306
+DB_NAME=
+DB_USER=
+DB_PASSWORD=

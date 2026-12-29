@@ -62,6 +62,12 @@ test("real MySQL identity, isolation, concurrency, expiry and rollback", async (
     }), /deliberate failure/);
     assert.equal((await db.read("SELECT nickname FROM rdx_accounts WHERE user_id=?", [first.account.userId]))[0].nickname, "Member one");
     const http = identityHttpHandler(identity, "https://members.example");
+    const shortPassword = await http(new Request("http://localhost:3000/api/member/register", {
+      method: "POST", headers: { origin: "https://members.example", "content-type": "application/json" },
+      body: JSON.stringify({ phone: "+33123456789", password: "12345" }),
+    }));
+    assert.equal(shortPassword.status, 400);
+    assert.equal((await shortPassword.json()).code, "invalid_password");
     const registerResponse = await http(new Request("http://localhost:3000/api/member/register", {
       method: "POST", headers: { origin: "https://members.example", "content-type": "application/json" },
       body: JSON.stringify({ phone: "+33123456789", password: "http-pass-123" }),

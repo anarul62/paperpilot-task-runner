@@ -17,6 +17,10 @@ export function normalizeLogin(value) {
 }
 
 function digest(value) { return createHash("sha256").update(value).digest("hex"); }
+function validateMemberPassword(password) {
+  try { validatePassword(password); }
+  catch { throw new IdentityError("invalid_password", "Password must contain at least 6 characters and at most 1024 bytes"); }
+}
 function sessionHash(token) { return typeof token === "string" && /^[a-f0-9]{64}$/.test(token) ? digest(token) : null; }
 const SESSION_DAYS = 7;
 
@@ -74,7 +78,7 @@ export function memberIdentity(db) {
   return {
     async register({ phone, password }, address = "none") {
       const login = normalizeLogin(phone);
-      validatePassword(password);
+      validateMemberPassword(password);
       await takeAttempt(db, `signup:${address}`, 100, 60 * 60);
       const passwordHash = await hashPassword(password);
       try {
@@ -135,7 +139,7 @@ export function memberIdentity(db) {
     },
 
     async changePassword(token, currentPassword, nextPassword, address = "none") {
-      validatePassword(nextPassword);
+      validateMemberPassword(nextPassword);
       const user = await requireSession(token);
       const keys = await passwordAttempts(db, user.login_name, address);
       const [credential] = await db.read("SELECT password_hash FROM rdx_members WHERE id=?", [user.id]);
