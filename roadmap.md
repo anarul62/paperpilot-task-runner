@@ -1,4 +1,8 @@
 # cPanel source handover and MySQL request
+- [ ] New self-hosted MySQL-only version: replace all Cloud runtime services before publishing a replacement ZIP. Do not ship the old Cloud-dependent handover as the new version.
+- [ ] Implement and exercise isolated MySQL identity, persistent sessions, owner-scoped profiles and migration tooling without changing the existing preview.
+- [ ] Connect the complete member/admin UI and port every configuration, support/storage, reward/turnover and financial operation; test full parity before release.
+- [ ] Current member/transaction/attachment restore needs the owner's actual export; the uploaded data contains only one site_config row, not member records.
 - [x] Node.js 22.24.0 build/start and 460 media HTTP/checksums passed; original license artwork decoded at desktop/mobile.
 - [x] Deliver Rdxclub 2.1 full source plus Node output ZIP, 460 media, blank env templates, MySQL license storage, three SQL files and bundled setup. 28 export tests/lint passed; MariaDB import, 21 tables/one supplied row and private license adapter save/read/domain isolation passed. Real Hub activation and actual cPanel deployment remain unverified.
 - [ ] Full standalone MySQL identity/session/storage and all financial/reward RPC migration remains unimplemented; a reference schema is not a working replacement. Full current data export waits on owner export.
