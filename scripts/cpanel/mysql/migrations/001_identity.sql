@@ -11,8 +11,16 @@ CREATE TABLE rdx_members (
   UNIQUE KEY rdx_member_login (login_name)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
+CREATE TABLE rdx_uid_sequence (
+  id TINYINT UNSIGNED NOT NULL PRIMARY KEY,
+  next_uid INT UNSIGNED NOT NULL,
+  CONSTRAINT rdx_uid_next_range CHECK (next_uid BETWEEN 1000000 AND 1000000000)
+) ENGINE=InnoDB;
+
+INSERT INTO rdx_uid_sequence(id,next_uid) VALUES (1,1000000);
+
 CREATE TABLE rdx_accounts (
-  uid INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  uid INT UNSIGNED NOT NULL PRIMARY KEY,
   user_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
   nickname VARCHAR(100) NOT NULL DEFAULT '',
   wallet VARCHAR(100) NOT NULL DEFAULT '',
@@ -23,7 +31,7 @@ CREATE TABLE rdx_accounts (
   CONSTRAINT rdx_account_member FOREIGN KEY (user_id) REFERENCES rdx_members(id),
   CONSTRAINT rdx_account_uid_range CHECK (uid BETWEEN 1000000 AND 999999999),
   CONSTRAINT rdx_nonnegative_balance CHECK (balance >= 0)
-) ENGINE=InnoDB AUTO_INCREMENT=1000000 DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE rdx_member_sessions (
   token_hash CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL PRIMARY KEY,

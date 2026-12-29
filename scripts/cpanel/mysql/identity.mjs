@@ -81,7 +81,11 @@ export function memberIdentity(db) {
         return await db.transaction(async (connection) => {
           const user = { id: randomUUID(), session_version: 1 };
           await connection.execute("INSERT INTO rdx_members(id,login_name,password_hash) VALUES (?,?,?)", [user.id, login, passwordHash]);
-          await connection.execute("INSERT INTO rdx_accounts(user_id,nickname,joined) VALUES (?,?,CURRENT_DATE())", [user.id, login]);
+          const [sequence] = await records(connection, "SELECT next_uid FROM rdx_uid_sequence WHERE id=1 FOR UPDATE");
+          const uid = Number(sequence?.next_uid);
+          if (!Number.isInteger(uid) || uid < 1000000 || uid > 999999999) throw new Error("Member UID range is exhausted");
+          await connection.execute("UPDATE rdx_uid_sequence SET next_uid=next_uid+1 WHERE id=1");
+          await connection.execute("INSERT INTO rdx_accounts(uid,user_id,nickname,joined) VALUES (?,?,?,CURRENT_DATE())", [uid, user.id, login]);
           const [row] = await records(connection, `${ACCOUNT_SELECT} WHERE m.id=?`, [user.id]);
           if (!row) throw new Error("Account creation failed");
           return { account: publicAccount(row), token: await newSession(connection, user), expiresIn: SESSION_DAYS * 86400 };
