@@ -1,6 +1,7 @@
 # cPanel source handover and MySQL request
 - [ ] New self-hosted MySQL-only version: replace all Cloud runtime services before publishing a replacement ZIP. Do not ship the old Cloud-dependent handover as the new version.
 - [x] Isolated MySQL identity, password hashes, sequential UIDs, expiring/revocable sessions, owner-scoped profiles, secure-cookie request handler and checksummed migration tooling implemented. Eleven local tests and a real MariaDB/MySQL integration test passed; full website is not connected to these yet.
+- [x] Deliver the runnable self-hosted MySQL member service ZIP: server entry point, Bengali member page, setup guide, 11 unit tests, and a real MariaDB run covering register/UID, session, profile, password change with session revocation, logout, origin and duplicate rejection, balance-field rejection and secure cookie flags. This is the identity core, not the whole website.
 - [ ] Connect the complete member/admin UI and port every configuration, support/storage, reward/turnover and financial operation; test full parity before release.
 - [ ] Current member/transaction/attachment restore needs the owner's actual export; the uploaded data contains only one site_config row, not member records.
 - [x] Node.js 22.24.0 build/start and 460 media HTTP/checksums passed; original license artwork decoded at desktop/mobile.
