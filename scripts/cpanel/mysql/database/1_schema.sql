@@ -1,36 +1,36 @@
 -- Rdxclub self-hosted schema for MySQL 5.7+/8 or MariaDB 10.3+. Safe to re-run: it never drops data.
 SET NAMES utf8mb4;
 CREATE TABLE IF NOT EXISTS rdx_members (
-  id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL PRIMARY KEY,
-  login_name VARCHAR(20) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  password_hash VARCHAR(255) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  id VARCHAR(36) NOT NULL PRIMARY KEY,
+  login_name VARCHAR(20) NOT NULL,
+  password_hash VARCHAR(255) NOT NULL,
   session_version INT UNSIGNED NOT NULL DEFAULT 1,
   active TINYINT(1) NOT NULL DEFAULT 1,
   created_at DATETIME(6) NOT NULL,
   UNIQUE KEY rdx_member_login (login_name)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
 CREATE TABLE IF NOT EXISTS rdx_member_sessions (
-  token_hash CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL PRIMARY KEY,
-  user_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  token_hash VARCHAR(64) NOT NULL PRIMARY KEY,
+  user_id VARCHAR(36) NOT NULL,
   session_version INT UNSIGNED NOT NULL,
   expires_at DATETIME(6) NOT NULL,
   KEY rdx_session_owner (user_id),
   KEY rdx_session_expiry (expires_at),
   CONSTRAINT rdx_session_member FOREIGN KEY (user_id) REFERENCES rdx_members(id) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
 CREATE TABLE IF NOT EXISTS rdx_sign_in_attempts (
-  attempt_key CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL PRIMARY KEY,
+  attempt_key VARCHAR(64) NOT NULL PRIMARY KEY,
   attempts INT UNSIGNED NOT NULL,
   window_start DATETIME(6) NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
 CREATE TABLE IF NOT EXISTS rdx_sequences (
   name VARCHAR(40) NOT NULL PRIMARY KEY,
   value BIGINT NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
 CREATE TABLE IF NOT EXISTS rdx_schema (
   version INT NOT NULL PRIMARY KEY,
   installed_at DATETIME(6) NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
 CREATE TABLE IF NOT EXISTS `admin_devices` (
   `created_at` DATETIME(6) NOT NULL,
   `device_id` VARCHAR(191) NOT NULL,
@@ -56,7 +56,7 @@ CREATE TABLE IF NOT EXISTS `admin_master` (
 CREATE TABLE IF NOT EXISTS `admin_users` (
   `active` TINYINT(1) NOT NULL,
   `created_at` DATETIME(6) NOT NULL,
-  `id` CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  `id` VARCHAR(36) NOT NULL,
   `password_hash` MEDIUMTEXT NOT NULL,
   `permissions` LONGTEXT NOT NULL,
   `updated_at` DATETIME(6) NOT NULL,
@@ -81,7 +81,7 @@ CREATE TABLE IF NOT EXISTS `app_accounts` (
   `created_at` DATETIME(6) NOT NULL,
   `demo` TINYINT(1) NOT NULL,
   `email` MEDIUMTEXT NULL,
-  `id` CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  `id` VARCHAR(36) NOT NULL,
   `is_agent` TINYINT(1) NOT NULL,
   `joined` MEDIUMTEXT NOT NULL,
   `last_seen` DATETIME(6) NOT NULL,
@@ -94,7 +94,7 @@ CREATE TABLE IF NOT EXISTS `app_accounts` (
   `test_account` TINYINT(1) NOT NULL,
   `uid` VARCHAR(191) NOT NULL,
   `updated_at` DATETIME(6) NOT NULL,
-  `user_id` CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NULL,
+  `user_id` VARCHAR(36) NULL,
   `wallet` MEDIUMTEXT NOT NULL,
   `wallets` LONGTEXT NOT NULL,
   `withdrawal_block_message` MEDIUMTEXT NOT NULL,
@@ -113,7 +113,7 @@ CREATE TABLE IF NOT EXISTS `deposit_orders` (
   `client_uid` MEDIUMTEXT NOT NULL,
   `created_at` DATETIME(6) NOT NULL,
   `credited` TINYINT(1) NOT NULL,
-  `id` CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  `id` VARCHAR(36) NOT NULL,
   `method_label` MEDIUMTEXT NOT NULL,
   `order_sn` VARCHAR(191) NOT NULL,
   `paid_at` DATETIME(6) NULL,
@@ -124,7 +124,7 @@ CREATE TABLE IF NOT EXISTS `deposit_orders` (
   `status` VARCHAR(191) NOT NULL,
   `trade_type` MEDIUMTEXT NOT NULL,
   `trx_id` MEDIUMTEXT NULL,
-  `user_id` CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NULL,
+  `user_id` VARCHAR(36) NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY deposit_orders_order_sn_key (`order_sn`),
   KEY deposit_orders_created_idx (`created_at`),
@@ -143,7 +143,7 @@ CREATE TABLE IF NOT EXISTS `finance_bot_logs` (
   `created_at` DATETIME(6) NOT NULL,
   `error` MEDIUMTEXT NOT NULL,
   `event` VARCHAR(191) NOT NULL,
-  `id` CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  `id` VARCHAR(36) NOT NULL,
   `kind` VARCHAR(191) NOT NULL,
   `order_sn` VARCHAR(191) NOT NULL,
   `status` VARCHAR(191) NOT NULL,
@@ -171,11 +171,11 @@ CREATE TABLE IF NOT EXISTS `game_bet_logs` (
   `currency_code` VARCHAR(191) NOT NULL,
   `game_code` MEDIUMTEXT NOT NULL,
   `game_round` MEDIUMTEXT NOT NULL,
-  `id` CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  `id` VARCHAR(36) NOT NULL,
   `phone` MEDIUMTEXT NOT NULL,
   `profit_loss` DECIMAL(24,6) NOT NULL,
   `serial_number` MEDIUMTEXT NULL,
-  `user_id` CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  `user_id` VARCHAR(36) NOT NULL,
   `win_amount` DECIMAL(24,6) NOT NULL,
   PRIMARY KEY (`id`),
   KEY game_bet_logs_created_idx (`created_at`),
@@ -183,34 +183,34 @@ CREATE TABLE IF NOT EXISTS `game_bet_logs` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin ROW_FORMAT=DYNAMIC;
 CREATE TABLE IF NOT EXISTS `member_app_downloads` (
   `created_at` DATETIME(6) NOT NULL,
-  `user_id` CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  `user_id` VARCHAR(36) NOT NULL,
   PRIMARY KEY (`user_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin ROW_FORMAT=DYNAMIC;
 CREATE TABLE IF NOT EXISTS `member_login_days` (
   `login_day` DATE NOT NULL,
-  `user_id` CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  `user_id` VARCHAR(36) NOT NULL,
   PRIMARY KEY (`user_id`,`login_day`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin ROW_FORMAT=DYNAMIC;
 CREATE TABLE IF NOT EXISTS `member_notifications` (
   `body` MEDIUMTEXT NOT NULL,
   `created_at` DATETIME(6) NOT NULL,
-  `id` CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  `id` VARCHAR(36) NOT NULL,
   `read` TINYINT(1) NOT NULL,
   `title` MEDIUMTEXT NOT NULL,
   `uid` VARCHAR(191) NOT NULL,
   `updated_at` DATETIME(6) NOT NULL,
-  `user_id` CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NULL,
+  `user_id` VARCHAR(36) NULL,
   PRIMARY KEY (`id`),
   KEY member_notifications_user_idx (`user_id`),
   KEY member_notifications_created_idx (`created_at`),
   KEY member_notifications_uid_idx (`uid`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin ROW_FORMAT=DYNAMIC;
 CREATE TABLE IF NOT EXISTS `member_uid_history` (
-  `account_id` CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  `account_id` VARCHAR(36) NOT NULL,
   `changed_at` DATETIME(6) NOT NULL,
   `new_uid` VARCHAR(191) NOT NULL,
   `old_uid` VARCHAR(191) NOT NULL,
-  `user_id` CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NULL,
+  `user_id` VARCHAR(36) NULL,
   PRIMARY KEY (`account_id`),
   UNIQUE KEY member_uid_history_old_uid_key (`old_uid`),
   UNIQUE KEY member_uid_history_new_uid_key (`new_uid`)
@@ -296,7 +296,7 @@ CREATE TABLE IF NOT EXISTS `promotion_announcements` (
   `show_event` TINYINT(1) NOT NULL,
   `show_login` TINYINT(1) NOT NULL,
   `target_uid` MEDIUMTEXT NOT NULL,
-  `target_user_id` CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NULL,
+  `target_user_id` VARCHAR(36) NULL,
   `title` MEDIUMTEXT NOT NULL,
   `updated_at` DATETIME(6) NOT NULL,
   PRIMARY KEY (`id`),
@@ -394,7 +394,7 @@ CREATE TABLE IF NOT EXISTS `reward_custom_tasks` (
   `expires_at` DATETIME(6) NULL,
   `game_category` MEDIUMTEXT NOT NULL,
   `game_provider` MEDIUMTEXT NOT NULL,
-  `id` CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  `id` VARCHAR(36) NOT NULL,
   `instructions` MEDIUMTEXT NOT NULL,
   `referral_min_deposit` DECIMAL(14,2) NOT NULL,
   `referral_requirement` VARCHAR(191) NOT NULL,
@@ -406,7 +406,7 @@ CREATE TABLE IF NOT EXISTS `reward_custom_tasks` (
   `task_url` MEDIUMTEXT NOT NULL,
   `title` MEDIUMTEXT NOT NULL,
   `updated_at` DATETIME(6) NOT NULL,
-  `user_id` CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  `user_id` VARCHAR(36) NOT NULL,
   PRIMARY KEY (`id`),
   KEY reward_custom_tasks_user_active_idx (`user_id`,`reward_type`,`enabled`,`expires_at`),
   KEY reward_custom_tasks_created_idx (`created_at`,`id`),
@@ -428,13 +428,13 @@ CREATE TABLE IF NOT EXISTS `reward_custom_tasks` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin ROW_FORMAT=DYNAMIC;
 CREATE TABLE IF NOT EXISTS `reward_task_sessions` (
   `created_at` DATETIME(6) NOT NULL,
-  `custom_task_id` CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NULL,
+  `custom_task_id` VARCHAR(36) NULL,
   `deposit_channel` MEDIUMTEXT NOT NULL,
   `expires_at` DATETIME(6) NOT NULL,
   `fixed_reward` DECIMAL(14,2) NOT NULL,
   `game_category` MEDIUMTEXT NOT NULL,
   `game_provider` MEDIUMTEXT NOT NULL,
-  `id` CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  `id` VARCHAR(36) NOT NULL,
   `progress` DECIMAL(14,2) NOT NULL,
   `referral_min_deposit` DECIMAL(14,2) NOT NULL,
   `referral_requirement` VARCHAR(191) NOT NULL,
@@ -444,7 +444,7 @@ CREATE TABLE IF NOT EXISTS `reward_task_sessions` (
   `submitted_at` DATETIME(6) NULL,
   `target_value` DECIMAL(14,2) NOT NULL,
   `task_type` VARCHAR(191) NOT NULL,
-  `user_id` CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  `user_id` VARCHAR(36) NOT NULL,
   `verification_method` VARCHAR(191) NOT NULL,
   `verified_at` DATETIME(6) NULL,
   `verified_by` MEDIUMTEXT NOT NULL,
@@ -466,14 +466,14 @@ CREATE TABLE IF NOT EXISTS `reward_claims` (
   `before_balance` DECIMAL(14,2) NOT NULL,
   `completed_at` DATETIME(6) NULL,
   `created_at` DATETIME(6) NOT NULL,
-  `id` CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  `request_id` CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  `id` VARCHAR(36) NOT NULL,
+  `request_id` VARCHAR(36) NOT NULL,
   `reward_amount` DECIMAL(14,2) NOT NULL,
   `reward_type` VARCHAR(191) NOT NULL,
   `status` VARCHAR(191) NOT NULL,
-  `task_session_id` CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NULL,
+  `task_session_id` VARCHAR(36) NULL,
   `transaction_id` VARCHAR(191) NOT NULL,
-  `user_id` CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  `user_id` VARCHAR(36) NOT NULL,
   `user_uid` VARCHAR(191) NOT NULL,
   `username` VARCHAR(191) NOT NULL,
   PRIMARY KEY (`id`),
@@ -494,14 +494,14 @@ CREATE TABLE IF NOT EXISTS `send_money_logs` (
   `client_uid` MEDIUMTEXT NOT NULL,
   `created_at` DATETIME(6) NOT NULL,
   `expired_at` MEDIUMTEXT NULL,
-  `id` CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  `id` VARCHAR(36) NOT NULL,
   `method` MEDIUMTEXT NOT NULL,
   `opened_at` MEDIUMTEXT NOT NULL,
   `phone` MEDIUMTEXT NOT NULL,
   `session_id` VARCHAR(191) NOT NULL,
   `submitted_at` MEDIUMTEXT NULL,
   `trx_id` MEDIUMTEXT NOT NULL,
-  `user_id` CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NULL,
+  `user_id` VARCHAR(36) NULL,
   `wallet` MEDIUMTEXT NOT NULL,
   PRIMARY KEY (`id`),
   KEY send_money_logs_created_idx (`created_at`),
@@ -540,7 +540,7 @@ CREATE TABLE IF NOT EXISTS `site_games` (
   `created_at` DATETIME(6) NOT NULL,
   `game_id` MEDIUMTEXT NOT NULL,
   `hot` TINYINT(1) NOT NULL,
-  `id` CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  `id` VARCHAR(36) NOT NULL,
   `image_url` MEDIUMTEXT NOT NULL,
   `launch_url` MEDIUMTEXT NOT NULL,
   `locked` TINYINT(1) NOT NULL,
@@ -553,19 +553,19 @@ CREATE TABLE IF NOT EXISTS `site_games` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin ROW_FORMAT=DYNAMIC;
 CREATE TABLE IF NOT EXISTS `support_tickets` (
   `closed_at` DATETIME(6) NULL,
-  `closed_by` CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NULL,
+  `closed_by` VARCHAR(36) NULL,
   `created_at` DATETIME(6) NOT NULL,
-  `id` CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  `id` VARCHAR(36) NOT NULL,
   `last_message` MEDIUMTEXT NOT NULL,
   `last_message_at` DATETIME(6) NOT NULL,
   `last_sender` MEDIUMTEXT NOT NULL,
-  `session_id` CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  `session_id` VARCHAR(36) NOT NULL,
   `status` VARCHAR(191) NOT NULL,
   `ticket_no` VARCHAR(191) NOT NULL,
   `topic` MEDIUMTEXT NOT NULL,
   `uid` VARCHAR(191) NOT NULL,
   `unread_admin` INT NOT NULL,
-  `user_id` CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NULL,
+  `user_id` VARCHAR(36) NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY support_tickets_session_id_key (`session_id`),
   UNIQUE KEY support_tickets_ticket_no_key (`ticket_no`),
@@ -579,15 +579,15 @@ CREATE TABLE IF NOT EXISTS `support_tickets` (
 CREATE TABLE IF NOT EXISTS `support_messages` (
   `body` MEDIUMTEXT NOT NULL,
   `created_at` DATETIME(6) NOT NULL,
-  `id` CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  `id` VARCHAR(36) NOT NULL,
   `images` LONGTEXT NOT NULL,
   `read_by_admin` TINYINT(1) NOT NULL,
   `read_by_user` TINYINT(1) NOT NULL,
   `sender` MEDIUMTEXT NOT NULL,
-  `ticket_id` CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NULL,
+  `ticket_id` VARCHAR(36) NULL,
   `topic` MEDIUMTEXT NOT NULL,
   `uid` MEDIUMTEXT NOT NULL,
-  `user_id` CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NULL,
+  `user_id` VARCHAR(36) NULL,
   PRIMARY KEY (`id`),
   KEY support_messages_created_idx (`created_at`),
   KEY support_messages_user_idx (`user_id`),
@@ -604,13 +604,13 @@ CREATE TABLE IF NOT EXISTS `turnover_contributions` (
 CREATE TABLE IF NOT EXISTS `turnover_obligations` (
   `completed` DECIMAL(16,2) NOT NULL,
   `created_at` DATETIME(6) NOT NULL,
-  `id` CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  `id` VARCHAR(36) NOT NULL,
   `multiplier` DECIMAL(8,2) NOT NULL,
   `principal` DECIMAL(14,2) NOT NULL,
   `required` DECIMAL(16,2) NOT NULL,
-  `source_id` CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  `source_id` VARCHAR(36) NOT NULL,
   `source_type` VARCHAR(191) NOT NULL,
-  `user_id` CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  `user_id` VARCHAR(36) NOT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY turnover_obligations_source_type_source_id_key (`source_type`,`source_id`),
   KEY turnover_obligations_user_idx (`user_id`,`created_at`,`id`),
@@ -641,7 +641,7 @@ CREATE TABLE IF NOT EXISTS `usdt_settings` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin ROW_FORMAT=DYNAMIC;
 CREATE TABLE IF NOT EXISTS `user_roles` (
   `role` VARCHAR(191) NOT NULL,
-  `user_id` CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  `user_id` VARCHAR(36) NOT NULL,
   PRIMARY KEY (`user_id`,`role`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin ROW_FORMAT=DYNAMIC;
 CREATE TABLE IF NOT EXISTS `verified_turnover_events` (
@@ -650,12 +650,12 @@ CREATE TABLE IF NOT EXISTS `verified_turnover_events` (
   `created_at` DATETIME(6) NOT NULL,
   `currency_code` VARCHAR(191) NOT NULL,
   `event_id` VARCHAR(191) NOT NULL,
-  `id` CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  `id` VARCHAR(36) NOT NULL,
   `occurred_at` DATETIME(6) NOT NULL,
   `provider` VARCHAR(191) NOT NULL,
   `qualifying_amount` DECIMAL(16,2) NOT NULL,
   `stake` DECIMAL(14,2) NOT NULL,
-  `user_id` CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  `user_id` VARCHAR(36) NOT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY verified_turnover_events_provider_event_id_key (`provider`,`event_id`),
   KEY verified_turnover_events_user_idx (`user_id`,`occurred_at`),
@@ -673,7 +673,7 @@ CREATE TABLE IF NOT EXISTS `vip_control` (
   `id` TINYINT(1) NOT NULL,
   `levels` LONGTEXT NOT NULL,
   `updated_at` DATETIME(6) NOT NULL,
-  `updated_by` CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NULL,
+  `updated_by` VARCHAR(36) NULL,
   `version` INT NOT NULL,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin ROW_FORMAT=DYNAMIC;
@@ -697,13 +697,13 @@ CREATE TABLE IF NOT EXISTS `withdrawal_requests` (
   `amount` DECIMAL(24,6) NOT NULL,
   `channel` MEDIUMTEXT NOT NULL,
   `created_at` DATETIME(6) NOT NULL,
-  `id` CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  `id` VARCHAR(36) NOT NULL,
   `order_sn` VARCHAR(191) NOT NULL,
   `phone` VARCHAR(191) NOT NULL,
   `remark` MEDIUMTEXT NOT NULL,
   `status` VARCHAR(191) NOT NULL,
   `updated_at` DATETIME(6) NOT NULL,
-  `user_id` CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NULL,
+  `user_id` VARCHAR(36) NULL,
   `wallet` MEDIUMTEXT NOT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY withdrawal_requests_order_sn_key (`order_sn`),
@@ -716,7 +716,7 @@ CREATE TABLE IF NOT EXISTS `withdrawal_resets` (
   `phone` VARCHAR(191) NOT NULL,
   `reset_at` DATETIME(6) NOT NULL,
   `updated_at` DATETIME(6) NOT NULL,
-  `user_id` CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NULL,
+  `user_id` VARCHAR(36) NULL,
   PRIMARY KEY (`phone`),
   KEY withdrawal_resets_created_idx (`created_at`),
   KEY withdrawal_resets_user_idx (`user_id`)
