@@ -6,7 +6,7 @@ export function databaseConfig(env) {
   const port = Number(env["DB_PORT"] || "3306");
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error("Invalid MySQL port");
   return {
-    host: env["DB_HOST"] || "127.0.0.1", port,
+    ...(env["DB_SOCKET"] ? { socketPath: env["DB_SOCKET"] } : { host: env["DB_HOST"] || "localhost", port }),
     database: env["DB_NAME"], user: env["DB_USER"], password: env["DB_PASSWORD"] ?? "",
     charset: "utf8mb4", timezone: "Z", dateStrings: true,
     supportBigNumbers: true, bigNumberStrings: true,
