@@ -1,17 +1,17 @@
 /** This module belongs to the isolated Node export, never the Cloud runtime. */
 export function databaseConfig(env) {
-  const missing = ["DB_HOST", "DB_NAME", "DB_USER", "DB_PASSWORD"].filter((key) =>
+  const missing = ["DB_NAME", "DB_USER"].filter((key) =>
     typeof env[key] !== "string" || env[key].length === 0);
   if (missing.length) throw new Error(`MySQL settings required: ${missing.join(", ")}`);
   const port = Number(env["DB_PORT"] || "3306");
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error("Invalid MySQL port");
   return {
-    host: env["DB_HOST"], port,
-    database: env["DB_NAME"], user: env["DB_USER"], password: env["DB_PASSWORD"],
+    host: env["DB_HOST"] || "127.0.0.1", port,
+    database: env["DB_NAME"], user: env["DB_USER"], password: env["DB_PASSWORD"] ?? "",
     charset: "utf8mb4", timezone: "Z", dateStrings: true,
     supportBigNumbers: true, bigNumberStrings: true,
-    multipleStatements: false, connectionLimit: 5,
-    waitForConnections: true, queueLimit: 20, connectTimeout: 10000,
+    multipleStatements: false, connectionLimit: Number(env["DB_CONNECTIONS"]) || 8,
+    waitForConnections: true, queueLimit: 0, connectTimeout: 10000,
     enableKeepAlive: true,
   };
 }

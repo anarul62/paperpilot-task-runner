@@ -1,5 +1,5 @@
 import { insertRow, oneOf, rowsOf, updateRow } from "./store.mjs";
-import { ms, RuleError } from "./values.mjs";
+import { ms, RuleError, toSqlTime } from "./values.mjs";
 import { rewardCriteria } from "./criteria.mjs";
 
 /** The rules the hosted database enforced with triggers. Every write passes through here. */
@@ -96,7 +96,7 @@ export async function afterWrite(connection, table, old, row) {
   if (table === "verified_turnover_events" && !old) {
     let available = row.qualifying_amount;
     const open = await rowsOf(connection, "turnover_obligations", "user_id=? AND completed<required AND created_at<=?",
-      [row.user_id, row.occurred_at.slice(0, 26).replace("T", " ").replace("+00:00", "")], "ORDER BY created_at,id FOR UPDATE");
+      [row.user_id, toSqlTime(row.occurred_at)], "ORDER BY created_at,id FOR UPDATE");
     for (const obligation of open) {
       if (available <= 0) break;
       const applied = Math.min(available, round2(obligation.required - obligation.completed));
