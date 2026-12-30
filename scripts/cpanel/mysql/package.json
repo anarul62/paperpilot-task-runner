@@ -1,17 +1,13 @@
 {
   "name": "rdxclub-selfhost-mysql",
   "private": true,
-  "version": "0.2.0",
+  "version": "3.0.0",
   "type": "module",
   "engines": {
     "node": ">=22.12.0"
   },
   "scripts": {
-    "start": "node server.mjs",
-    "test": "node --test --test-concurrency=2 tests/*.test.mjs",
-    "test:database": "node --test --test-concurrency=1 tests/identity.integration.mjs",
-    "migrate": "node migrate.mjs",
-    "audit": "node inventory.mjs ../../.."
+    "test:database": "./test-database.sh"
   },
   "dependencies": {
     "mysql2": "^3.27.0"
