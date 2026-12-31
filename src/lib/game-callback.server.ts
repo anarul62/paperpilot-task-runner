@@ -9,6 +9,8 @@ const schema = z.object({
   uid: memberId.optional(),
   game_uid: z.string().max(120).optional(),
   game_code: z.string().max(120).optional(),
+  key: z.string().max(256).optional(),
+  callback_key: z.string().max(256).optional(),
   bet_amount: num.optional(),
   win_amount: num.optional(),
   bet: num.optional(),
@@ -21,6 +23,7 @@ const schema = z.object({
   currency_code: z.string().max(10).optional(),
 });
 
+type CallbackData = z.infer<typeof schema>;
 type Reply = { code: 0 | 1; msg: string; balance: number; credit_amount: number };
 
 function reply(payload: Reply, status = 200) {
@@ -36,11 +39,52 @@ function reply(payload: Reply, status = 200) {
 }
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
+const resultSchema = z.object({ result: z.string(), balance: z.coerce.number().default(0) });
+
+function moneyFields(data: CallbackData) {
+  if (data.bet_amount !== undefined && data.bet !== undefined && data.bet_amount !== data.bet) return null;
+  if (data.win_amount !== undefined && data.win !== undefined && data.win_amount !== data.win) return null;
+  return { bet: data.bet_amount ?? data.bet ?? 0, win: data.win_amount ?? data.win ?? 0 };
+}
+
+function eventSerial(data: CallbackData) {
+  if (data.serial_number && data.inf_request_id && data.serial_number !== data.inf_request_id) return null;
+  return (data.serial_number ?? data.inf_request_id ?? "").trim();
+}
+
+async function keyedCallback(key: string) {
+  if (!key) return false;
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { data, error } = await supabaseAdmin.from("manual_game_callback_settings")
+    .select("key_hash").eq("id", "default").maybeSingle();
+  if (error || !data) return false;
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(key));
+  const hash = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+  return hash === data.key_hash;
+}
+
+function settlementReply(result: unknown) {
+  const saved = resultSchema.safeParse(result);
+  if (!saved.success) return null;
+  const outcomes: Record<string, { code: 0 | 1; msg: string; status: number }> = {
+    settled: { code: 0, msg: "Success", status: 200 },
+    duplicate: { code: 0, msg: "Success", status: 200 },
+    insufficient: { code: 1, msg: "Insufficient balance", status: 200 },
+    conflict: { code: 1, msg: "Serial number already used", status: 409 },
+    no_account: { code: 1, msg: "User not found", status: 404 },
+    invalid: { code: 1, msg: "Invalid payload", status: 400 },
+    unverified: { code: 1, msg: "Round or bet could not be verified", status: 200 },
+    key_required: { code: 1, msg: "Game callback key required", status: 403 },
+  };
+  const outcome = outcomes[saved.data.result];
+  return outcome ? reply({ ...outcome, balance: round2(saved.data.balance), credit_amount: round2(saved.data.balance) }, outcome.status) : null;
+}
 
 /**
  * Manual game callback (Callback.php compatible).
- * Reads only the signed launch identity’s balance in the PHP response shape.
- * Never accepts player tokens as authorization for bet/win settlement.
+ * Zero bet/win requests read the signed launch identity's balance. Bet/win events
+ * use a keyed/demo event. A browser token or public round never authorizes
+ * a real member's wallet change.
  */
 export async function handleManualGameCallback(payload: unknown) {
   const parsed = schema.safeParse(payload);
@@ -48,7 +92,7 @@ export async function handleManualGameCallback(payload: unknown) {
     return reply({ code: 1, msg: "Invalid payload", balance: 0, credit_amount: 0 }, 400);
   }
   const d = parsed.data;
-  const { verifyManualBalanceToken } = await import("./manual-game-balance.server");
+  const { verifyManualBalanceToken, verifySettlementLaunch } = await import("./manual-game-balance.server");
   const claims = await verifyManualBalanceToken(d.token ?? "");
   if (!claims) return reply({ code: 1, msg: "Invalid balance token", balance: 0, credit_amount: 0 }, 401);
   const member = (d.member_account || d.uid || claims.id).trim();
@@ -57,19 +101,61 @@ export async function handleManualGameCallback(payload: unknown) {
   }
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { data: account, error } = await supabaseAdmin.from("app_accounts")
-    .select("uid,balance").eq("user_id", claims.userId).eq("uid", claims.id).maybeSingle();
+    .select("uid,balance,demo").eq("user_id", claims.userId).eq("uid", claims.id).maybeSingle();
   if (error) return reply({ code: 1, msg: "Balance lookup failed", balance: 0, credit_amount: 0 }, 500);
   if (!account) return reply({ code: 1, msg: "User not found", balance: 0, credit_amount: 0 }, 404);
   const balance = round2(account.balance ?? 0);
-  // Read authority is owner-scoped. It is NOT proof of a provider bet/win.
-  // A rejected request must not replace the game's display with a false zero.
-  if (d.balance !== undefined || d.amount !== undefined || [d.bet_amount, d.bet, d.win_amount, d.win].some((value) => value !== undefined && value !== 0)) {
+  const amounts = moneyFields(d);
+  const serial = eventSerial(d);
+  if (!amounts || serial === null) return reply({ code: 1, msg: "Conflicting callback fields", balance, credit_amount: balance }, 400);
+
+  const moneyRequested = d.balance !== undefined || d.amount !== undefined
+    || [d.bet_amount, d.bet, d.win_amount, d.win].some((value) => value !== undefined && value !== 0);
+  if (!moneyRequested) return reply({ code: 0, msg: "Success", balance, credit_amount: balance });
+  if (d.balance !== undefined || d.amount !== undefined) {
+    return reply({ code: 1, msg: "Absolute balance updates are not allowed", balance, credit_amount: balance }, 400);
+  }
+  if (!serial) return reply({ code: 1, msg: "serial_number is required", balance, credit_amount: balance }, 400);
+  if (amounts.bet < 0 || amounts.win < 0 || amounts.bet + amounts.win === 0
+    || amounts.bet !== round2(amounts.bet) || amounts.win !== round2(amounts.win)) {
+    return reply({ code: 1, msg: "Invalid bet or win amount", balance, credit_amount: balance }, 400);
+  }
+
+  const launch = await verifySettlementLaunch(d.token ?? "");
+  if (!launch) return reply({ code: 1, msg: "Invalid launch token", balance, credit_amount: balance }, 401);
+  const key = d.key ?? d.callback_key ?? "";
+  if (d.key && d.callback_key && d.key !== d.callback_key) {
+    return reply({ code: 1, msg: "Conflicting callback keys", balance, credit_amount: balance }, 400);
+  }
+  const demo = account.demo;
+  const keyed = await keyedCallback(key);
+  // Manual game amounts are website wallet units, not an FX instruction. The
+  // supplied game labels its values INR, so do not let that label change BDT logs.
+  const currency = "BDT";
+  let result: unknown;
+  let rpcError: { message?: string } | null = null;
+
+  if (demo || keyed) {
+    const response = await supabaseAdmin.rpc("settle_manual_game_event", {
+      p_uid: claims.id, p_serial: serial, p_game_code: launch.gameId, p_round: d.game_round ?? "",
+      p_bet: amounts.bet, p_win: amounts.win, p_currency: currency, p_demo_only: demo && !keyed,
+    });
+    result = response.data;
+    rpcError = response.error;
+  } else {
+    // A browser-visible launch token and a public crash point are not proof of
+    // a real game-server event. Never use them to move a real member's money.
     return reply({ code: 1, msg: "Wallet settlement requires verified provider authentication", balance, credit_amount: balance }, 503);
   }
-  return reply({ code: 0, msg: "Success", balance, credit_amount: balance });
+
+  if (rpcError) {
+    console.error("[game-callback] manual settlement failed", rpcError.message ?? "database error");
+    return reply({ code: 1, msg: "Transaction failed, retry", balance, credit_amount: balance }, 500);
+  }
+  return settlementReply(result) ?? reply({ code: 1, msg: "Transaction failed, retry", balance, credit_amount: balance }, 500);
 }
 
-/** Signed game-server events may move money; everything else stays read-only. */
+/** Signed game-server events may move money; everything else uses the compatible callback above. */
 export async function handleManualGameRequest(request: Request) {
   if (request.headers.has("x-game-signature")) {
     const { handleSignedGameRound } = await import("./game-settlement.server");
@@ -84,8 +170,6 @@ export const handleGameCallback = handleManualGameCallback;
 /** API provider events require their own verified contract, not a player capability. */
 export async function handleApiGameCallback(payload: unknown) {
   const parsed = schema.safeParse(payload);
-  // Do not invoke the manual verifier or query any account on this path.
-  // No provider-specific callback authentication contract is configured yet.
   return Response.json({
     ok: false,
     code: 1,
@@ -114,8 +198,6 @@ export async function readCallbackPayload(request: Request) {
       if (type.includes("multipart/form-data")) {
         body = Object.fromEntries((await request.formData()).entries());
       } else {
-        // Consume the body once. PHP clients may send JSON as text/plain or
-        // without a Content-Type; formData() would consume and lose it.
         const text = await request.text();
         if (text.trim()) {
           body = type.includes("application/x-www-form-urlencoded")

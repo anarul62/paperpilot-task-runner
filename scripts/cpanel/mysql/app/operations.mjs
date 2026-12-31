@@ -1,6 +1,6 @@
 import { isDuplicate, records } from "../database.mjs";
 import { memberRewards } from "./rewards.mjs";
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { insertRow, oneOf, rowsOf, scalar, updateRow, updateWhere } from "./store.mjs";
 import { isoNow, ms, RuleError, tableOf, toSqlTime } from "./values.mjs";
 
@@ -48,6 +48,46 @@ const customTask = (task, channel, free) => ({
 
 const isMoney = (value) => typeof value === "number" && Number.isFinite(value) && value >= 0 && value === Math.round(value * 100) / 100;
 
+
+/** Shared manual-game transaction: the serial is the durable idempotency key. */
+async function settleManualGameEvent(connection, input) {
+  const uid = input.p_uid;
+  const serial = input.p_serial;
+  const game = input.p_game_code;
+  const round = input.p_round ?? "";
+  const bet = input.p_bet;
+  const win = input.p_win;
+  const currency = String(input.p_currency || "BDT").toUpperCase();
+  if (!uid || !serial || !game || !isMoney(bet) || !isMoney(win) || bet + win === 0) return { result: "invalid" };
+  const account = await oneOf(connection, "app_accounts", "uid=?", [uid], "FOR UPDATE");
+  if (!account?.user_id) return { result: "no_account" };
+  const before = Math.round(Number(account.balance) * 100) / 100;
+  if (input.p_demo_only && !account.demo) return { result: "key_required", balance: before };
+  const previous = await oneOf(connection, "game_bet_logs", "serial_number=?", [serial], "FOR UPDATE");
+  if (previous) {
+    const same = previous.user_id === account.user_id && previous.game_code === game
+      && Number(previous.bet_amount) === bet && Number(previous.win_amount) === win;
+    return { result: same ? "duplicate" : "conflict", balance: before };
+  }
+  if (bet > before) return { result: "insufficient", balance: before };
+  const after = Math.round((before - bet + win) * 100) / 100;
+  await insertRow(connection, "game_bet_logs", {
+    id: randomUUID(), user_id: account.user_id, phone: account.phone ?? "", game_code: game,
+    bet_amount: bet, win_amount: win, profit_loss: Math.round((win - bet) * 100) / 100,
+    balance_before: before, balance_after: after, serial_number: serial, game_round: round, currency_code: currency,
+  });
+  await connection.execute("UPDATE app_accounts SET balance=?,updated_at=? WHERE id=?", [String(after), toSqlTime(isoNow()), account.id]);
+  if (bet > 0) {
+    const category = await scalar(connection, `SELECT c.category FROM site_games g JOIN turnover_contributions c ON c.category=LOWER(g.category)
+      WHERE g.game_id=? LIMIT 1`, [game]) ?? (await oneOf(connection, "turnover_contributions", "category='other'"))?.category;
+    if (category) await insertRow(connection, "verified_turnover_events", {
+      user_id: account.user_id, provider: "manual-game", event_id: `${game}:${serial}`,
+      category, stake: bet, currency_code: currency, occurred_at: isoNow(),
+    });
+  }
+  return { result: "settled", balance: after };
+}
+
 /** Trusted server operations; callers have already checked the panel session or provider signature. */
 export const serverOperations = {
   /** The only place a paid deposit reaches a wallet: one locked transaction, credited once. */
@@ -75,8 +115,9 @@ export const serverOperations = {
     const before = Math.round(Number(account.balance) * 100) / 100;
     if (account.demo) return { result: "demo_account", balance: before };
     const id = createHash("md5").update(`${game}:${serial}`).digest("hex").replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, "$1-$2-$3-$4-$5");
-    const log = await oneOf(connection, "game_bet_logs", "id=?", [id], "FOR UPDATE");
-    if (log) return { result: log.user_id === userId && log.bet_amount === bet && log.win_amount === win ? "duplicate" : "conflict", balance: before };
+    const log = await oneOf(connection, "game_bet_logs", "serial_number=?", [serial], "FOR UPDATE")
+      ?? await oneOf(connection, "game_bet_logs", "id=?", [id], "FOR UPDATE");
+    if (log) return { result: log.user_id === userId && log.game_code === game && log.bet_amount === bet && log.win_amount === win ? "duplicate" : "conflict", balance: before };
     if (bet > before) return { result: "insufficient", balance: before };
     const after = Math.round((before - bet + win) * 100) / 100;
     await insertRow(connection, "game_bet_logs", { id, user_id: userId, phone: account.phone ?? "", game_code: game, bet_amount: bet, win_amount: win,
@@ -89,6 +130,43 @@ export const serverOperations = {
         category, stake: bet, currency_code: "BDT", occurred_at: isoNow() });
     }
     return { result: "settled", balance: after };
+  },
+
+  /** Demo/keyed manual-game event; public browser events remain rejected. */
+  async settle_manual_game_event({ connection }, input) {
+    return settleManualGameEvent(connection, input);
+  },
+
+  /** Reserved for verified server-side Aviator rounds; public data alone is not authority. */
+  async settle_verified_round_event({ connection }, input) {
+    const serial = input.p_serial;
+    const game = input.p_game_code;
+    const rounds = input.p_rounds;
+    const bet = input.p_bet;
+    const win = input.p_win;
+    const maxMultiplier = Number(input.p_max_multiplier);
+    if (!serial || !game || !Array.isArray(rounds) || rounds.length === 0 || !isMoney(bet) || !isMoney(win)
+      || bet + win === 0 || (bet > 0 && win > 0) || (win > 0 && (!Number.isFinite(maxMultiplier) || maxMultiplier < 1))) {
+      return { result: "invalid" };
+    }
+    const account = await oneOf(connection, "app_accounts", "uid=?", [input.p_uid], "FOR UPDATE");
+    if (!account?.user_id) return { result: "no_account" };
+    let betId = null;
+    if (win > 0 && !await oneOf(connection, "game_bet_logs", "serial_number=?", [serial])) {
+      const placeholders = rounds.map(() => "?").join(",");
+      const candidates = await rowsOf(connection, "game_bet_logs",
+        `user_id=? AND game_code=? AND game_round IN (${placeholders}) AND bet_amount>0 AND win_amount=0
+         AND ROUND(bet_amount*?,2)+0.01>=? AND NOT EXISTS (SELECT 1 FROM manual_game_bet_claims c WHERE c.bet_id=game_bet_logs.id)`,
+        [account.user_id, game, ...rounds, maxMultiplier, win], "ORDER BY bet_amount,created_at LIMIT 1 FOR UPDATE");
+      if (candidates.length === 0) return { result: "unverified", balance: Number(account.balance) };
+      betId = candidates[0].id;
+    }
+    const result = await settleManualGameEvent(connection, {
+      p_uid: input.p_uid, p_serial: serial, p_game_code: game, p_round: rounds[0], p_bet: bet,
+      p_win: win, p_currency: input.p_currency, p_demo_only: false,
+    });
+    if (betId && result.result === "settled") await insertRow(connection, "manual_game_bet_claims", { bet_id: betId, win_serial: serial });
+    return result;
   },
 
   async support_post_message({ connection }, input) {

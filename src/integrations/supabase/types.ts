@@ -420,6 +420,52 @@ export type Database = {
         }
         Relationships: []
       }
+      manual_game_bet_claims: {
+        Row: {
+          bet_id: string
+          created_at: string
+          win_serial: string
+        }
+        ComputedFields: never
+        Insert: {
+          bet_id: string
+          created_at?: string
+          win_serial: string
+        }
+        Update: {
+          bet_id?: string
+          created_at?: string
+          win_serial?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "manual_game_bet_claims_bet_id_fkey"
+            columns: ["bet_id"]
+            isOneToOne: true
+            referencedRelation: "game_bet_logs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      manual_game_callback_settings: {
+        Row: {
+          id: string
+          key_hash: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          key_hash: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          key_hash?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       member_app_downloads: {
         Row: {
           created_at: string
@@ -1932,6 +1978,32 @@ export type Database = {
           p_serial: string
           p_uid: string
           p_user_id: string
+          p_win: number
+        }
+        Returns: Json
+      }
+      settle_manual_game_event: {
+        Args: {
+          p_bet: number
+          p_currency: string
+          p_demo_only: boolean
+          p_game_code: string
+          p_round: string
+          p_serial: string
+          p_uid: string
+          p_win: number
+        }
+        Returns: Json
+      }
+      settle_verified_round_event: {
+        Args: {
+          p_bet: number
+          p_currency: string
+          p_game_code: string
+          p_max_multiplier: number
+          p_rounds: string[]
+          p_serial: string
+          p_uid: string
           p_win: number
         }
         Returns: Json

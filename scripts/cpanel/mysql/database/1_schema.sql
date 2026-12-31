@@ -174,12 +174,28 @@ CREATE TABLE IF NOT EXISTS `game_bet_logs` (
   `id` VARCHAR(36) NOT NULL,
   `phone` MEDIUMTEXT NOT NULL,
   `profit_loss` DECIMAL(24,6) NOT NULL,
-  `serial_number` MEDIUMTEXT NULL,
+  `serial_number` VARCHAR(191) NULL,
   `user_id` VARCHAR(36) NOT NULL,
   `win_amount` DECIMAL(24,6) NOT NULL,
   PRIMARY KEY (`id`),
   KEY game_bet_logs_created_idx (`created_at`),
-  KEY game_bet_logs_user_idx (`user_id`)
+  KEY game_bet_logs_user_idx (`user_id`),
+  UNIQUE KEY game_bet_logs_serial_key (`serial_number`),
+  KEY game_bet_logs_user_round_idx (`user_id`,`game_round`(191))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin ROW_FORMAT=DYNAMIC;
+CREATE TABLE IF NOT EXISTS `manual_game_callback_settings` (
+  `id` VARCHAR(191) NOT NULL,
+  `key_hash` CHAR(64) NOT NULL,
+  `updated_at` DATETIME(6) NOT NULL,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin ROW_FORMAT=DYNAMIC;
+CREATE TABLE IF NOT EXISTS `manual_game_bet_claims` (
+  `bet_id` VARCHAR(36) NOT NULL,
+  `win_serial` VARCHAR(191) NOT NULL,
+  `created_at` DATETIME(6) NOT NULL,
+  PRIMARY KEY (`bet_id`),
+  UNIQUE KEY manual_game_bet_claims_win_serial_key (`win_serial`),
+  CONSTRAINT manual_game_bet_claims_bet_fk FOREIGN KEY (`bet_id`) REFERENCES `game_bet_logs` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin ROW_FORMAT=DYNAMIC;
 CREATE TABLE IF NOT EXISTS `member_app_downloads` (
   `created_at` DATETIME(6) NOT NULL,

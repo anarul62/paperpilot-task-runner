@@ -2,20 +2,37 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createManualBalanceLaunch, verifyManualBalanceToken } from "./manual-game-balance.server";
 import { applyGameCallback } from "./game-launch.server";
 
-const state = vi.hoisted(() => ({ filters: [] as [string, string][], reads: 0, error: false }));
+const state = vi.hoisted(() => ({
+  filters: [] as [string, string][], reads: 0, error: false, demo: false, keyHash: "",
+  rpcCalls: Array<{ name: string; args: Record<string, unknown> }>(),
+}));
+vi.mock("./aviator-round.server", () => ({
+  checkAviatorRound: vi.fn(async () => ({ rounds: ["round-1"], maxMultiplier: 1.05 })),
+}));
 vi.mock("@/integrations/supabase/client.server", () => ({ supabaseAdmin: {
-  from: () => {
+  from: (table: string) => {
     state.reads += 1;
     const query = { select: () => query, eq: (name: string, value: string) => { state.filters.push([name, value]); return query; },
-      maybeSingle: async () => ({ data: { uid: "1000001", balance: 42.75 }, error: state.error ? new Error("read failed") : null }) };
+      maybeSingle: async () => table === "manual_game_callback_settings"
+        ? { data: state.keyHash ? { key_hash: state.keyHash } : null, error: null }
+        : { data: { uid: "1000001", balance: 42.75, demo: state.demo }, error: state.error ? new Error("read failed") : null } };
     return query;
   },
+  rpc: async (name: string, args: Record<string, unknown>) => {
+    state.rpcCalls.push({ name, args });
+    return { data: { result: "settled", balance: 32.75 }, error: null };
+  },
 } }));
+import { checkAviatorRound } from "./aviator-round.server";
 import { handleApiGameCallback, handleGameCallback, handleManualGameCallback, readCallbackPayload } from "./game-callback.server";
 const account = { uid: "1000001", balance: 42.75 };
 async function launch() { return new URL(await createManualBalanceLaunch("https://game.example/?lang=en", account, "https://site.example", "800", "owner-id")); }
 async function token() { return (await launch()).searchParams.get("token") ?? ""; }
-beforeEach(() => { vi.stubEnv("GAME_TOKEN_SECRET", "test-signing-key-not-a-real-key"); state.filters = []; state.reads = 0; state.error = false; });
+beforeEach(() => {
+  vi.stubEnv("GAME_TOKEN_SECRET", "test-signing-key-not-a-real-key");
+  state.filters = []; state.reads = 0; state.error = false; state.demo = false; state.keyHash = ""; state.rpcCalls = [];
+  vi.mocked(checkAviatorRound).mockClear();
+});
 afterEach(() => { vi.unstubAllEnvs(); vi.useRealTimers(); });
 describe("PHP-compatible read-only game balance handshake", () => {
   it("keeps the compatibility entry on the manual handler", () => {
@@ -57,6 +74,40 @@ describe("PHP-compatible read-only game balance handshake", () => {
     expect(response.headers.get("Cache-Control")).toBe("no-store");
     expect(state.filters).toEqual([["user_id", "owner-id"], ["uid", "1000001"]]);
   });
+  it("rejects a real-member PHP money event without a game-server key", async () => {
+    const url = await launch();
+    const callback = url.searchParams.get("callback_url") ?? "";
+    const send = async (body: Record<string, unknown>) => handleGameCallback(await readCallbackPayload(new Request(callback, {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+    })));
+    const bet = await send({ member_account: 1000001, game_uid: "aviator", bet_amount: 10, win_amount: 0, serial_number: "bet-1", game_round: "round-1", currency_code: "BDT" });
+    expect(bet.status).toBe(503);
+    expect(await bet.json()).toMatchObject({ code: 1, balance: 42.75 });
+    expect(state.rpcCalls).toHaveLength(0);
+  });
+  it("does not use a public round as wallet authority", async () => {
+    vi.mocked(checkAviatorRound).mockResolvedValueOnce(null);
+    const url = await launch();
+    const callback = url.searchParams.get("callback_url") ?? "";
+    const request = new Request(callback, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ member_account: 1000001, bet_amount: 10, win_amount: 0, serial_number: "bet-2", game_round: "round-1" }) });
+    const response = await handleGameCallback(await readCallbackPayload(request));
+    expect(response.status).toBe(503);
+    expect(state.rpcCalls).toHaveLength(0);
+    expect(checkAviatorRound).not.toHaveBeenCalled();
+  });
+  it("uses the demo or configured keyed path without trusting an absolute balance", async () => {
+    state.demo = true;
+    const demo = await handleGameCallback({ token: await token(), member_account: 1000001, serial_number: "demo-1", bet_amount: 1, win_amount: 0 });
+    expect(demo.status).toBe(200);
+    expect(state.rpcCalls[0]?.args).toMatchObject({ p_demo_only: true });
+    state.demo = false;
+    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("configured-key"));
+    state.keyHash = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+    const keyed = await handleGameCallback({ token: await token(), member_account: 1000001, serial_number: "keyed-1", key: "configured-key", bet_amount: 1, win_amount: 0 });
+    expect(keyed.status).toBe(200);
+    expect(state.rpcCalls[1]?.name).toBe("settle_manual_game_event");
+    expect(state.rpcCalls[1]?.args).toMatchObject({ p_demo_only: false });
+  });
   it.each(["", "not.a.jwt", "%%%.$.$"])("rejects unsigned or malformed requests before reading private data: %s", async (value) => {
     expect((await handleGameCallback({ token: value, member_account: account.uid })).status).toBe(401);
     expect(state.reads).toBe(0);
@@ -75,15 +126,26 @@ describe("PHP-compatible read-only game balance handshake", () => {
     const value = await token(); const parts = value.split(".");
     expect(await verifyManualBalanceToken(`${parts[0]}.${parts[1]}.invalid`)).toBeNull();
   });
-  it.each([{ bet_amount: 1 }, { win_amount: 2 }, { balance: 1000 }, { amount: 50 }, { bet: -5 }])("never turns a balance token into wallet authority: %j", async (changes) => {
+  it.each([{ balance: 1000 }, { amount: 50 }])("never accepts an absolute wallet value: %j", async (changes) => {
     const response = await handleGameCallback({ token: await token(), ...changes });
-    expect(response.status).toBe(503);
+    expect(response.status).toBe(400);
     expect(await response.json()).toMatchObject({ code: 1, balance: 42.75, credit_amount: 42.75 });
     expect(state.filters).toEqual([["user_id", "owner-id"], ["uid", "1000001"]]);
   });
-  it("rejects a nonzero alias even if the primary bet field is zero", async () => {
-    const response = await handleGameCallback({ token: await token(), bet_amount: 0, bet: 10, win_amount: 0 });
+  it.each([{ bet_amount: 1 }, { win_amount: 2 }])("requires a verifiable round for a money event: %j", async (changes) => {
+    const response = await handleGameCallback({ token: await token(), serial_number: `event-${JSON.stringify(changes)}`, ...changes });
     expect(response.status).toBe(503);
+    expect(await response.json()).toMatchObject({ code: 1, balance: 42.75, credit_amount: 42.75 });
+  });
+  it("rejects a negative or conflicting money event", async () => {
+    const negative = await handleGameCallback({ token: await token(), serial_number: "negative", bet: -5 });
+    expect(negative.status).toBe(400);
+    const conflicting = await handleGameCallback({ token: await token(), serial_number: "conflict", bet_amount: 1, bet: 2 });
+    expect(conflicting.status).toBe(400);
+  });
+  it("rejects conflicting nonzero aliases even if the primary bet field is zero", async () => {
+    const response = await handleGameCallback({ token: await token(), serial_number: "alias", bet_amount: 0, bet: 10, win_amount: 0 });
+    expect(response.status).toBe(400);
     expect(await response.json()).toMatchObject({ code: 1, balance: 42.75 });
   });
   it.each(["text/plain", "application/json", ""])("reads PHP JSON without losing the body: %s", async (type) => {

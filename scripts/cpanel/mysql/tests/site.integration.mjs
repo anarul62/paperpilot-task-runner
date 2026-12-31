@@ -31,6 +31,8 @@ const settings = async (patch) => ok(await admin.rpc("save_reward_control", { p_
 const claim = (user, input = {}) => user.client.rpc("claim_reward", { p_reward_type: "egg", p_request_id: randomUUID(), ...input });
 
 const play = (who, serial, bet, win) => admin.rpc("settle_game_round", { p_user_id: who.id, p_uid: who.uid, p_game_code: "802", p_serial: serial, p_bet: bet, p_win: win }).then(ok);
+const manualPlay = (who, serial, bet, win, demoOnly = false) => admin.rpc("settle_manual_game_event", { p_uid: who.uid, p_serial: serial, p_game_code: "802", p_round: "", p_bet: bet, p_win: win, p_currency: "BDT", p_demo_only: demoOnly }).then(ok);
+const verifiedPlay = (who, serial, bet, win, round) => admin.rpc("settle_verified_round_event", { p_uid: who.uid, p_serial: serial, p_game_code: "802", p_rounds: [round], p_bet: bet, p_win: win, p_currency: "BDT", p_max_multiplier: 1.05 }).then(ok);
 
 const call = (action, body, headers = {}) => auth(new Request(`https://shop.test/api/local/auth/${action}`, { method: body ? "POST" : "GET",
   headers: { ...(body ? { "content-type": "application/json", origin: "https://shop.test" } : {}), ...headers }, ...(body ? { body: JSON.stringify(body) } : {}) }));
@@ -71,6 +73,18 @@ test("a signed game round changes the wallet once and never below zero", async (
   assert.equal(await balance(user.id), 115.5);
   assert.equal(await balance(other.id), 100);
   refused(await user.client.rpc("settle_game_round", {}), /permission denied/);
+});
+
+test("manual keyed and verified-round events settle once with a claimed bet", async () => {
+  const [user, demo] = [await member({ balance: 100 }), await member({ balance: 20, demo: true })];
+  const round = `R${randomUUID()}`;
+  assert.deepEqual(await verifiedPlay(user, `bet-${round}`, 10, 0, round), { result: "settled", balance: 90 });
+  assert.deepEqual(await verifiedPlay(user, `win-${round}`, 0, 10.5, round), { result: "settled", balance: 100.5 });
+  assert.deepEqual(await verifiedPlay(user, `win-${round}`, 0, 10.5, round), { result: "duplicate", balance: 100.5 });
+  assert.equal((await verifiedPlay(user, `excess-${round}`, 0, 1000, round)).result, "unverified");
+  assert.equal((await manualPlay(demo, `demo-${round}`, 2, 0, true)).result, "settled");
+  assert.equal(await balance(demo.id), 18);
+  refused(await user.client.rpc("settle_manual_game_event", {}), /permission denied/);
 });
 
 test("a reward pays once per request and respects the daily limit under concurrency", async () => {

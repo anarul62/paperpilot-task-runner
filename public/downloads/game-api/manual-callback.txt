@@ -1,0 +1,37 @@
+<?php
+/**
+ * Runs on the GAME'S SERVER only. Keep MANUAL_GAME_CALLBACK_KEY in the
+ * server environment; never put it in browser JavaScript or the game bundle.
+ * The launch URL supplies callback_url with its scoped token in the query.
+ */
+const ALLOWED_CALLBACK_HOST = 'your-site.example';
+
+function sendManualGameEvent(string $callbackUrl, string $member, string $serial, float $bet, float $win, string $round): array {
+    $url = parse_url($callbackUrl);
+    if (($url['scheme'] ?? '') !== 'https' || ($url['host'] ?? '') !== ALLOWED_CALLBACK_HOST) {
+        throw new RuntimeException('Callback address is not allowed');
+    }
+    $key = getenv('MANUAL_GAME_CALLBACK_KEY');
+    if (!$key || strlen($key) < 32) throw new RuntimeException('MANUAL_GAME_CALLBACK_KEY is not set');
+    $body = json_encode([
+        'key' => $key,
+        'member_account' => $member,
+        'serial_number' => $serial,
+        'bet_amount' => number_format($bet, 2, '.', ''),
+        'win_amount' => number_format($win, 2, '.', ''),
+        'game_round' => $round,
+        'currency_code' => 'BDT',
+    ]);
+    $curl = curl_init($callbackUrl);
+    curl_setopt_array($curl, [
+        CURLOPT_POST => true,
+        CURLOPT_POSTFIELDS => $body,
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_TIMEOUT => 15,
+        CURLOPT_HTTPHEADER => ['Content-Type: application/json'],
+    ]);
+    $reply = json_decode((string) curl_exec($curl), true);
+    curl_close($curl);
+    if (!is_array($reply)) throw new RuntimeException('No reply; retry with the same serial number');
+    return $reply; // code 0 = saved; balance = the member's new balance
+}

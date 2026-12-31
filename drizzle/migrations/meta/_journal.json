@@ -239,6 +239,20 @@
       "when": 1798713115068,
       "tag": "0033_settle_signed_game_rounds",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1798722179778,
+      "tag": "0034_add_manual_game_callback_settlement",
+      "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1798722551603,
+      "tag": "0035_dedupe_signed_game_round_serials",
+      "breakpoints": true
     }
   ]
 }

@@ -37,7 +37,8 @@ SSL চালু থাকা **বাধ্যতামূলক**; https ছ�
 - Google লগইন, SMS দিয়ে পাসওয়ার্ড উদ্ধার, ইমেইল ও Search Console রিপোর্ট এই সংস্করণে নেই।
 - পেমেন্ট গেটওয়ের কী নিরাপত্তার জন্য বাদ; অ্যাডমিন প্যানেল থেকে নতুন করে দিন এবং গেটওয়েতে নতুন কলব্যাক ঠিকানা বসান।
 - API গেমের win/loss সেটেলমেন্ট আগের মতোই বন্ধ, প্রদানকারীর যাচাইকৃত তথ্য লাগবে।
-- Manual গেমের বাজি/জয় ওয়ালেটে বসাতে `.env`-এ `GAME_CALLBACK_SECRET` দিন এবং গেমের সার্ভারে একই কী দিয়ে কলব্যাক স্বাক্ষর করুন; নমুনা: `/downloads/game-api/signed-callback.txt`। স্বাক্ষর ছাড়া কলব্যাক শুধু ব্যালেন্স দেখে।
+- Manual গেমের বাজি/জয় ওয়ালেটে বসাতে `.env`-এ `GAME_CALLBACK_SECRET` দিন এবং গেমের সার্ভারে একই কী দিয়ে কলব্যাক স্বাক্ষর করুন; নমুনা: `/downloads/game-api/signed-callback.txt`। অথবা Admin → Game API Developer Documentation → Manual game callback key-এ গোপন key সংরক্ষণ করে গেমের সার্ভারে `MANUAL_GAME_CALLBACK_KEY` হিসেবে দিন; নমুনা: `/downloads/game-api/manual-callback.txt`। আসল সদস্যের key/signature ছাড়া কলব্যাক শুধু ব্যালেন্স দেখে।
+- এই settlement পরিবর্তন পুরনো 3.2 ZIP-এ নেই। নতুন ZIP-এ `database/4_manual_game.sql` থাকবে; আপডেটের আগে MySQL backup নিন এবং পুরনো `.env` ও `storage` রাখুন।
 
 ## সোর্স কোড (VS Code) — ঐচ্ছিক
 আলাদা `source` ZIP-এ সম্পূর্ণ কোড আছে। Node.js 22 দিয়ে: `npm install`, তারপর `npm run build`। তৈরি `website` ফোল্ডারটি উপরের নিয়মে আপলোড করুন (নিজের `.env` ও `storage` রেখে)।
