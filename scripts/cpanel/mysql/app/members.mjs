@@ -25,6 +25,14 @@ function checkPassword(password) {
   try { validatePassword(password); } catch { throw new MemberError("Password should be at least 6 characters"); }
 }
 
+async function openSession(connection, userId, version) {
+  const token = randomBytes(32).toString("hex");
+  await connection.execute("DELETE FROM rdx_member_sessions WHERE expires_at<=?", [toSqlTime(isoNow())]);
+  await connection.execute("INSERT INTO rdx_member_sessions(token_hash,user_id,session_version,expires_at) VALUES (?,?,?,?)",
+    [digest(token), userId, version, later(SESSION_SECONDS)]);
+  return token;
+}
+
 export function memberAccounts(db) {
   /** Counted in the database before the password check, so restarts and extra processes cannot reset it. */
   async function takeAttempt(name, maximum, seconds) {
@@ -38,14 +46,6 @@ export function memberAccounts(db) {
     });
     if (attempts > maximum) throw new MemberError("Too many attempts. Try again later.", 429);
     return key;
-  }
-
-  async function openSession(connection, userId, version) {
-    const token = randomBytes(32).toString("hex");
-    await connection.execute("DELETE FROM rdx_member_sessions WHERE expires_at<=?", [toSqlTime(isoNow())]);
-    await connection.execute("INSERT INTO rdx_member_sessions(token_hash,user_id,session_version,expires_at) VALUES (?,?,?,?)",
-      [digest(token), userId, version, later(SESSION_SECONDS)]);
-    return token;
   }
 
   async function check(login, password, address) {
@@ -116,10 +116,11 @@ function publicUser(member) {
 }
 export const memberUser = publicUser;
 
+const answer = (body, status = 200, cookie) => Response.json(body, { status, headers: { "cache-control": "no-store", ...(cookie ? { "set-cookie": cookie } : {}) } });
+const setCookie = (token, age = SESSION_SECONDS) => `${COOKIE}=${token}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${age}`;
+
 /** /api/local/auth/<action>: same-site JSON only, with an HttpOnly session cookie. */
 export function memberAuthHandler(accounts, dataFor) {
-  const answer = (body, status = 200, cookie) => Response.json(body, { status, headers: { "cache-control": "no-store", ...(cookie ? { "set-cookie": cookie } : {}) } });
-  const setCookie = (token, age = SESSION_SECONDS) => `${COOKIE}=${token}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${age}`;
   return async (request) => {
     const url = new URL(request.url);
     const action = url.pathname.split("/").at(-1);

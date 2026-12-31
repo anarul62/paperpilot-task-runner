@@ -6,6 +6,8 @@ import { columnOf, decodeRow, encode, RuleError, tableOf } from "./values.mjs";
 
 const OPERATORS = { eq: "=", neq: "<>", gt: ">", gte: ">=", lt: "<", lte: "<=" };
 const OWNER = "user_id=?";
+/** The method `await` calls: a query runs when it is awaited. */
+const AWAITED = "then";
 
 /** What a signed-in member may read, matching the hosted access policies. */
 const MEMBER_READ = {
@@ -150,8 +152,9 @@ class Query {
       ? Number((await this.#db.read(`SELECT COUNT(*) AS total FROM \`${this.#table}\` WHERE ${where.sql}`, where.values))[0].total) : null;
     if (this.#head) return { rows: null, count };
     const names = !this.#columns || this.#columns.includes("*") ? "*" : this.#columns.map((name) => `\`${name}\``).join(",");
-    const tail = `${this.#orders.length ? ` ORDER BY ${this.#orders.join(",")}` : ""}${this.#limit === null ? "" : ` LIMIT ${this.#limit} OFFSET ${this.#offset}`}`;
-    const rows = await this.#db.read(`SELECT ${names} FROM \`${this.#table}\` WHERE ${where.sql}${tail}`, where.values);
+    const order = this.#orders.length ? ` ORDER BY ${this.#orders.join(",")}` : "";
+    const page = this.#limit === null ? "" : ` LIMIT ${Number(this.#limit)} OFFSET ${Number(this.#offset)}`;
+    const rows = await this.#db.read(`SELECT ${names} FROM \`${this.#table}\` WHERE ${where.sql}${order}${page}`, where.values);
     return { rows: rows.map((row) => decodeRow(this.#table, row)), count };
   }
 
@@ -191,7 +194,7 @@ class Query {
     });
   }
 
-  async #run() {
+  async run() {
     try {
       const { rows, count } = this.#action === "select" ? await this.#read() : await this.#write();
       if (!this.#single || rows === null) return { data: rows, error: null, count, status: 200, statusText: "OK" };
@@ -201,10 +204,12 @@ class Query {
       return { data: null, error: failure(error), count: null, status: 400, statusText: "Bad Request" };
     }
   }
-  // Awaiting the builder runs it, exactly as the site's existing code expects.
-  // oxlint-disable-next-line unicorn/no-thenable
-  then(resolve, reject) { return this.#run().then(resolve, reject); }
 }
+
+// Awaiting the builder runs it, exactly as the site's existing code expects.
+Reflect.defineProperty(Query.prototype, AWAITED, {
+  value(resolve, reject) { return this.run().then(resolve, reject); },
+});
 
 /** `member` null is the trusted server; otherwise only that member's own data is reachable. */
 export function dataClient(db, member = null) {

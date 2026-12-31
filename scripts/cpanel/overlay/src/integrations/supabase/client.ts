@@ -41,7 +41,16 @@ async function change(action: string, body: unknown, event: AuthEvent) {
   return { data: { user, session }, error: null };
 }
 
-const smsUnavailable = () => Promise.resolve({ error: new Error("sms is not available") });
+type Failure = Promise<{ error: Error | null }>;
+const noSms = () => Promise.resolve({ error: new Error("sms is not available") });
+const signInWithOtp: (input: { phone: string; options?: { shouldCreateUser: boolean } }) => Failure = noSms;
+const verifyOtp: (input: { phone: string; token: string; type: "sms" }) => Failure = noSms;
+/** Only the member's own nickname and wallet can be saved; the server finds the member and checks again. */
+type ProfileTable = { update: (patch: Record<string, unknown>) => { eq: (column: "user_id", userId: string) => Failure } };
+const profileTable: ProfileTable = {
+  update: (patch) => ({ eq: async () => ({ error: (await call("profile", { patch })).error }) }),
+};
+const from: (table: "app_accounts") => ProfileTable = () => profileTable;
 type Credentials = { email: string; password: string };
 
 export const supabase = {
@@ -55,19 +64,14 @@ export const supabase = {
     signUp: (input: Credentials) => change("signup", input, "SIGNED_IN"),
     signOut: () => change("signout", {}, "SIGNED_OUT"),
     updateUser: (input: { password: string; currentPassword?: string }) => change("password", input, "USER_UPDATED"),
-    signInWithOtp: (_input: { phone: string; options?: { shouldCreateUser: boolean } }) => smsUnavailable(),
-    verifyOtp: (_input: { phone: string; token: string; type: "sms" }) => smsUnavailable(),
+    signInWithOtp,
+    verifyOtp,
     onAuthStateChange(listener: Listener) {
       listeners.add(listener);
       return { data: { subscription: { unsubscribe: () => { listeners.delete(listener); } } } };
     },
   },
-  /** Only the member's own nickname and wallet can be saved from the browser; the server checks again. */
-  from: (_table: "app_accounts") => ({
-    update: (patch: Record<string, unknown>) => ({
-      eq: async (_column: "user_id", _userId: string) => ({ error: (await call("profile", { patch })).error }),
-    }),
-  }),
+  from,
   storage: {
     from: (bucket: string) => ({
       async uploadToSignedUrl(path: string, token: string, file: Blob, options: { contentType: string }) {

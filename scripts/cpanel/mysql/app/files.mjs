@@ -6,6 +6,9 @@ const TYPES = { png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", webp: "
 const BUCKETS = ["support-images", "site-branding", "app-downloads"];
 const UPLOAD_BYTES = 5 * 1024 * 1024;
 
+const typeOf = (name) => TYPES[path.extname(name).slice(1).toLowerCase()] ?? "application/octet-stream";
+const refuse = (status) => new Response("Not available", { status, headers: { "cache-control": "no-store" } });
+
 /** Private files kept beside the application, outside every public folder. */
 export function fileStore(root, secret) {
   const sign = (action, bucket, name, expires) => createHmac("sha256", secret).update(`${action}\n${bucket}\n${name}\n${expires}`).digest("base64url");
@@ -18,7 +21,6 @@ export function fileStore(root, secret) {
     if (!BUCKETS.includes(bucket) || !/^[A-Za-z0-9_-]+(?:[/.][A-Za-z0-9_-]+)*$/.test(name)) throw new Error("Invalid file name");
     return path.join(root, bucket, name);
   }
-  const typeOf = (name) => TYPES[path.extname(name).slice(1).toLowerCase()] ?? "application/octet-stream";
   async function save(bucket, name, bytes, overwrite) {
     const target = locate(bucket, name);
     await mkdir(path.dirname(target), { recursive: true, mode: 0o700 });
@@ -49,7 +51,6 @@ export function fileStore(root, secret) {
     const url = new URL(request.url);
     const [bucket = "", ...rest] = decodeURIComponent(url.pathname.replace(/^\/api\/local\/files\//, "")).split("/");
     const name = rest.join("/");
-    const refuse = (status) => new Response("Not available", { status, headers: { "cache-control": "no-store" } });
     if (request.method === "GET") {
       if (!valid("read", bucket, name, url.searchParams.get("expires"), url.searchParams.get("signature"))) return refuse(403);
       const { data } = await from(bucket).download(name);

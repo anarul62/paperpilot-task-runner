@@ -30,6 +30,9 @@ const settings = async (patch) => ok(await admin.rpc("save_reward_control", { p_
   winning_probability: 100, individual_reward: 25, task_required: false, bonus_turnover_multiplier: 0, expires_at: null, ...patch } }));
 const claim = (user, input = {}) => user.client.rpc("claim_reward", { p_reward_type: "egg", p_request_id: randomUUID(), ...input });
 
+const call = (action, body, headers = {}) => auth(new Request(`https://shop.test/api/local/auth/${action}`, { method: body ? "POST" : "GET",
+  headers: { ...(body ? { "content-type": "application/json", origin: "https://shop.test" } : {}), ...headers }, ...(body ? { body: JSON.stringify(body) } : {}) }));
+
 before(async () => {
   assert.equal(await installDatabase(db, path.resolve(import.meta.dirname, "../database")), true);
   assert.equal(await installDatabase(db, path.resolve(import.meta.dirname, "../database")), false);
@@ -166,8 +169,6 @@ test("filters, paging, upsert and optimistic updates behave like the hosted data
 });
 
 test("sign-in uses a secure cookie, rejects other sites and ends old sessions on password change", async () => {
-  const call = (action, body, headers = {}) => auth(new Request(`https://shop.test/api/local/auth/${action}`, { method: body ? "POST" : "GET",
-    headers: { ...(body ? { "content-type": "application/json", origin: "https://shop.test" } : {}), ...headers }, ...(body ? { body: JSON.stringify(body) } : {}) }));
   const email = `mobile-880${phone += 1}@app.local`;
   const signedUp = await call("signup", { email, password: "secret-1" });
   assert.equal(signedUp.status, 200);

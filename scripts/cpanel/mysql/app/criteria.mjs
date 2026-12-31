@@ -8,9 +8,9 @@ const number = async (connection, sql, values) => Number(await scalar(connection
 
 export const periodStart = (settings) => (settings.criteria_period === "daily" ? dayStart() : EPOCH);
 
+const clean = (value) => value.toLowerCase().replace(/[^a-z0-9]/g, "");
 export function depositMatches(label, channel) {
   if (!channel) return true;
-  const clean = (value) => value.toLowerCase().replace(/[^a-z0-9]/g, "");
   const wanted = { "sm-bkash": "sendmoneybkash", "sm-nagad": "sendmoneynagad" }[channel] ?? clean(channel);
   return clean(label.split(" · ")[0]) === wanted;
 }
