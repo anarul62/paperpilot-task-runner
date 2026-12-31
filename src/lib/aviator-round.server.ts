@@ -100,7 +100,7 @@ function idsFromSource(source: string): RoundFunctions | null {
   return first && second ? { current: first, history: second } : null;
 }
 
-async function discoverFunctions(origin: string, fetcher: typeof fetch): Promise<RoundFunctions | null> {
+async function discoverFunctions(origin: string, fetcher: typeof fetch): Promise<RoundFunctions | "unsupported" | null> {
   if (new URL(origin).hostname === ROUNDHOUSE_ORIGIN) return { current: ROUNDHOUSE_CURRENT, history: ROUNDHOUSE_HISTORY };
   try {
     const page = await fetcher(origin, { headers: { Accept: "text/html" }, signal: AbortSignal.timeout(5000) });
@@ -108,7 +108,7 @@ async function discoverFunctions(origin: string, fetcher: typeof fetch): Promise
     const html = await page.text();
     if (html.length > 1_000_000) return null;
     const asset = /\/assets\/game\.functions-[A-Za-z0-9_-]+\.js/.exec(html)?.[0];
-    if (!asset) return null;
+    if (!asset) return "unsupported";
     const script = await fetcher(`${origin}${asset}`, { signal: AbortSignal.timeout(5000) });
     if (!script.ok) return null;
     return idsFromSource(await script.text());
@@ -122,6 +122,8 @@ function resultOf(value: unknown) {
 }
 
 /**
+ * "unsupported" means the game has no public round data; null means a lookup
+ * that should have worked failed or the round is unknown.
  * Verifies the round exists on the selected game's public server and returns the
  * largest multiplier that could have been reached. A later win still needs an
  * unpaid bet in this exact round; no absolute balance is accepted.
@@ -131,6 +133,7 @@ export async function checkAviatorRound(gameOrigin: string, gameRound: string, f
   const wanted = gameRound.trim();
   if (!origin || !wanted) return null;
   const functions = await discoverFunctions(origin, fetcher);
+  if (functions === "unsupported") return functions;
   if (!functions) return null;
   const [currentValue, historyValue] = await Promise.all([
     readServerFunction(origin, functions.current, fetcher),

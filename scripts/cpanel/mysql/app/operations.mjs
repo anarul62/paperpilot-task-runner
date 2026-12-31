@@ -132,12 +132,12 @@ export const serverOperations = {
     return { result: "settled", balance: after };
   },
 
-  /** Demo/keyed manual-game event; public browser events remain rejected. */
+  /** Demo, keyed or combined bet/win manual-game event; the callback checks limits first. */
   async settle_manual_game_event({ connection }, input) {
     return settleManualGameEvent(connection, input);
   },
 
-  /** Reserved for verified server-side Aviator rounds; public data alone is not authority. */
+  /** Keyless manual-game event: a win must claim one unpaid bet within the multiplier limit. */
   async settle_verified_round_event({ connection }, input) {
     const serial = input.p_serial;
     const game = input.p_game_code;

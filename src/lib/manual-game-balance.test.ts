@@ -7,7 +7,7 @@ const state = vi.hoisted(() => ({
   rpcCalls: Array<{ name: string; args: Record<string, unknown> }>(),
 }));
 vi.mock("./aviator-round.server", () => ({
-  checkAviatorRound: vi.fn(async () => ({ rounds: ["round-1"], maxMultiplier: 1.05 })),
+  checkAviatorRound: vi.fn<() => Promise<{ rounds: string[]; maxMultiplier: number } | "unsupported" | null>>(async () => ({ rounds: ["round-1"], maxMultiplier: 1.05 })),
 }));
 vi.mock("@/integrations/supabase/client.server", () => ({ supabaseAdmin: {
   from: (table: string) => {
@@ -74,26 +74,35 @@ describe("PHP-compatible read-only game balance handshake", () => {
     expect(response.headers.get("Cache-Control")).toBe("no-store");
     expect(state.filters).toEqual([["user_id", "owner-id"], ["uid", "1000001"]]);
   });
-  it("rejects a real-member PHP money event without a game-server key", async () => {
-    const url = await launch();
-    const callback = url.searchParams.get("callback_url") ?? "";
-    const send = async (body: Record<string, unknown>) => handleGameCallback(await readCallbackPayload(new Request(callback, {
-      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+  const send = async (body: Record<string, unknown>) => {
+    const callback = (await launch()).searchParams.get("callback_url") ?? "";
+    return handleGameCallback(await readCallbackPayload(new Request(callback, {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ member_account: 1000001, ...body }),
     })));
-    const bet = await send({ member_account: 1000001, game_uid: "aviator", bet_amount: 10, win_amount: 0, serial_number: "bet-1", game_round: "round-1", currency_code: "BDT" });
-    expect(bet.status).toBe(503);
-    expect(await bet.json()).toMatchObject({ code: 1, balance: 42.75 });
+  };
+  it("settles a real member's keyless bet and win from the launch token", async () => {
+    const bet = await send({ game_uid: "aviator", bet_amount: 10, win_amount: 0, serial_number: "bet-1", game_round: "round-1" });
+    expect(await bet.json()).toMatchObject({ code: 0, balance: 32.75 });
+    expect(checkAviatorRound).not.toHaveBeenCalled();
+    const win = await send({ bet_amount: 0, win_amount: 10.5, serial_number: "win-1", game_round: "round-1" });
+    expect(await win.json()).toMatchObject({ code: 0 });
+    expect(state.rpcCalls.map((call) => call.name)).toEqual(["settle_verified_round_event", "settle_verified_round_event"]);
+    expect(state.rpcCalls[1]?.args).toMatchObject({ p_uid: "1000001", p_game_code: "800", p_rounds: ["round-1"], p_win: 10.5, p_max_multiplier: 1.05 });
+  });
+  it("refuses a win when the game's round cannot be confirmed", async () => {
+    vi.mocked(checkAviatorRound).mockResolvedValueOnce(null);
+    const response = await send({ bet_amount: 0, win_amount: 10, serial_number: "win-2", game_round: "fake" });
+    expect(await response.json()).toMatchObject({ code: 1, balance: 42.75 });
     expect(state.rpcCalls).toHaveLength(0);
   });
-  it("does not use a public round as wallet authority", async () => {
-    vi.mocked(checkAviatorRound).mockResolvedValueOnce(null);
-    const url = await launch();
-    const callback = url.searchParams.get("callback_url") ?? "";
-    const request = new Request(callback, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ member_account: 1000001, bet_amount: 10, win_amount: 0, serial_number: "bet-2", game_round: "round-1" }) });
-    const response = await handleGameCallback(await readCallbackPayload(request));
-    expect(response.status).toBe(503);
+  it("limits games without public rounds to 100 times the bet", async () => {
+    vi.mocked(checkAviatorRound).mockResolvedValue("unsupported");
+    expect(await (await send({ bet_amount: 1, win_amount: 101, serial_number: "combo-1" })).json()).toMatchObject({ code: 1 });
     expect(state.rpcCalls).toHaveLength(0);
-    expect(checkAviatorRound).not.toHaveBeenCalled();
+    expect(await (await send({ bet_amount: 1, win_amount: 100, serial_number: "combo-2" })).json()).toMatchObject({ code: 0 });
+    expect(state.rpcCalls[0]).toMatchObject({ name: "settle_manual_game_event", args: { p_bet: 1, p_win: 100, p_demo_only: false } });
+    await send({ win_amount: 50, serial_number: "win-3" });
+    expect(state.rpcCalls[1]?.args).toMatchObject({ p_max_multiplier: 100 });
   });
   it("uses the demo or configured keyed path without trusting an absolute balance", async () => {
     state.demo = true;
@@ -132,10 +141,9 @@ describe("PHP-compatible read-only game balance handshake", () => {
     expect(await response.json()).toMatchObject({ code: 1, balance: 42.75, credit_amount: 42.75 });
     expect(state.filters).toEqual([["user_id", "owner-id"], ["uid", "1000001"]]);
   });
-  it.each([{ bet_amount: 1 }, { win_amount: 2 }])("requires a verifiable round for a money event: %j", async (changes) => {
-    const response = await handleGameCallback({ token: await token(), serial_number: `event-${JSON.stringify(changes)}`, ...changes });
-    expect(response.status).toBe(503);
-    expect(await response.json()).toMatchObject({ code: 1, balance: 42.75, credit_amount: 42.75 });
+  it("requires a serial number for a money event", async () => {
+    expect((await send({ bet_amount: 1 })).status).toBe(400);
+    expect(state.rpcCalls).toHaveLength(0);
   });
   it("rejects a negative or conflicting money event", async () => {
     const negative = await handleGameCallback({ token: await token(), serial_number: "negative", bet: -5 });

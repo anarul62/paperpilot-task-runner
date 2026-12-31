@@ -18,8 +18,8 @@ export async function createManualBalanceLaunch(base: string, account: { uid: st
   const now = Math.floor(Date.now() / 1000);
   const token = await signGameToken({ id: account.uid, mobile: "", sub: userId, status: purpose, expire: now + 6 * 3600, iat: now, game_id: gameId, game_origin: new URL(base).origin }, secret);
   // Carry the scoped token in callback_url as well: PHP-style callbacks may
-  // omit token from their JSON body. It cannot set an absolute balance; real
-  // money events additionally require a game-server signature or callback key.
+  // omit token from their JSON body. It cannot set an absolute balance;
+  // wins additionally need a matching unpaid bet and a multiplier limit.
   const callback = new URL("/api/public/game/Callback.php", origin);
   callback.searchParams.set("token", token);
   const url = new URL(base);
@@ -46,7 +46,7 @@ export async function verifyManualBalanceToken(token: string) {
 /**
  * Identifies the member and game for a request the game server has already signed.
  * A round can finish after the launch token lapses, so it stays usable for 12 hours
- * here. On its own this token still never authorizes a wallet change.
+ * here. The callback still applies its own bet and win limits.
  */
 export async function verifySettlementLaunch(token: string) {
   const secret = await balanceKey();

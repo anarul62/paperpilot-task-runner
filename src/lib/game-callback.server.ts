@@ -19,7 +19,7 @@ const schema = z.object({
   balance: num.optional(),
   serial_number: z.string().max(200).optional(),
   inf_request_id: z.string().max(200).optional(),
-  game_round: z.string().max(200).optional(),
+  game_round: memberId.optional(),
   currency_code: z.string().max(10).optional(),
 });
 
@@ -52,6 +52,16 @@ function eventSerial(data: CallbackData) {
   return (data.serial_number ?? data.inf_request_id ?? "").trim();
 }
 
+/** Largest win per bet for games that publish no round data to check against. */
+const MAX_UNVERIFIED_MULTIPLIER = 100;
+
+async function winLimit(gameOrigin: string, gameRound: string) {
+  const { checkAviatorRound } = await import("./aviator-round.server");
+  const round = await checkAviatorRound(gameOrigin, gameRound);
+  if (round === "unsupported") return MAX_UNVERIFIED_MULTIPLIER;
+  return round?.maxMultiplier ?? null;
+}
+
 async function keyedCallback(key: string) {
   if (!key) return false;
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -82,9 +92,10 @@ function settlementReply(result: unknown) {
 
 /**
  * Manual game callback (Callback.php compatible).
- * Zero bet/win requests read the signed launch identity's balance. Bet/win events
- * use a keyed/demo event. A browser token or public round never authorizes
- * a real member's wallet change.
+ * Zero bet/win requests read the signed launch identity's balance. The owner chose
+ * keyless settlement for manual games: a valid launch token moves the member's own
+ * wallet. The player can read that token, so every win must match a recorded,
+ * unpaid bet and stay within a multiplier limit.
  */
 export async function handleManualGameCallback(payload: unknown) {
   const parsed = schema.safeParse(payload);
@@ -143,9 +154,24 @@ export async function handleManualGameCallback(payload: unknown) {
     result = response.data;
     rpcError = response.error;
   } else {
-    // A browser-visible launch token and a public crash point are not proof of
-    // a real game-server event. Never use them to move a real member's money.
-    return reply({ code: 1, msg: "Wallet settlement requires verified provider authentication", balance, credit_amount: balance }, 503);
+    const gameRound = (d.game_round ?? "").trim();
+    const limit = amounts.win > 0 ? await winLimit(launch.gameOrigin, gameRound) : 1;
+    const combined = amounts.bet > 0 && amounts.win > 0;
+    if (limit === null || (combined && amounts.win > round2(amounts.bet * limit) + 0.01)) {
+      return reply({ code: 1, msg: "Round or bet could not be verified", balance, credit_amount: balance });
+    }
+    const response = combined
+      // One event carrying both sides is its own bet; nothing else can claim it.
+      ? await supabaseAdmin.rpc("settle_manual_game_event", {
+        p_uid: claims.id, p_serial: serial, p_game_code: launch.gameId, p_round: gameRound,
+        p_bet: amounts.bet, p_win: amounts.win, p_currency: currency, p_demo_only: false,
+      })
+      : await supabaseAdmin.rpc("settle_verified_round_event", {
+        p_uid: claims.id, p_serial: serial, p_game_code: launch.gameId, p_rounds: [gameRound],
+        p_bet: amounts.bet, p_win: amounts.win, p_currency: currency, p_max_multiplier: limit,
+      });
+    result = response.data;
+    rpcError = response.error;
   }
 
   if (rpcError) {
