@@ -28,6 +28,12 @@ import { handleApiGameCallback, handleGameCallback, handleManualGameCallback, re
 const account = { uid: "1000001", balance: 42.75 };
 async function launch() { return new URL(await createManualBalanceLaunch("https://game.example/?lang=en", account, "https://site.example", "800", "owner-id")); }
 async function token() { return (await launch()).searchParams.get("token") ?? ""; }
+const send = async (body: Record<string, unknown>) => {
+  const callback = (await launch()).searchParams.get("callback_url") ?? "";
+  return handleGameCallback(await readCallbackPayload(new Request(callback, {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ member_account: 1000001, ...body }),
+  })));
+};
 beforeEach(() => {
   vi.stubEnv("GAME_TOKEN_SECRET", "test-signing-key-not-a-real-key");
   state.filters = []; state.reads = 0; state.error = false; state.demo = false; state.keyHash = ""; state.rpcCalls = [];
@@ -74,12 +80,6 @@ describe("PHP-compatible read-only game balance handshake", () => {
     expect(response.headers.get("Cache-Control")).toBe("no-store");
     expect(state.filters).toEqual([["user_id", "owner-id"], ["uid", "1000001"]]);
   });
-  const send = async (body: Record<string, unknown>) => {
-    const callback = (await launch()).searchParams.get("callback_url") ?? "";
-    return handleGameCallback(await readCallbackPayload(new Request(callback, {
-      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ member_account: 1000001, ...body }),
-    })));
-  };
   it("settles a real member's keyless bet and win from the launch token", async () => {
     const bet = await send({ game_uid: "aviator", bet_amount: 10, win_amount: 0, serial_number: "bet-1", game_round: "round-1" });
     expect(await bet.json()).toMatchObject({ code: 0, balance: 32.75 });

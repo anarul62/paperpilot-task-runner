@@ -1,3 +1,7 @@
+# Keyless manual game settlement
+- [x] Owner chose launch-token settlement without a key; wins need an unpaid bet and stay within the round multiplier (100x where a game has no public rounds). Same handler and MySQL functions serve cPanel.
+- [ ] New cPanel ZIP with this change; owner plays a real round to confirm.
+
 # Manual callback compatibility correction
 - [x] Six-hour game-origin launch claims, signed JSON/form aliases, callback-URL token fallback with signed member binding, strict signatures/CORS, license exemption and API isolation tested.
 - [x] Added keyed/demo manual settlement, serial dedupe, bet-claim records and atomic Cloud/MySQL functions; admin can save a callback key by hash. 46 focused tests, lint and build pass; unsigned real-wallet writes remain blocked.

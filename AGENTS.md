@@ -81,8 +81,8 @@ Common findings:
 - Store independent page modes and reward appearance overrides in the existing versioned theme JSON; resolve them through the shared page registry and isolate reward portals, so default locks and unrelated page settings survive global preset changes.
 - Keep auth artwork independent in the versioned theme JSON and preserve it on palette changes; game-provider handover uses a separate private cPanel Node bridge starter, never executable admin-pasted code or a bypass of provider/financial verification.
 
-- Manual game launch uses a purpose-separated read-only balance token and the public callback URL; never forward member sign-in credentials or treat that token as provider authorization for wallet settlement.
-- Manual game wallet writes go only through `settle_game_round` after an HMAC signature from the game's server plus a valid launch token; keep the Postgres and cPanel MySQL versions identical, because a player can read the launch token.
+- Manual game launch uses a purpose-separated balance token and the public callback URL; never forward member sign-in credentials, because the player and the game can both read the launch URL.
+- Manual game wallet writes accept the launch token without a key by owner decision, because supplied games cannot send one; since players can read that token, every win must claim a recorded unpaid bet within the round or fallback multiplier limit. Signed and keyed events stay supported; keep the Postgres and cPanel MySQL versions identical.
 - Keep manual Callback.php aliases separate from API Callback handlers; API events never invoke the manual balance verifier, so a player capability cannot authorize provider access.
 
 - cPanel handovers are assembled in isolated staging with bundled media and explicit migration status; never replace the managed Cloud integration or weaken signed licensing to make a source ZIP appear ready.

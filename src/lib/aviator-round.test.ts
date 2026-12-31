@@ -26,11 +26,17 @@ describe("Aviator public round verification", () => {
       return response({});
     };
     const currentProof = await checkAviatorRound("https://aviator-roundhouse.lovable.app", "11655", fetcher);
-    expect(currentProof?.rounds).toEqual(["11655"]);
-    expect(currentProof?.maxMultiplier).toBeGreaterThan(1);
-    expect(currentProof?.maxMultiplier).toBeLessThanOrEqual(12.77);
+    if (!currentProof || currentProof === "unsupported") throw new Error("the live round must be verifiable");
+    expect(currentProof.rounds).toEqual(["11655"]);
+    expect(currentProof.maxMultiplier).toBeGreaterThan(1);
+    expect(currentProof.maxMultiplier).toBeLessThanOrEqual(12.77);
     const historyProof = await checkAviatorRound("https://aviator-roundhouse.lovable.app", "11654", fetcher);
     expect(historyProof).toEqual({ rounds: ["11654"], maxMultiplier: 2.22 });
+  });
+
+  it("reports a game that publishes no round data as unsupported, and an outage as unknown", async () => {
+    expect(await checkAviatorRound("https://mines.example", "1", async () => new Response("<html></html>"))).toBe("unsupported");
+    expect(await checkAviatorRound("https://mines.example", "1", async () => new Response("", { status: 502 }))).toBeNull();
   });
 
   it("refuses an insecure or local game origin", async () => {
