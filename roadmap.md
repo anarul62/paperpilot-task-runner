@@ -1,4 +1,5 @@
 # Recent winners
+- [x] Remove Resume/Pause and the uploaded-list disclaimer; keep automatic upward scrolling running after touch/click. Desktop/mobile browser checks, reduced-motion check, 10 focused tests and lint passed. Existing downloaded ZIPs are unchanged.
 - [x] Match supplied video, add validated JSON upload/delete, and preserve self-hosted MySQL storage.
 - [x] Test upload rules, administrator controls, public scroll and reduced motion: 13 focused tests, 12 MariaDB integration tests, and seven browser checks passed. Existing released ZIPs are unchanged.
 

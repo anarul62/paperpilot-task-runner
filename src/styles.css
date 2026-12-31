@@ -1310,5 +1310,4 @@ body:not(:has(.admin-theme)) .withdrawal-reference .text-dep-card { color: var(-
 .recent-winner-row { display:grid; grid-template-columns:44px minmax(0,1fr) auto auto; align-items:center; gap:8px; min-height:78px; padding:12px 10px; border-bottom:1px solid #2587e025; }
 .recent-winner-amount { font-size:clamp(10px,2.8vw,15px); color:#00aeff; white-space:nowrap; }
 .recent-winner-play { border-radius:30px; background:linear-gradient(#45d6f4,#1456e7); color:white; padding:8px 10px; font-size:11px; font-weight:700; white-space:nowrap; }
-.recent-winner-window:has([style*="paused"]) { overflow-y:auto; }
 @media (prefers-reduced-motion:reduce) { .recent-winner-window { overflow-y:auto; } .recent-winner-window [data-copy="1"] { display:none; } }
