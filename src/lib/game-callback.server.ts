@@ -28,7 +28,7 @@ function reply(payload: Reply, status = 200) {
     status,
     headers: {
       "Access-Control-Allow-Origin": "*",
-      "Access-Control-Allow-Headers": "Content-Type, Authorization",
+      "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Game-Timestamp, X-Game-Signature",
       "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
       "Cache-Control": "no-store",
     },
@@ -94,7 +94,7 @@ export async function handleApiGameCallback(payload: unknown) {
     status: parsed.success ? 503 : 400,
     headers: {
       "Access-Control-Allow-Origin": "*",
-      "Access-Control-Allow-Headers": "Content-Type, Authorization",
+      "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Game-Timestamp, X-Game-Signature",
       "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
       "Cache-Control": "no-store",
     },

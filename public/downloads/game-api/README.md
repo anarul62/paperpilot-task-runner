@@ -14,7 +14,7 @@ Website-এর API game launch `providerVerificationReady()` দ্বারা 
 - `src/lib/game-launch.server.ts`: account balance/UID পড়া, manual per-game URL priority ও provider launch call।
 - `src/lib/game-provider.server.ts`: payload mapping, signing, HTTP request এবং response URL parsing। Source-based integration করলে এই ফাইলের protocol branch পরিবর্তন করুন; existing providers retain করুন।
 - `src/lib/migration-access.ts`: provider readiness/member identity gate। যাচাই না করে gate সরাবেন না।
-- `src/lib/manual-game-balance.server.ts`: ৩০ মিনিটের purpose-separated balance capability; GAME_TOKEN_SECRET অথবা existing ADMIN_SESSION_SECRET থেকে আলাদা signing key derive করে। Callback URL-এর query token PHP body-তে token না থাকলেও কাজ করে। Provider event signature এর বিকল্প নয়।
+- `src/lib/manual-game-balance.server.ts`: ৬ ঘণ্টার purpose-separated balance capability; GAME_TOKEN_SECRET অথবা existing ADMIN_SESSION_SECRET থেকে আলাদা signing key derive করে। Callback URL-এর query token PHP body-তে token না থাকলেও কাজ করে। Provider event signature এর বিকল্প নয়।
 - `src/lib/game-token.server.ts`: legacy game session token; নতুন provider-এর secret-এর বিকল্প নয়।
 - `src/routes/api/public/game/Callback[.]php.ts`: Manual callback, `/api/public/game/Callback.php`; root `/Callback.php` ও `/Callback` একই manual handler। Launch এই public PHP ঠিকানাই পাঠায়।
 - `src/routes/api/public/game/api/Callback.ts` এবং `src/routes/api/public/game/callback.ts`: আলাদা API provider handler, `/api/public/game/api/Callback` এবং lowercase compatibility alias। Manual token এখানে ব্যবহারযোগ্য নয়; provider authentication contract না থাকলে `503`, malformed payload-এ `400`; account read বা wallet write হয় না এবং false zero balance ফেরত দেয় না।
@@ -26,6 +26,7 @@ Manual Callback.php JSON `application/json`, `text/plain` বা content-type �
 
 ## Signed manual bet/win callback
 গেমের **server** launch URL-এর `callback_url`-এ POST করবে (browser থেকে নয়)। Body JSON: `token` (launch URL-এর token), `serial_number` (প্রতি লেনদেনে আলাদা, ১০০ অক্ষরের মধ্যে), `bet_amount`, `win_amount` (BDT, সর্বোচ্চ দুই দশমিক), ঐচ্ছিক `game_round`, `member_account`।
+স্বাক্ষরিত POST JSON অথবা URL-encoded form হতে পারে। `bet`/`win` ও `inf_request_id` বিকল্প field-ও গ্রহণ করা হয়; একই field-এর দুটি নাম পাঠালে মান মিলতে হবে। Token body-তে না থাকলে callback URL অথবা Authorization header থেকে নেওয়া হয়। `/Callback.php` ও `/api/public/game/Callback.php` একই manual handler; GET শুধু balance check, POST স্বাক্ষরিত settlement, OPTIONS preflight। API callback অপরিবর্তিত।
 Header `X-Game-Timestamp`: Unix seconds (৫ মিনিটের মধ্যে)। Header `X-Game-Signature`: hex `HMAC-SHA256(GAME_CALLBACK_SECRET, timestamp + "." + raw_body)`।
 সফল হলে `code:0`, `balance`, `credit_amount`। একই serial আবার এলে টাকা না বদলে `code:0`। বেশি বাজিতে `code:1`, `Insufficient balance`। 5xx বা timeout হলে একই serial দিয়ে আবার পাঠান। বাজি ও জয় আলাদা পাঠালে দুটির serial আলাদা দিন। সরাসরি `balance` বসানো গ্রহণ করা হয় না। নমুনা: `signed-callback.txt`।
 

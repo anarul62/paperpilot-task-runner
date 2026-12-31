@@ -1,3 +1,7 @@
+# Manual callback compatibility correction
+- [x] Six-hour game-origin launch claims, signed JSON/form aliases, callback-URL token fallback with signed member binding, strict signatures/CORS, license exemption and API isolation tested. No unsigned real-wallet writes enabled.
+- [ ] Real Aviator/manual game settlement waits on the game server sending authenticated events; public crash results alone cannot prove a member cashout.
+
 # Signed manual game settlement
 - [x] Server-signed bet/win callbacks settle once atomically (Cloud and cPanel MySQL source); player launch tokens alone stay read-only. Callback and return URLs follow the website's own domain.
 - [ ] Owner sets GAME_CALLBACK_SECRET here and on each game's server; each game must send signed server-side events.

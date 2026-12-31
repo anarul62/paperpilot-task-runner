@@ -95,7 +95,7 @@ export function clearLicenseCache() {}
 
 /** Provider callbacks and managed email endpoints authenticate themselves. */
 export function requiresDomainLicense(path: string): boolean {
-  return path !== "/api/license/activate" && !path.startsWith("/lovable/") && !path.startsWith("/api/public/");
+  return !["/api/license/activate", "/Callback.php", "/Callback"].includes(path) && !path.startsWith("/lovable/") && !path.startsWith("/api/public/");
 }
 
 export async function checkDomainLicenseRequest(request: Request, fetcher: typeof fetch = fetch) {

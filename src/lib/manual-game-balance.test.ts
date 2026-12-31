@@ -46,7 +46,7 @@ describe("PHP-compatible read-only game balance handshake", () => {
     const callback = new URL(url.searchParams.get("callback_url") ?? "");
     expect(callback.pathname).toBe("/api/public/game/Callback.php");
     expect(callback.searchParams.get("token")).toBe(url.searchParams.get("token"));
-    expect(await verifyManualBalanceToken(url.searchParams.get("token") ?? "")).toEqual({ id: "1000001", userId: "owner-id" });
+    expect(await verifyManualBalanceToken(url.searchParams.get("token") ?? "")).toEqual({ id: "1000001", userId: "owner-id", gameOrigin: "https://game.example" });
   });
   it("reads the current balance through callback URL token plus PHP JSON body", async () => {
     const url = await launch();
@@ -65,8 +65,10 @@ describe("PHP-compatible read-only game balance handshake", () => {
     expect((await handleGameCallback({ token: await token(), member_account: "1000002" })).status).toBe(403);
     expect(state.reads).toBe(0);
   });
-  it("expires the balance capability after 30 minutes", async () => {
-    vi.useFakeTimers(); const value = await token(); vi.advanceTimersByTime(1800000);
+  it("keeps the balance capability for six hours, then expires it", async () => {
+    vi.useFakeTimers(); const value = await token(); vi.advanceTimersByTime(6 * 3600000 - 1000);
+    expect(await verifyManualBalanceToken(value)).not.toBeNull();
+    vi.advanceTimersByTime(1000);
     expect(await verifyManualBalanceToken(value)).toBeNull();
   });
   it("rejects a modified signature", async () => {

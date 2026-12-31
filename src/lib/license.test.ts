@@ -82,7 +82,7 @@ describe("domain license lock", () => {
   });
   it("never calls the license hub for managed email or provider callbacks", async () => {
     const hub = vi.fn(hubDown);
-    for (const path of ["/lovable/email/events", "/api/public/astropay/notify"]) {
+    for (const path of ["/lovable/email/events", "/api/public/astropay/notify", "/Callback.php", "/Callback"]) {
       expect(await checkDomainLicenseRequest(new Request(`https://copy.example${path}`), hub)).toBeNull();
     }
     expect(hub).not.toHaveBeenCalled();
@@ -97,6 +97,6 @@ describe("domain license lock", () => {
   });
   it("guards app pages and operations without interrupting externally verified callbacks", () => {
     for (const path of ["/", "/admin", "/_serverFn/operation", "/deposit"]) expect(requiresDomainLicense(path)).toBe(true);
-    for (const path of ["/lovable/email/events", "/api/public/astropay/notify"]) expect(requiresDomainLicense(path)).toBe(false);
+    for (const path of ["/lovable/email/events", "/api/public/astropay/notify", "/Callback.php", "/Callback"]) expect(requiresDomainLicense(path)).toBe(false);
   });
 });

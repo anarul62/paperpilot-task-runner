@@ -16,7 +16,7 @@ export async function createManualBalanceLaunch(base: string, account: { uid: st
   const secret = await balanceKey();
   if (!secret || !userId || !account.uid) throw new Error("নিরাপদ গেম ব্যালেন্স সংযোগ প্রস্তুত নেই");
   const now = Math.floor(Date.now() / 1000);
-  const token = await signGameToken({ id: account.uid, mobile: "", sub: userId, status: purpose, expire: now + 1800, iat: now, game_id: gameId }, secret);
+  const token = await signGameToken({ id: account.uid, mobile: "", sub: userId, status: purpose, expire: now + 6 * 3600, iat: now, game_id: gameId, game_origin: new URL(base).origin }, secret);
   // Carry the read-only token in callback_url as well: PHP-style callbacks may
   // omit token from their JSON body. These capabilities cannot change money.
   const callback = new URL("/api/public/game/Callback.php", origin);
@@ -36,7 +36,7 @@ export async function verifyManualBalanceToken(token: string) {
   try {
     const claims = await verifyGameToken(token, secret);
     if (!claims || claims.status !== purpose || typeof claims["sub"] !== "string" || !claims["sub"] || claims.expire <= Math.floor(Date.now() / 1000)) return null;
-    return { id: claims.id, userId: claims["sub"] };
+    return { id: claims.id, userId: claims["sub"], gameOrigin: typeof claims["game_origin"] === "string" ? claims["game_origin"] : "" };
   } catch {
     return null;
   }

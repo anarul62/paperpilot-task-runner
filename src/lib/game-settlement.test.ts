@@ -99,3 +99,48 @@ it("keeps settlement closed to signed-in members", async () => {
     await expect(database.query("SELECT settle_game_round($1,'1000001','802','x',0,5)", [member])).rejects.toThrow(/permission denied/);
   } finally { await database.exec("RESET ROLE"); }
 });
+
+it("settles a signed PHP form with the launch token carried in callback_url", async () => {
+  const token = await launchToken();
+  const raw = new URLSearchParams({ member_account: "1000001", inf_request_id: "php-form", bet: "10.00", win: "20.00" }).toString();
+  const time = String(Math.floor(Date.now() / 1000));
+  const response = await handleManualGameRequest(new Request(`https://goclub1.com/Callback.php?token=${encodeURIComponent(token)}`, {
+    method: "POST", body: raw, headers: { "Content-Type": "application/x-www-form-urlencoded", "X-Game-Timestamp": time,
+      "X-Game-Signature": createHmac("sha256", secret).update(`${time}.${raw}`).digest("hex") },
+  }));
+  expect(await response.json()).toMatchObject({ code: 0, balance: 110 });
+  expect(response.headers.get("Access-Control-Allow-Origin")).toBe("*");
+  expect(response.headers.get("Access-Control-Allow-Headers")).toContain("X-Game-Signature");
+  expect(await balance()).toBe(110);
+});
+
+it("rejects conflicting PHP aliases without changing money", async () => {
+  const token = await launchToken();
+  for (const change of [{ bet_amount: 10, bet: 20 }, { win_amount: 10, win: 20 }, { inf_request_id: "different" }]) {
+    expect((await send({ token, serial_number: "aliases", ...change })).status).toBe(400);
+  }
+  expect(await balance()).toBe(100);
+});
+
+it("rejects a signature with trailing non-hex data and includes CORS on errors", async () => {
+  const raw = JSON.stringify({ token: await launchToken(), serial_number: "suffix", win_amount: 20 });
+  const time = String(Math.floor(Date.now() / 1000));
+  const response = await handleManualGameRequest(new Request("https://goclub1.com/Callback.php", { method: "POST", body: raw,
+    headers: { "X-Game-Timestamp": time, "X-Game-Signature": createHmac("sha256", secret).update(`${time}.${raw}`).digest("hex") + "not-hex" },
+  }));
+  expect(response.status).toBe(401);
+  expect(response.headers.get("Access-Control-Allow-Origin")).toBe("*");
+  expect(await balance()).toBe(100);
+});
+
+it("requires the signed member when a token is outside the signed body", async () => {
+  const token = await launchToken();
+  const raw = JSON.stringify({ serial_number: "unbound-member", win_amount: 50 });
+  const time = String(Math.floor(Date.now() / 1000));
+  const response = await handleManualGameRequest(new Request(`https://goclub1.com/Callback.php?token=${encodeURIComponent(token)}`, {
+    method: "POST", body: raw, headers: { "X-Game-Timestamp": time,
+      "X-Game-Signature": createHmac("sha256", secret).update(`${time}.${raw}`).digest("hex") },
+  }));
+  expect(response.status).toBe(400);
+  expect(await balance()).toBe(100);
+});
