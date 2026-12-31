@@ -1,6 +1,6 @@
-import { createHash, generateKeyPairSync, sign } from "node:crypto";
+import { createHash, createPublicKey, generateKeyPairSync, sign } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { verifyLicenseResponse } from "./license-signature.server";
+import { LICENSE_PUBLIC_KEY, verifyLicenseResponse } from "./license-signature.server";
 
 function fixture(changes: Record<string, unknown> = {}) {
   const pair = generateKeyPairSync("ed25519");
@@ -22,6 +22,11 @@ function fixture(changes: Record<string, unknown> = {}) {
 }
 
 describe("License Hub cryptographic response protocol", () => {
+  it("pins the owner's migrated Hub public identity as a usable Ed25519 key", () => {
+    expect(LICENSE_PUBLIC_KEY.kid).toBe("jf7Mln_2DOOmyUFs_8m3h4hi");
+    expect(LICENSE_PUBLIC_KEY.x).toBe("J7Ne6mSmC7kJwaG4AHpq3HuhvhL0zMlnmzv29jjxtTA");
+    expect(createPublicKey({ key: LICENSE_PUBLIC_KEY, format: "jwk" }).asymmetricKeyType).toBe("ed25519");
+  });
   it("accepts a real Ed25519 signature including unchanged feature fields", () => {
     const f = fixture();
     expect(verifyLicenseResponse(f.response, 200, f.key, f.expected, f.now)?.response["features"])

@@ -1,3 +1,9 @@
+# Rdxclub 3.1 delivery
+- [x] Update the owner-supplied Hub public key; preserve signature, domain, nonce and expiry checks.
+- [x] Build and inspect the MySQL-only 3.1 upload-ready ZIP with current Recent Winners, SQL, private environment template and setup instructions.
+- [x] 35 focused tests, 2 Node compatibility tests and 12 MariaDB tests passed; unpacked ZIP signed activation/rejection/domain isolation, MySQL session, private-file 404 and desktop/mobile home/reload passed on Node 22.24.0. Actual Hub not called this turn.
+- [ ] Actual cPanel runtime/Node upgrade and existing member-data restore await the owner’s hosting and export.
+
 # Recent winners
 - [x] Remove Resume/Pause and the uploaded-list disclaimer; keep automatic upward scrolling running after touch/click. Desktop/mobile browser checks, reduced-motion check, 10 focused tests and lint passed. Existing downloaded ZIPs are unchanged.
 - [x] Match supplied video, add validated JSON upload/delete, and preserve self-hosted MySQL storage.

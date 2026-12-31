@@ -20,6 +20,6 @@ export function assertSupportedNode(version) {
   const [major, minor] = version.split(".").map(Number);
   if (!Number.isInteger(major) || !Number.isInteger(minor)
     || major < 22 || (major === 22 && minor < 12)) {
-    throw new Error("Node.js 22.12 or newer is required");
+    throw new Error(`Node.js ${version} is installed; Node.js 22.12 or newer is required. Select a newer runtime in cPanel and restart; do not remove this check.`);
   }
 }

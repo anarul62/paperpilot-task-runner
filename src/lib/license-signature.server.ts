@@ -20,8 +20,8 @@ const payloadSchema = z.object({
 
 /** Pinned to the public verification key published by the owner's License Hub. */
 export const LICENSE_PUBLIC_KEY = {
-  kty: "OKP", crv: "Ed25519", kid: "kt-IC80oIqmhNIFQYtL3opvS",
-  x: "a8RAgv_ojPsyZz8f3ZJlGYf1djVz7xaMgEiaJta2EBw",
+  kty: "OKP", crv: "Ed25519", kid: "jf7Mln_2DOOmyUFs_8m3h4hi",
+  x: "J7Ne6mSmC7kJwaG4AHpq3HuhvhL0zMlnmzv29jjxtTA",
 };
 
 export function canonicalLicenseValue(value: unknown): string {

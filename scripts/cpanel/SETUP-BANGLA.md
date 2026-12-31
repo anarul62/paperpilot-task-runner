@@ -1,4 +1,4 @@
-# Rdxclub 3.0 — cPanel / aaPanel সেটআপ (নিজের MySQL)
+# Rdxclub 3.1 — cPanel / aaPanel সেটআপ (নিজের MySQL)
 
 এই ZIP-এর `website` অংশ তৈরি অবস্থায় আছে। **npm install বা build লাগবে না।** দরকার: Node.js 22.12+, MySQL 5.7+/8 বা MariaDB 10.3+, এবং SSL (https)।
 
@@ -22,7 +22,7 @@ SSL চালু থাকা **বাধ্যতামূলক**; https ছ�
 
 ## ৬. লাইসেন্স
 ১. হাবে আপনার ডোমেইনটি ওই লাইসেন্স কী-তে Authorize করুন।
-২. নতুন হাব নিজের আলাদা কী দিয়ে উত্তর স্বাক্ষর করে। তাই হাবের **Ed25519 পাবলিক কী** (৪৩ অক্ষর, `x`) `LICENSE_PUBLIC_KEY`-তে এবং **key_id** `LICENSE_PUBLIC_KEY_ID`-তে দিন। **Private key কখনো এখানে দেবেন না।**
+২. আপনার দেওয়া agentpanel.us.cc হাবের পাবলিক কী এই সংস্করণে বসানো আছে। হাব বদলালে হাবের **Ed25519 পাবলিক কী** (৪৩ অক্ষর, `x`) `LICENSE_PUBLIC_KEY`-তে এবং **key_id** `LICENSE_PUBLIC_KEY_ID`-তে দিন। **Private key কখনো এখানে দেবেন না।**
 ৩. `LICENSE_KEY` দিন অথবা লাইসেন্স পেজে লিখে Activate করুন, তারপর Restart।
 পাবলিক কী না মিললে হাব valid বললেও "Unlicensed Domain" দেখাবে।
 
@@ -41,3 +41,10 @@ SSL চালু থাকা **বাধ্যতামূলক**; https ছ�
 ## সোর্স কোড (VS Code) — ঐচ্ছিক
 আলাদা `source` ZIP-এ সম্পূর্ণ কোড আছে। Node.js 22 দিয়ে: `npm install`, তারপর `npm run build`। তৈরি `website` ফোল্ডারটি উপরের নিয়মে আপলোড করুন (নিজের `.env` ও `storage` রেখে)।
 কলব্যাক কোড: `src/routes/Callback.php.ts`, `lgwebhook.php.ts`, `gopay_notify.php.ts`, `kimiwebhook.php.ts` এবং `src/routes/api/public/`।
+
+## ৩.১ আপডেট ও ৫০৩ সমস্যা
+- আগে MySQL ও `storage` ব্যাকআপ নিন। পুরনো `.env` এবং `storage` রেখে নতুন ফাইল বসান; নতুন `.env` দিয়ে পুরনো তথ্য মুছবেন না।
+- পুরনো `.env`-এ `LICENSE_HUB_URL=https://agentpanel.us.cc`, `LICENSE_PUBLIC_KEY=J7Ne6mSmC7kJwaG4AHpq3HuhvhL0zMlnmzv29jjxtTA` এবং `LICENSE_PUBLIC_KEY_ID=jf7Mln_2DOOmyUFs_8m3h4hi` দিন। পুরনো `LICENSE_VERIFY_URL` থাকলে সেটিও নতুন হাবের `/api/public/v1/licenses/verify` ঠিকানায় বদলান।
+- হাবে Active থাকা ও সাইটের সার্ভার চালু থাকা আলাদা বিষয়। Node 22.12-এর নিচে হলে হোস্টিং থেকে 22.12+ বেছে নিন; না থাকলে হোস্টিং প্রদানকারীকে আপডেট করতে বলুন। সংস্করণ পরীক্ষা বা লাইসেন্স যাচাই মুছে দেবেন না।
+- সেটআপের সঠিক তথ্য থাকলে Activate-এর পর রিফ্রেশে সাইট খুলবে। হাব বন্ধ, স্বাক্ষর ভুল, মেয়াদ শেষ বা ডোমেইন অনুমোদিত না হলে সাইট বন্ধ থাকবে; অনন্তকাল সমস্যা হবে না এমন নিশ্চয়তা নেই।
+- Recent Winners-এর নতুন স্বয়ংক্রিয় স্ক্রল ও অ্যাডমিন JSON আপলোড/ডিলিট এই প্যাকেজে আছে।

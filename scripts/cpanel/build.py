@@ -81,7 +81,7 @@ export default {''')
     replace(server, 'handler.fetch(request, env, ctx)', 'handler.fetch(visitorRequest(request), env, ctx)')
     replace(site / 'vite.config.ts', 'export default defineConfig({', 'export default defineConfig({\n  nitro: { preset: "node-server" },')
     package = json.loads((site / 'package.json').read_text())
-    package |= {'name': 'rdxclub-mysql', 'version': '3.0.0', 'engines': {'node': '>=22.12.0'}}
+    package |= {'name': 'rdxclub-mysql', 'version': '3.1.0', 'engines': {'node': '>=22.12.0'}}
     package['scripts'] = {'dev': 'vite dev', 'build': 'vite build && node build-package.mjs', 'start': 'node website/app.cjs'}
     package.pop('pnpm', None)
     for name in ['@lovable.dev/cloud-auth-js', '@lovable.dev/email-js', '@lovable.dev/webhooks-js', '@react-email/components', '@react-email/render']:
