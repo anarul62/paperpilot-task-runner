@@ -42,7 +42,7 @@ export async function signGameToken(claims: GameClaims, secret: string) {
   return `${data}.${b64url(new Uint8Array(sig))}`;
 }
 
-export async function verifyGameToken(token: string, secret: string) {
+export async function verifyGameToken(token: string, secret: string, graceSeconds = 0) {
   const parts = token.split(".");
   if (parts.length !== 3) return null;
   const [head, body, sig] = parts;
@@ -56,7 +56,7 @@ export async function verifyGameToken(token: string, secret: string) {
   if (!ok) return null;
   try {
     const claims = parseMigrationValue0(JSON.parse(new TextDecoder().decode(b64urlDecode(body))));
-    if (typeof claims.expire === "number" && claims.expire * 1000 < Date.now()) return null;
+    if (typeof claims.expire === "number" && (claims.expire + graceSeconds) * 1000 < Date.now()) return null;
     return claims;
   } catch {
     return null;

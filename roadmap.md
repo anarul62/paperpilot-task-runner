@@ -1,6 +1,11 @@
+# Signed manual game settlement
+- [x] Server-signed bet/win callbacks settle once atomically (Cloud and cPanel MySQL source); player launch tokens alone stay read-only. Callback and return URLs follow the website's own domain.
+- [ ] Owner sets GAME_CALLBACK_SECRET here and on each game's server; each game must send signed server-side events.
+- [ ] Existing 3.2 ZIP does not contain this; new ZIP follows once a real game is verified or the owner asks.
+- [ ] Custom domain: none connected; waits for the owner to choose the exact domain and hosting.
+
 # Admin creation and manual callback
 - [x] Newly created admins explicitly save active; new passwords require 12 characters. All 41 focused tests and lint/build passed. Browser shows username login and both manual aliases reject unsigned writes; real owner-panel creation/login and cPanel update remain unchecked without hosting credentials.
-- [ ] Manual Aviator wallet changes need the game server’s signed callback specification and a sandbox event; a launch URL alone is not settlement authorization.
 - [ ] Existing cPanel inactive accounts require owner review; do not reactivate all accounts.
 
 # Rdxclub 3.2 delivery

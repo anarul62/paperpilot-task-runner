@@ -4,12 +4,14 @@ const files = [
   ["README.md", "Website API Documentation", "game-api-guide.md"],
   ["server.txt", "Download server.mjs", "server.mjs"],
   ["provider-adapter.txt", "Download provider-adapter.mjs", "provider-adapter.mjs"],
+  ["signed-callback.txt", "Download signed callback (PHP)", "signed-callback.php"],
 ];
 export function AdminGameDeveloper() {
   return <AdminCard title="Game API Developer Documentation">
     <div translate="no" className="min-w-0 space-y-4 text-sm leading-6">
       <p>আপনার নতুন provider-এর documentation-এর সঙ্গে এই website contract ও starter মিলিয়ে ব্যবহার করুন। cPanel-এর আলাদা Node app-এ <strong>provider-adapter.mjs</strong> বদলিয়ে Restart করবেন; website-এর compiled chunk edit করবেন না।</p>
-      <p className="rounded-lg border border-adm-border p-3">API game launch ও wallet callbacks বর্তমানে verification gate-এ বন্ধ। Manual links signed-in members-এর balance, UID ও স্বল্পমেয়াদি read-only callback token পাঠায়। Balance check কাজ করে; এই token দিয়ে bet/win বা wallet credit করা যায় না। এই guide বা settings save সেটি চালু করে না। Starter fail-closed; provider signature ও request/response আপনার developer লিখবেন। Wallet settlement এই bridge-এর অংশ নয়।</p>
+      <p className="rounded-lg border border-adm-border p-3">API game launch ও wallet callbacks বর্তমানে verification gate-এ বন্ধ। Manual links signed-in members-এর balance, UID ও স্বল্পমেয়াদি read-only callback token পাঠায়। Balance check কাজ করে; শুধু এই token দিয়ে bet/win বা wallet credit করা যায় না; গেমের server থেকে GAME_CALLBACK_SECRET দিয়ে স্বাক্ষর করা callback এলে ব্যালেন্স বদলায়। এই guide বা settings save সেটি চালু করে না। Starter fail-closed; provider signature ও request/response আপনার developer লিখবেন। Wallet settlement এই bridge-এর অংশ নয়।</p>
+      <div className="rounded-lg border border-adm-border p-3"><p className="font-bold">Manual game-এর bet/win callback</p><p className="mt-1">গেমের server প্রতিটি রাউন্ডে JSON পাঠাবে: token (launch URL-এর), serial_number, bet_amount, win_amount, game_round। Header: X-Game-Timestamp ও X-Game-Signature। একই serial_number দুবার এলে টাকা একবারই বদলাবে। গোপন কী কখনো গেমের browser code-এ রাখবেন না।</p></div>
       <p className="rounded-lg border border-adm-border p-3">Manual Callback: <code>/api/public/game/Callback.php</code> — launch নিজে token-সহ এই ঠিকানা পাঠায়; পুরোনো /Callback.php ও /Callback-ও manual। API Game Callback: <code>/api/public/game/api/Callback</code> — আলাদা provider handler; lowercase /api/public/game/callback একই API পথ। Manual token API callback অনুমোদন করে না। API authentication contract না থাকলে 503 ফেরত দেয়; কোনো balance পড়ে বা বদলায় না।</p>
       <div className="flex flex-wrap gap-2">{files.map(([path, label, filename]) => <a key={path} className={`${admBtn} text-center`} href={`/downloads/game-api/${path}`} download={filename}>{label}</a>)}</div>
       <details className="rounded-lg border border-adm-border p-3" open><summary className="cursor-pointer font-bold">cPanel-এ কোন ফাইল বদলাবেন?</summary><ol className="mt-2 list-decimal space-y-2 pl-5">

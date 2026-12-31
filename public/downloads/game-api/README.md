@@ -24,6 +24,11 @@ Website-এর API game launch `providerVerificationReady()` দ্বারা 
 ## PHP-compatible balance requests
 Manual Callback.php JSON `application/json`, `text/plain` বা content-type ছাড়াও পড়ে; URL-encoded এবং multipart form-ও গ্রহণ করে। Member UID string বা integer হতে পারে। Scoped balance token callback URL-এ, body-তে অথবা `Authorization: Bearer` header-এ থাকতে পারে; member login token পাঠাবেন না। Malformed JSON/array/null body `400`, missing token `401`, wrong member `403`। Authorized zero bet/win check `code:0`, `msg:Success`, `balance`, `credit_amount` ফেরত দেয়। Unverified bet/win `503` ও `code:1` ফেরত দেয়, তবে ভুল শূন্যের বদলে ওই সদস্যের বর্তমান balance থাকে; টাকা বদলায় না। গেমকে error code/status মানতে হবে। Browser-generated bet/win বা MD5 game code provider authentication নয়; settlement-এর জন্য verified server-side events লাগবে। API Callback এই balance handler ব্যবহার করে না।
 
+## Signed manual bet/win callback
+গেমের **server** launch URL-এর `callback_url`-এ POST করবে (browser থেকে নয়)। Body JSON: `token` (launch URL-এর token), `serial_number` (প্রতি লেনদেনে আলাদা, ১০০ অক্ষরের মধ্যে), `bet_amount`, `win_amount` (BDT, সর্বোচ্চ দুই দশমিক), ঐচ্ছিক `game_round`, `member_account`।
+Header `X-Game-Timestamp`: Unix seconds (৫ মিনিটের মধ্যে)। Header `X-Game-Signature`: hex `HMAC-SHA256(GAME_CALLBACK_SECRET, timestamp + "." + raw_body)`।
+সফল হলে `code:0`, `balance`, `credit_amount`। একই serial আবার এলে টাকা না বদলে `code:0`। বেশি বাজিতে `code:1`, `Insufficient balance`। 5xx বা timeout হলে একই serial দিয়ে আবার পাঠান। বাজি ও জয় আলাদা পাঠালে দুটির serial আলাদা দিন। সরাসরি `balance` বসানো গ্রহণ করা হয় না। নমুনা: `signed-callback.txt`।
+
 ## বর্তমান সাধারণ launch contract (bridge-এর জন্য)
 Website server POST করে JSON পাঠায়:
 ```

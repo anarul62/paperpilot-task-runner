@@ -1924,6 +1924,18 @@ export type Database = {
         Args: { p_note?: string; p_order_sn: string; p_paid_money?: number }
         Returns: Json
       }
+      settle_game_round: {
+        Args: {
+          p_bet: number
+          p_game_code: string
+          p_round?: string
+          p_serial: string
+          p_uid: string
+          p_user_id: string
+          p_win: number
+        }
+        Returns: Json
+      }
       start_regular_reward_task: {
         Args: { p_reward_type: string }
         Returns: Json

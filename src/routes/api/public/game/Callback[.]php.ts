@@ -1,8 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 
 async function run(request: Request) {
-  const { handleManualGameCallback, readCallbackPayload } = await import("@/lib/game-callback.server");
-  return handleManualGameCallback(await readCallbackPayload(request));
+  const { handleManualGameRequest } = await import("@/lib/game-callback.server");
+  return handleManualGameRequest(request);
 }
 
 /** Manual PHP-compatible callback; independent of the API provider handler. */

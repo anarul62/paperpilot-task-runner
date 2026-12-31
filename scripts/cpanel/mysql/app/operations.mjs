@@ -1,5 +1,6 @@
 import { isDuplicate, records } from "../database.mjs";
 import { memberRewards } from "./rewards.mjs";
+import { createHash } from "node:crypto";
 import { insertRow, oneOf, rowsOf, scalar, updateRow, updateWhere } from "./store.mjs";
 import { isoNow, ms, RuleError, tableOf, toSqlTime } from "./values.mjs";
 
@@ -45,6 +46,8 @@ const customTask = (task, channel, free) => ({
   deposit_channel: channel, task_url: task.task_url ?? "", repeat_mode: free ? "once" : task.repeat_mode ?? "daily",
 });
 
+const isMoney = (value) => typeof value === "number" && Number.isFinite(value) && value >= 0 && value === Math.round(value * 100) / 100;
+
 /** Trusted server operations; callers have already checked the panel session or provider signature. */
 export const serverOperations = {
   /** The only place a paid deposit reaches a wallet: one locked transaction, credited once. */
@@ -62,6 +65,30 @@ export const serverOperations = {
       paid_money: paidMoney ?? order.paid_money, paid_at: order.paid_at ?? isoNow(), callback_msg: note ?? order.callback_msg });
     const { balance } = await oneOf(connection, "app_accounts", "id=?", [account.id]);
     return { result: "credited", amount: order.amount, balance };
+  },
+
+  /** Applies one signed game round. The log id is derived from the event, so its primary key allows it once. */
+  async settle_game_round({ connection }, { p_user_id: userId, p_uid: uid, p_game_code: game, p_serial: serial, p_bet: bet, p_win: win, p_round: round = "" }) {
+    if (!game || !serial || !isMoney(bet) || !isMoney(win) || (bet === 0 && win === 0)) return { result: "invalid" };
+    const account = await oneOf(connection, "app_accounts", "user_id=? AND uid=?", [userId, uid], "FOR UPDATE");
+    if (!account) return { result: "no_account" };
+    const before = Math.round(Number(account.balance) * 100) / 100;
+    if (account.demo) return { result: "demo_account", balance: before };
+    const id = createHash("md5").update(`${game}:${serial}`).digest("hex").replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, "$1-$2-$3-$4-$5");
+    const log = await oneOf(connection, "game_bet_logs", "id=?", [id], "FOR UPDATE");
+    if (log) return { result: log.user_id === userId && log.bet_amount === bet && log.win_amount === win ? "duplicate" : "conflict", balance: before };
+    if (bet > before) return { result: "insufficient", balance: before };
+    const after = Math.round((before - bet + win) * 100) / 100;
+    await insertRow(connection, "game_bet_logs", { id, user_id: userId, phone: account.phone ?? "", game_code: game, bet_amount: bet, win_amount: win,
+      profit_loss: Math.round((win - bet) * 100) / 100, balance_before: before, balance_after: after, serial_number: serial, game_round: round, currency_code: "BDT" });
+    await connection.execute("UPDATE app_accounts SET balance=?,updated_at=? WHERE id=?", [String(after), toSqlTime(isoNow()), account.id]);
+    if (bet > 0) {
+      const category = await scalar(connection, `SELECT c.category FROM site_games g JOIN turnover_contributions c ON c.category=LOWER(g.category)
+        WHERE g.game_id=? LIMIT 1`, [game]) ?? (await oneOf(connection, "turnover_contributions", "category='other'"))?.category;
+      if (category) await insertRow(connection, "verified_turnover_events", { user_id: userId, provider: "manual-game", event_id: `${game}:${serial}`,
+        category, stake: bet, currency_code: "BDT", occurred_at: isoNow() });
+    }
+    return { result: "settled", balance: after };
   },
 
   async support_post_message({ connection }, input) {

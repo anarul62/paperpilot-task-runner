@@ -232,6 +232,13 @@
       "when": 1798695116422,
       "tag": "0032_public_masked_recent_winners",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1798713115068,
+      "tag": "0033_settle_signed_game_rounds",
+      "breakpoints": true
     }
   ]
 }

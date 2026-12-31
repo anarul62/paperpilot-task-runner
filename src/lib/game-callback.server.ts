@@ -69,6 +69,15 @@ export async function handleManualGameCallback(payload: unknown) {
   return reply({ code: 0, msg: "Success", balance, credit_amount: balance });
 }
 
+/** Signed game-server events may move money; everything else stays read-only. */
+export async function handleManualGameRequest(request: Request) {
+  if (request.headers.has("x-game-signature")) {
+    const { handleSignedGameRound } = await import("./game-settlement.server");
+    return handleSignedGameRound(request);
+  }
+  return handleManualGameCallback(await readCallbackPayload(request));
+}
+
 /** Compatibility for existing internal callers; public API routes never use it. */
 export const handleGameCallback = handleManualGameCallback;
 

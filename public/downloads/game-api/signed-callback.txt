@@ -1,0 +1,39 @@
+<?php
+/**
+ * Runs on the GAME'S SERVER only. Never put the secret in browser code.
+ * The game server must decide the win itself; never copy it from the browser.
+ * $callbackUrl and $token come from the launch URL (callback_url, token).
+ * Allow only your own website's host as the callback address.
+ */
+const ALLOWED_CALLBACK_HOST = 'your-site.example';
+
+function sendGameRound(string $callbackUrl, string $token, string $serial, float $bet, float $win, string $round = ''): array {
+    $url = parse_url($callbackUrl);
+    if (($url['scheme'] ?? '') !== 'https' || ($url['host'] ?? '') !== ALLOWED_CALLBACK_HOST) {
+        throw new RuntimeException('Callback address is not allowed');
+    }
+    $secret = getenv('GAME_CALLBACK_SECRET');
+    if (!$secret || strlen($secret) < 32) throw new RuntimeException('GAME_CALLBACK_SECRET is not set');
+
+    $body = json_encode([
+        'token' => $token,
+        'serial_number' => $serial, // unique per transaction; reuse it only to retry the same one
+        'bet_amount' => number_format($bet, 2, '.', ''),
+        'win_amount' => number_format($win, 2, '.', ''),
+        'game_round' => $round,
+    ]);
+    $time = (string) time();
+    $curl = curl_init($callbackUrl);
+    curl_setopt_array($curl, [
+        CURLOPT_POST => true, CURLOPT_POSTFIELDS => $body, CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 15,
+        CURLOPT_HTTPHEADER => [
+            'Content-Type: application/json',
+            'X-Game-Timestamp: ' . $time,
+            'X-Game-Signature: ' . hash_hmac('sha256', $time . '.' . $body, $secret),
+        ],
+    ]);
+    $reply = json_decode((string) curl_exec($curl), true);
+    curl_close($curl);
+    if (!is_array($reply)) throw new RuntimeException('No reply; retry with the same serial number');
+    return $reply; // code 0 = saved; balance = the member's new balance
+}

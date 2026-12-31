@@ -41,3 +41,21 @@ export async function verifyManualBalanceToken(token: string) {
     return null;
   }
 }
+
+/**
+ * Identifies the member and game for a request the game server has already signed.
+ * A round can finish after the launch token lapses, so it stays usable for 12 hours
+ * here. On its own this token still never authorizes a wallet change.
+ */
+export async function verifySettlementLaunch(token: string) {
+  const secret = await balanceKey();
+  if (!secret || !token) return null;
+  try {
+    const claims = await verifyGameToken(token, secret, 12 * 3600);
+    if (!claims || claims.status !== purpose || typeof claims["sub"] !== "string" || !claims["sub"]) return null;
+    if (typeof claims["game_id"] !== "string" || !claims["game_id"]) return null;
+    return { id: claims.id, userId: claims["sub"], gameId: claims["game_id"] };
+  } catch {
+    return null;
+  }
+}
