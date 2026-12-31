@@ -1,6 +1,7 @@
 # Keyless manual game settlement
 - [x] Owner chose launch-token settlement without a key; wins need an unpaid bet and stay within the round multiplier (100x where a game has no public rounds). Same handler and MySQL functions serve cPanel.
-- [ ] New cPanel ZIP with this change; owner plays a real round to confirm.
+- [x] cPanel 3.3 ZIP built; the built site settled a live Aviator round on a test MariaDB.
+- [ ] Owner plays a real round on the published site and on cPanel to confirm.
 
 # Manual callback compatibility correction
 - [x] Six-hour game-origin launch claims, signed JSON/form aliases, callback-URL token fallback with signed member binding, strict signatures/CORS, license exemption and API isolation tested.
@@ -10,7 +11,7 @@
 # Signed manual game settlement
 - [x] Server-signed bet/win callbacks settle once atomically (Cloud and cPanel MySQL source); player launch tokens alone stay read-only. Callback and return URLs follow the website's own domain.
 - [ ] Owner sets GAME_CALLBACK_SECRET here and on each game's server; each game must send signed server-side events.
-- [ ] Existing 3.2 ZIP does not contain this; new ZIP follows once a real game is verified or the owner asks.
+- [x] Included from the 3.3 ZIP.
 - [ ] Custom domain: none connected; waits for the owner to choose the exact domain and hosting.
 
 # Admin creation and manual callback
