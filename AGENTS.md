@@ -86,3 +86,5 @@ Common findings:
 
 - cPanel handovers are assembled in isolated staging with bundled media and explicit migration status; never replace the managed Cloud integration or weaken signed licensing to make a source ZIP appear ready.
 - Keep the self-hosted edition under scripts/cpanel: its MySQL runtime replaces the Cloud client only through the overlay applied by build.py, so the site code stays shared and the live preview keeps its own identity and database.
+
+- Only the cPanel Node overlay may reuse privately persisted signed license evidence and Node in-flight renewal; reverify its domain/key/Hub binding and signed expiry on every read, never extend approval beyond expiry. The managed app retains per-request verification to respect Worker isolation.

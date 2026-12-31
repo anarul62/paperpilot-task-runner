@@ -1,3 +1,8 @@
+# Rdxclub 3.2 delivery
+- [x] Add cPanel-only persistent signed evidence, early background renewal and bounded transient retry; retain signed expiry and activation ownership.
+- [x] 44 focused tests, two Node compatibility tests and 12 MariaDB tests passed; build/dependency audit/checksums passed. Extracted ZIP signed activation/domain isolation/private-file checks, member session, 20 requests without extra Hub calls, restart during Hub 429, desktop/mobile reload and full admin dashboard passed. Actual customer Hub not called.
+- [ ] Actual cPanel update and live Hub behaviour await owner hosting access.
+
 # Rdxclub 3.1 delivery
 - [x] Update the owner-supplied Hub public key; preserve signature, domain, nonce and expiry checks.
 - [x] Build and inspect the MySQL-only 3.1 upload-ready ZIP with current Recent Winners, SQL, private environment template and setup instructions.

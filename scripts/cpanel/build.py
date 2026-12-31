@@ -35,7 +35,7 @@ def stage(site: Path, media_zip: Path):
     selfhost = site / 'src/selfhost'
     shutil.copytree(CPANEL / 'mysql/app', selfhost / 'app', dirs_exist_ok=True)
     shutil.move(selfhost / 'runtime.d.mts', selfhost / 'app/runtime.d.mts')
-    for name in ['config.mjs', 'database.mjs', 'install.mjs', 'passwords.mjs', 'start.mjs']:
+    for name in ['config.mjs', 'database.mjs', 'install.mjs', 'passwords.mjs', 'start.mjs', 'license-cache.mjs', 'license-cache.d.mts']:
         shutil.copyfile(CPANEL / 'mysql' / name, selfhost / name)
     shutil.copytree(CPANEL / 'mysql/database', site / 'database')
     lib = site / 'src/lib'
@@ -47,15 +47,40 @@ def stage(site: Path, media_zip: Path):
     replace(lib / 'seo.ts', re.search(r'export const SITE_ORIGIN = .*', (lib / 'seo.ts').read_text())[0],
             'export const SITE_ORIGIN = typeof window === "undefined" ? process.env["SITE_URL"] ?? "" : window.location.origin;')
     licence = lib / 'license.server.ts'
-    replace(licence, 'res.status, LICENSE_PUBLIC_KEY,', 'res.status, hubPublicKey(),')
-    replace(licence, '/** Activation never uses', '''/** A replacement License Hub signs with its own key; every answer must still carry a valid signature. */
+    replace(licence, 'import { randomBytes } from "node:crypto";', 'import path from "node:path";\nimport { createLicenseCache } from "../selfhost/license-cache.mjs";')
+    replace(licence, 'await verifyDomainLicenseKey(host, licenseKey, fetcher, now)', 'await cachedDomainLicense(host, licenseKey, fetcher)')
+    replace(licence, 'await verifyDomainLicenseKey(host, licenseKey, fetcher, now)', 'await cachedDomainLicense(host, licenseKey, fetcher)')
+    replace(licence, '  now: number = Date.now(),\n): Promise<boolean>', '): Promise<boolean>')
+    text = licence.read_text()
+    start = text.index('/** Activation never uses')
+    end = text.index('/** Compatibility export', start)
+    text = text[:start] + '''/** The Node edition stores signed evidence privately; the hosted edition stays unchanged. */
+let evidence: ReturnType<typeof createLicenseCache> | undefined;
+function licenseEvidence() {
+  evidence ??= createLicenseCache({
+    directory: path.resolve(process.env["STORAGE_DIR"] || "storage", "license-evidence"),
+    verify: verifyLicenseResponse,
+  });
+  return evidence;
+}
+function cachedDomainLicense(host: string, licenseKey: string, fetcher: typeof fetch = fetch, force = false) {
+  return licenseEvidence().check({ host, licenseKey, fetcher, url: getLicenseVerifyUrl(), publicKey: hubPublicKey() }, force);
+}
+/** Activation always obtains a new nonce-bound signed approval. */
+export async function verifyDomainLicenseKey(host: string, licenseKey: string, fetcher: typeof fetch = fetch): Promise<boolean> {
+  return cachedDomainLicense(host, licenseKey, fetcher, true);
+}
+
+''' + text[end:]
+    licence.write_text(text)
+    replace(licence, '/** Activation always obtains', '''/** A replacement License Hub signs with its own key; every answer must still carry a valid signature. */
 function hubPublicKey() {
   const x = env("LICENSE_PUBLIC_KEY");
   const kid = env("LICENSE_PUBLIC_KEY_ID");
   return x && kid ? { ...LICENSE_PUBLIC_KEY, x, kid } : LICENSE_PUBLIC_KEY;
 }
 
-/** Activation never uses''')
+/** Activation always obtains''')
     replace(licence, '''  if (host.endsWith(".lovableproject.com")) return true;
   if (host.endsWith(".lovable.app") && host.startsWith("id-preview--")) return true;
 ''', '')
@@ -81,7 +106,7 @@ export default {''')
     replace(server, 'handler.fetch(request, env, ctx)', 'handler.fetch(visitorRequest(request), env, ctx)')
     replace(site / 'vite.config.ts', 'export default defineConfig({', 'export default defineConfig({\n  nitro: { preset: "node-server" },')
     package = json.loads((site / 'package.json').read_text())
-    package |= {'name': 'rdxclub-mysql', 'version': '3.1.0', 'engines': {'node': '>=22.12.0'}}
+    package |= {'name': 'rdxclub-mysql', 'version': '3.2.0', 'engines': {'node': '>=22.12.0'}}
     package['scripts'] = {'dev': 'vite dev', 'build': 'vite build && node build-package.mjs', 'start': 'node website/app.cjs'}
     package.pop('pnpm', None)
     for name in ['@lovable.dev/cloud-auth-js', '@lovable.dev/email-js', '@lovable.dev/webhooks-js', '@react-email/components', '@react-email/render']:
