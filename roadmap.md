@@ -99,6 +99,7 @@
 - [ ] Live owner-panel save and actual payment require approved access; no real money movement during checks.
 
 # Email domain follow-through
+- [ ] Sender switched to notify.lz7b00b728.lastzone.games in all email code; waiting for its DNS verification and the next publication.
 - [x] Refresh managed helper and protected preview; install required packages and preserve server-only credentials.
 - [x] Sender domain active and project email setup complete; no message sent.
 

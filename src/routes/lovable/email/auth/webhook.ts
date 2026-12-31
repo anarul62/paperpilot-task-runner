@@ -10,9 +10,9 @@ import { ReauthenticationEmail } from '@/lib/email-templates/reauthentication'
 
 // Configuration
 const SITE_NAME = "raxclub1.world"
-const SENDER_DOMAIN = "notify.lz8e819bc3.lastzone.games"
-const ROOT_DOMAIN = "lz8e819bc3.lastzone.games"
-const FROM_DOMAIN = "notify.lz8e819bc3.lastzone.games"
+const SENDER_DOMAIN = "notify.lz7b00b728.lastzone.games"
+const ROOT_DOMAIN = "lz7b00b728.lastzone.games"
+const FROM_DOMAIN = "notify.lz7b00b728.lastzone.games"
 const SITE_URL = `https://${ROOT_DOMAIN}`
 
 // The SDK handler owns verification, dispatch, and retry semantics; this file
