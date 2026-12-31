@@ -54,7 +54,7 @@ export const createAdminUser = createServerFn({ method: "POST" })
       .object({
         credential: cred,
         username: z.string().trim().min(6).max(40).regex(/^[a-zA-Z0-9_.@]+$/, "শুধু অক্ষর, সংখ্যা, _ . @"),
-        password: z.string().min(6).max(100),
+        password: z.string().min(12, "অ্যাডমিন পাসওয়ার্ড কমপক্ষে ১২ অক্ষরের হতে হবে").max(100),
         permissions: permList,
       })
       .parse(d),
@@ -67,6 +67,7 @@ export const createAdminUser = createServerFn({ method: "POST" })
       username: data.username.toLowerCase(),
       password_hash: await hashPassword(data.password),
       permissions: data.permissions,
+      active: true,
     });
     if (error) throw new Error(error.code === "23505" ? "এই username আগে থেকেই আছে" : error.message);
     return { ok: true as const };

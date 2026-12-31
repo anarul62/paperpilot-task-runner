@@ -84,7 +84,7 @@ function AddAdminModal({ onClose, onDone }: { onClose: () => void; onDone: () =>
   const [perms, setPerms] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const uOk = username.trim().length >= 6;
-  const pOk = password.length >= 6;
+  const pOk = password.length >= 12;
   const st = strength(password);
   const all = perms.length === ADMIN_PERMISSIONS.length;
   const toggle = (k: string) => setPerms((p) => (p.includes(k) ? p.filter((x) => x !== k) : [...p, k]));
@@ -107,7 +107,7 @@ function AddAdminModal({ onClose, onDone }: { onClose: () => void; onDone: () =>
           <p className="flex items-center gap-2 font-bold text-adm-amber"><AlertTriangle className="h-4 w-4" /> Important Requirements</p>
           <ul className="mt-1 list-disc pl-6 text-adm-amber">
             <li>Username must be <b>at least 6 characters</b> long</li>
-            <li>Password must be <b>at least 6 characters</b> long</li>
+            <li>Password must be <b>at least 12 characters</b> long</li>
             <li>Both fields will turn <span className="text-destructive">red</span> if requirements are not met</li>
           </ul>
         </div>
@@ -118,9 +118,9 @@ function AddAdminModal({ onClose, onDone }: { onClose: () => void; onDone: () =>
             <span className="mt-1 block text-[11px] font-normal opacity-70">Minimum 6 characters required. This will be used for login.</span>
           </label>
           <label className="block text-[13px] font-bold">
-            Password * <span className="rounded bg-adm-border px-1.5 text-[11px]">{password.length}/6</span>
+            Password * <span className="rounded bg-adm-border px-1.5 text-[11px]">{password.length}/12</span>
             <div className="mt-1"><PassInput value={password} onChange={setPassword} bad={password.length > 0 && !pOk} /></div>
-            <span className="mt-1 block text-[11px] font-normal opacity-70">Minimum 6 characters required. Password will be encrypted.</span>
+            <span className="mt-1 block text-[11px] font-normal opacity-70">Minimum 12 characters required. Password will be stored as a salted hash.</span>
           </label>
         </div>
         <div className="mt-3">

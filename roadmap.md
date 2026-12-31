@@ -1,3 +1,8 @@
+# Admin creation and manual callback
+- [x] Newly created admins explicitly save active; new passwords require 12 characters. All 41 focused tests and lint/build passed. Browser shows username login and both manual aliases reject unsigned writes; real owner-panel creation/login and cPanel update remain unchecked without hosting credentials.
+- [ ] Manual Aviator wallet changes need the game server’s signed callback specification and a sandbox event; a launch URL alone is not settlement authorization.
+- [ ] Existing cPanel inactive accounts require owner review; do not reactivate all accounts.
+
 # Rdxclub 3.2 delivery
 - [x] Add cPanel-only persistent signed evidence, early background renewal and bounded transient retry; retain signed expiry and activation ownership.
 - [x] 44 focused tests, two Node compatibility tests and 12 MariaDB tests passed; build/dependency audit/checksums passed. Extracted ZIP signed activation/domain isolation/private-file checks, member session, 20 requests without extra Hub calls, restart during Hub 429, desktop/mobile reload and full admin dashboard passed. Actual customer Hub not called.
