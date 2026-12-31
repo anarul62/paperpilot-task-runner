@@ -801,6 +801,28 @@ export type Database = {
         }
         Relationships: []
       }
+      recent_winners_settings: {
+        Row: {
+          id: string
+          payload: NonNullable<Json>
+          updated_at: string
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          id: string
+          payload?: NonNullable<Json>
+          updated_at?: string
+          version?: number
+        }
+        Update: {
+          id?: string
+          payload?: NonNullable<Json>
+          updated_at?: string
+          version?: number
+        }
+        Relationships: []
+      }
       reward_audit_log: {
         Row: {
           action: string

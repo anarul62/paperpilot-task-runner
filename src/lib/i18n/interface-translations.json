@@ -500,14 +500,14 @@
     "ur": "اشاعت کے لیے منظور شدہ فاتحین ابھی شامل نہیں ہوئے۔"
   },
   "থামান": {
-    "bn": "থামান",
     "en": "Pause",
+    "bn": "থামান",
     "ur": "روکیں"
   },
   "চালান": {
-    "bn": "চালান",
     "en": "Resume",
-    "ur": "جاری کریں"
+    "bn": "চালান",
+    "ur": "چلائیں"
   },
   "বিজয়ীর পুরস্কার": {
     "bn": "বিজয়ীর পুরস্কার",
@@ -4293,5 +4293,120 @@
     "en": "Set each level's cumulative deposit and bet requirements. Both must be complete. Only credited deposits and verified settled bets count. This does not pay bonuses or change wallets.",
     "bn": "প্রতিটি লেভেলের মোট জমা ও বেটের শর্ত দিন। দুটোই পূরণ হতে হবে। শুধু সম্পন্ন জমা এবং যাচাইকৃত নিষ্পত্তিকৃত বেট গণনা হবে। এতে বোনাস দেওয়া বা ওয়ালেট পরিবর্তন হয় না।",
     "ur": "ہر لیول کی مجموعی ڈپازٹ اور بیٹ کی شرائط مقرر کریں۔ دونوں مکمل ہونا ضروری ہیں۔ صرف کریڈٹ شدہ ڈپازٹ اور تصدیق شدہ بیٹس شمار ہوں گے۔ اس سے بونس یا والیٹ تبدیل نہیں ہوتا۔"
+  },
+  "Recent Winners": {
+    "en": "Recent Winners",
+    "bn": "সাম্প্রতিক বিজয়ীরা",
+    "ur": "حالیہ فاتحین"
+  },
+  "Upload winners JSON": {
+    "en": "Upload winners JSON",
+    "bn": "বিজয়ীদের JSON আপলোড করুন",
+    "ur": "فاتحین کی JSON اپ لوڈ کریں"
+  },
+  "Delete all winners": {
+    "en": "Delete all winners",
+    "bn": "সব বিজয়ী মুছুন",
+    "ur": "تمام فاتحین حذف کریں"
+  },
+  "Reload winners": {
+    "en": "Reload winners",
+    "bn": "বিজয়ীদের তালিকা আবার লোড করুন",
+    "ur": "فاتحین دوبارہ لوڈ کریں"
+  },
+  "No uploaded winners yet.": {
+    "en": "No uploaded winners yet.",
+    "bn": "এখনও বিজয়ীদের তালিকা আপলোড করা হয়নি।",
+    "ur": "ابھی کوئی فاتح اپ لوڈ نہیں کیا گیا۔"
+  },
+  "Loading winners…": {
+    "en": "Loading winners…",
+    "bn": "বিজয়ীদের তালিকা লোড হচ্ছে…",
+    "ur": "فاتحین لوڈ ہو رہے ہیں…"
+  },
+  "Recent winners saved": {
+    "en": "Recent winners saved",
+    "bn": "সাম্প্রতিক বিজয়ীদের তালিকা সংরক্ষিত হয়েছে",
+    "ur": "حالیہ فاتحین محفوظ ہو گئے"
+  },
+  "JSON must be under 1 MB": {
+    "en": "JSON must be under 1 MB",
+    "bn": "JSON ফাইল ১ এমবির কম হতে হবে",
+    "ur": "JSON فائل 1 MB سے کم ہونی چاہیے"
+  },
+  "Replace the current recent winners list?": {
+    "en": "Replace the current recent winners list?",
+    "bn": "বর্তমান বিজয়ীদের তালিকা বদলে দেবেন?",
+    "ur": "کیا موجودہ فاتحین کی فہرست بدلنی ہے؟"
+  },
+  "Delete all recent winners? Wallet and reward history will not change.": {
+    "en": "Delete all recent winners? Wallet and reward history will not change.",
+    "bn": "সব সাম্প্রতিক বিজয়ী মুছবেন? ওয়ালেট ও পুরস্কারের ইতিহাস বদলাবে না।",
+    "ur": "تمام حالیہ فاتحین حذف کریں؟ والیٹ اور انعام کی تاریخ تبدیل نہیں ہو گی۔"
+  },
+  "Delete this recent winner?": {
+    "en": "Delete this recent winner?",
+    "bn": "এই বিজয়ীকে তালিকা থেকে মুছবেন?",
+    "ur": "اس حالیہ فاتح کو حذف کریں؟"
+  },
+  "Could not reload winners": {
+    "en": "Could not reload winners",
+    "bn": "বিজয়ীদের তালিকা আবার লোড করা যায়নি",
+    "ur": "فاتحین دوبارہ لوڈ نہیں ہو سکے"
+  },
+  "Recent winners could not be loaded": {
+    "en": "Recent winners could not be loaded",
+    "bn": "বিজয়ীদের তালিকা লোড করা যায়নি",
+    "ur": "حالیہ فاتحین لوڈ نہیں ہو سکے"
+  },
+  "Recent winners could not be saved": {
+    "en": "Recent winners could not be saved",
+    "bn": "বিজয়ীদের তালিকা সংরক্ষণ করা যায়নি",
+    "ur": "حالیہ فاتحین محفوظ نہیں ہو سکے"
+  },
+  "The list changed in another window. Reload before saving.": {
+    "en": "The list changed in another window. Reload before saving.",
+    "bn": "অন্য উইন্ডোতে তালিকা বদলেছে। সংরক্ষণের আগে আবার লোড করুন।",
+    "ur": "فہرست دوسری ونڈو میں تبدیل ہو گئی۔ محفوظ کرنے سے پہلے دوبارہ لوڈ کریں۔"
+  },
+  "সাম্প্রতিক বিজয়ীরা": {
+    "en": "Recent Winners",
+    "bn": "সাম্প্রতিক বিজয়ীরা",
+    "ur": "حالیہ فاتحین"
+  },
+  "বিজয়ীদের তালিকা লোড হচ্ছে…": {
+    "en": "Loading winners…",
+    "bn": "বিজয়ীদের তালিকা লোড হচ্ছে…",
+    "ur": "فاتحین کی فہرست لوڈ ہو رہی ہے…"
+  },
+  "বিজয়ীদের তালিকা লোড করা যায়নি।": {
+    "en": "Recent winners could not be loaded.",
+    "bn": "বিজয়ীদের তালিকা লোড করা যায়নি।",
+    "ur": "فاتحین کی فہرست لوڈ نہیں ہو سکی۔"
+  },
+  "অ্যাডমিন আপলোড করা তালিকা · ওয়ালেটের লেনদেন নয়": {
+    "en": "Administrator-uploaded list · not wallet transactions",
+    "bn": "অ্যাডমিন আপলোড করা তালিকা · ওয়ালেটের লেনদেন নয়",
+    "ur": "منتظم کی اپ لوڈ کردہ فہرست · والیٹ لین دین نہیں"
+  },
+  "এখন খেলা": {
+    "en": "Play now",
+    "bn": "এখন খেলা",
+    "ur": "اب کھیلیں"
+  },
+  "গেম দেখুন": {
+    "en": "View games",
+    "bn": "গেম দেখুন",
+    "ur": "گیمز دیکھیں"
+  },
+  "Upload JSON with data.dataList (GetDailyProfitRank.php format), or a JSON array. Maximum 500 rows / 1 MB. Upload replaces this list only. Names are masked; these display records never change wallets.": {
+    "en": "Upload JSON with data.dataList (GetDailyProfitRank.php format), or a JSON array. Maximum 500 rows / 1 MB. Upload replaces this list only. Names are masked; these display records never change wallets.",
+    "bn": "data.dataList (GetDailyProfitRank.php-এর ধরন) অথবা JSON অ্যারে আপলোড করুন। সর্বোচ্চ ৫০০ জন / ১ এমবি। শুধু এই তালিকা বদলাবে। নাম গোপন থাকবে; এতে ওয়ালেটের টাকা বদলাবে না।",
+    "ur": "data.dataList (GetDailyProfitRank.php کی شکل) یا JSON صف اپ لوڈ کریں۔ زیادہ سے زیادہ 500 اندراجات / 1 MB۔ صرف یہ فہرست بدلے گی۔ نام چھپے رہیں گے، والیٹ کی رقم نہیں بدلے گی۔"
+  },
+  "winners": {
+    "en": "winners",
+    "bn": "জন বিজয়ী",
+    "ur": "فاتحین"
   }
 }

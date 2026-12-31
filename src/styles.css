@@ -1294,3 +1294,21 @@ body:not(:has(.admin-theme)) .withdrawal-reference .text-dep-card { color: var(-
 .website-theme[data-reward-appearance="custom"] [data-testid="reward-countdown"] span.h-11 { background: var(--wt-countdown-bg); color: var(--wt-countdown-text); }
 .website-theme[data-font-gradient="false"] :is(h1, h2, h3, p.text-foreground, span.text-foreground) { background-image: none; color: var(--wt-font-solid); }
 .website-theme[data-font-gradient="true"] :is(h1, h2, h3, p.text-foreground, span.text-foreground) { background-image: var(--wt-font); background-clip: text; color: transparent; }
+
+/* Video-reference recent winners; isolated from member theme and payment controls. */
+.recent-winner-podium { display:grid; grid-template-columns:1fr 1.25fr 1fr; gap:5px; align-items:end; padding-top:68px; margin:8px 0 20px; }
+.recent-winner-place { position:relative; min-width:0; min-height:115px; display:flex; flex-direction:column; align-items:center; justify-content:end; gap:6px; padding:42px 6px 10px; border:2px solid var(--home-gold); border-radius:14px 14px 8px 8px; background:linear-gradient(135deg, #72170e, #160a12 55%, #431108); box-shadow:inset 0 0 12px #f7b32765,0 0 8px #f7b32755; }
+.recent-winner-place-1 { min-height:142px; box-shadow:inset 0 0 16px #f7b32790,0 0 12px #f7b32780; }
+.recent-winner-portrait { position:absolute; top:-44px; left:50%; transform:translateX(-50%); }
+.recent-winner-avatar { width:64px; height:64px; border-radius:50%; object-fit:cover; border:2px solid var(--home-gold); }
+.recent-winner-place-1 .recent-winner-avatar { width:76px; height:76px; }
+.recent-winner-crown { position:absolute; top:-23px; left:50%; transform:translateX(-50%) rotate(-16deg); object-fit:contain; }
+.recent-winner-rank { display:block; margin-top:-5px; position:relative; text-align:center; border-radius:3px; background:var(--home-gold); color:#512800; font-size:11px; font-weight:800; }
+.recent-winner-prize { max-width:100%; border-radius:20px; padding:3px 9px; color:var(--home-gold); background:#ffffff18; font-size:clamp(10px,2.8vw,16px); white-space:nowrap; }
+.recent-winner-window { height:340px; overflow:hidden; border:1px solid #2587e04a; border-radius:16px; background:color-mix(in srgb,var(--home-surface),#0b0b22 30%); }
+.recent-winner-window:has(>div:not(.animate-winner-marquee)) { height:auto; max-height:340px; overflow:auto; }
+.recent-winner-row { display:grid; grid-template-columns:44px minmax(0,1fr) auto auto; align-items:center; gap:8px; min-height:78px; padding:12px 10px; border-bottom:1px solid #2587e025; }
+.recent-winner-amount { font-size:clamp(10px,2.8vw,15px); color:#00aeff; white-space:nowrap; }
+.recent-winner-play { border-radius:30px; background:linear-gradient(#45d6f4,#1456e7); color:white; padding:8px 10px; font-size:11px; font-weight:700; white-space:nowrap; }
+.recent-winner-window:has([style*="paused"]) { overflow-y:auto; }
+@media (prefers-reduced-motion:reduce) { .recent-winner-window { overflow-y:auto; } .recent-winner-window [data-copy="1"] { display:none; } }

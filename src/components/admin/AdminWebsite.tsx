@@ -1,3 +1,4 @@
+import { AdminRecentWinners } from "./AdminRecentWinners";
 import { AdminWebsiteColors } from "./AdminWebsiteColors";
 import { GoogleLoginCard } from "./GoogleLoginCard";
 import { AdminPromotionMessage } from "./AdminPromotionMessage";
@@ -238,6 +239,7 @@ export function AdminWebsite() {
       <WebsiteSettingsNavigation selected={selected} />
       {selected === "colors" ? <AdminWebsiteColors /> : null}
       <WebsiteSettingsSection id="promotion" selected={selected}><AdminPromotionMessage /></WebsiteSettingsSection>
+      <WebsiteSettingsSection id="recent-winners" selected={selected}><AdminRecentWinners /></WebsiteSettingsSection>
       <WebsiteSettingsSection id="google" selected={selected}>
       <GoogleLoginCard />
       </WebsiteSettingsSection>

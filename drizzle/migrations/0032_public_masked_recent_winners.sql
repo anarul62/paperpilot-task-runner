@@ -1,0 +1,2 @@
+GRANT SELECT ON public.recent_winners_settings TO anon, authenticated;
+CREATE POLICY "Public masked winner display" ON public.recent_winners_settings FOR SELECT TO anon, authenticated USING(id='default');

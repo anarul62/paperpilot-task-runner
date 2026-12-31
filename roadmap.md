@@ -1,3 +1,7 @@
+# Recent winners
+- [x] Match supplied video, add validated JSON upload/delete, and preserve self-hosted MySQL storage.
+- [x] Test upload rules, administrator controls, public scroll and reduced motion: 13 focused tests, 12 MariaDB integration tests, and seven browser checks passed. Existing released ZIPs are unchanged.
+
 # cPanel source handover and MySQL request
 - [ ] New self-hosted MySQL-only version: replace all Cloud runtime services before publishing a replacement ZIP. Do not ship the old Cloud-dependent handover as the new version.
 - [x] Isolated MySQL identity, password hashes, sequential UIDs, expiring/revocable sessions, owner-scoped profiles, secure-cookie request handler and checksummed migration tooling implemented. Eleven local tests and a real MariaDB/MySQL integration test passed; full website is not connected to these yet.

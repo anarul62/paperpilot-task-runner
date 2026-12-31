@@ -13,6 +13,7 @@ vi.mock("@/lib/admin-data", () => ({ adminPass: () => "test-panel-session" }));
 vi.mock("./AdminWebsiteColors", () => ({ AdminWebsiteColors: () => <button>Theme colors action</button> }));
 vi.mock("./GoogleLoginCard", () => ({ GoogleLoginCard: () => <button>Google settings action</button> }));
 vi.mock("./AdminPromotionMessage", () => ({ AdminPromotionMessage: () => <button>Promotion settings action</button> }));
+vi.mock("./AdminRecentWinners", () => ({ AdminRecentWinners: () => <button>Recent winners settings action</button> }));
 import { AdminWebsite } from "./AdminWebsite";
 
 async function mount(search = "") {
@@ -30,7 +31,7 @@ describe("Website Settings section dashboard", () => {
     const router = await mount();
     const navigation = await screen.findByRole("navigation", { name: "Website settings sections" });
     const links = Array.from(navigation.querySelectorAll("a"));
-    expect(links).toHaveLength(17);
+    expect(links).toHaveLength(18);
     expect(screen.queryByRole("button", { name: "SAVE NAME" })).not.toBeInTheDocument();
     for (const link of links) {
       const name = link.textContent ?? "";

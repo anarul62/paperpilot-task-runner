@@ -183,3 +183,21 @@ test("sign-in uses a secure cookie, rejects other sites and ends old sessions on
   assert.equal((await (await call("session", null, { cookie })).json()).user, null);
   assert.equal((await call("signin", { email, password: "secret-2" })).status, 200);
 });
+
+
+test("recent winners persist, refuse stale writes, delete individually and clear without changing wallets", async () => {
+  const user = await member({ balance: 125 });
+  const rows = [{ id: "winner-0", game: "JILI", nickname: "*****BRN", amount: 78.5, image: "", winTime: "" }, { id: "winner-1", game: "K3 1 min", nickname: "*****HXB", amount: 300, image: "", winTime: "" }];
+  const saved = ok(await admin.from("recent_winners_settings").update({ payload: rows, version: 1 }).eq("id", "default").eq("version", 0).select("version").maybeSingle());
+  assert.equal(saved.version, 1);
+  assert.deepEqual(ok(await admin.from("recent_winners_settings").select("payload").eq("id", "default").single()).payload, rows);
+  assert.equal(ok(await admin.from("recent_winners_settings").update({ payload: [], version: 1 }).eq("id", "default").eq("version", 0).select("version").maybeSingle()), null);
+  refused(await user.client.from("recent_winners_settings").update({ payload: [] }).eq("id", "default"), /Permission|permission|not allowed/);
+  ok(await admin.from("recent_winners_settings").update({ payload: rows.slice(1), version: 2 }).eq("id", "default").eq("version", 1).select("version").single());
+  assert.equal(ok(await admin.from("recent_winners_settings").select("payload").eq("id", "default").single()).payload.length, 1);
+  assert.equal(await installDatabase(db, path.resolve(import.meta.dirname, "../database")), false);
+  assert.equal(ok(await admin.from("recent_winners_settings").select("payload").eq("id", "default").single()).payload.length, 1);
+  ok(await admin.from("recent_winners_settings").update({ payload: [], version: 3 }).eq("id", "default").eq("version", 2).select("version").single());
+  assert.deepEqual(ok(await admin.from("recent_winners_settings").select("payload").eq("id", "default").single()).payload, []);
+  assert.equal(await balance(user.id), 125);
+});

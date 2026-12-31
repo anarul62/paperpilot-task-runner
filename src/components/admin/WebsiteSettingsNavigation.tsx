@@ -6,6 +6,7 @@ import { admBtn } from "./AdminShell";
 const sections = [
   ["colors", "Color Change / Theme & Colors"],
   ["promotion", "Promotion Message Popup"],
+  ["recent-winners", "Recent Winners"],
   ["google", "Google Login"],
   ["languages", "Website Languages"],
   ["notice", "Notice / Announcement"],

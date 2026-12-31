@@ -218,6 +218,20 @@
       "when": 1798260859847,
       "tag": "0030_restrict_website_theme_writes",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1798694922794,
+      "tag": "0031_recent_winners_uploads",
+      "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1798695116422,
+      "tag": "0032_public_masked_recent_winners",
+      "breakpoints": true
     }
   ]
 }

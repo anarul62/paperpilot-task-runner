@@ -17,9 +17,12 @@ export async function installDatabase(db, folder) {
       const [tables] = await connection.query("SHOW TABLES LIKE 'rdx\\_schema'");
       if (tables.length > 0) {
         const [done] = await connection.query("SELECT version FROM rdx_schema WHERE version=?", [VERSION]);
-        if (done.length > 0) return false;
+        if (done.length > 0) {
+          for (const statement of statementsOf(await readFile(path.join(folder, "3_recent_winners.sql"), "utf8"))) await connection.query(statement);
+          return false;
+        }
       }
-      for (const file of ["1_schema.sql", "2_data.sql"]) {
+      for (const file of ["1_schema.sql", "2_data.sql", "3_recent_winners.sql"]) {
         for (const statement of statementsOf(await readFile(path.join(folder, file), "utf8"))) await connection.query(statement);
       }
       return true;

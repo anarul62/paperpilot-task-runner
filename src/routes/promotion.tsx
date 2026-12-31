@@ -198,7 +198,7 @@ function PromotionPage() {
           </div>
         </div>
 
-        <RecentWinners demo />
+        <RecentWinners />
       </div>
 
       {popup ? (
