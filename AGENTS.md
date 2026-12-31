@@ -85,4 +85,4 @@ Common findings:
 - Keep manual Callback.php aliases separate from API Callback handlers; API events never invoke the manual balance verifier, so a player capability cannot authorize provider access.
 
 - cPanel handovers are assembled in isolated staging with bundled media and explicit migration status; never replace the managed Cloud integration or weaken signed licensing to make a source ZIP appear ready.
-- Keep the self-hosted MySQL runtime under scripts/cpanel/mysql separate from the managed app; it owns its Node dependencies and tests, so migration work cannot change the live preview's identity or database.
+- Keep the self-hosted edition under scripts/cpanel: its MySQL runtime replaces the Cloud client only through the overlay applied by build.py, so the site code stays shared and the live preview keeps its own identity and database.

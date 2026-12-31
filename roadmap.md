@@ -99,7 +99,7 @@
 - [ ] Live owner-panel save and actual payment require approved access; no real money movement during checks.
 
 # Email domain follow-through
-- [ ] Sender switched to notify.lz7b00b728.lastzone.games in all email code; waiting for its DNS verification and the next publication.
+- [x] Sender switched to notify.lz7b00b728.lastzone.games and active; live emails use it from the next publication.
 - [x] Refresh managed helper and protected preview; install required packages and preserve server-only credentials.
 - [x] Sender domain active and project email setup complete; no message sent.
 
@@ -257,3 +257,8 @@
 - [x] Verify four concurrent sends create one active ticket; verify access isolation, image type/size/signature rejection, 105 tests and lint; remove temporary admin roles.
 
 - [ ] Full-site cPanel PHP/Laravel export: remains a separate, incomplete request; no PHP archive has been delivered.
+
+# Self-hosted MySQL edition 3.0
+- [x] Full website and admin panel run on MySQL with no Cloud credentials; built and checked on Node.js 22 with MariaDB 11.4.
+- [ ] License on the owner's domain: waits for the new License Hub's Ed25519 public key and key id, and the domain's approval there.
+- [ ] Moving existing members and balances: waits for the owner's request.

@@ -11,7 +11,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 CPANEL = ROOT / 'scripts/cpanel'
-SKIP = {'.git', '.output', 'node_modules', '.lovable', 'supabase', 'drizzle', 'cpanel'}
+SKIP = {'.git', '.output', 'node_modules', '.lovable', '.workspace', 'supabase', 'drizzle', 'scripts'}
 HOSTED = re.compile(r'supabase\.(?:co|in)\b|SUPABASE_(?:URL|SERVICE|PUBLISHABLE)|sb_publishable_|connector-gateway\.lovable|pooxdzdb')
 
 
@@ -25,7 +25,7 @@ def replace(path: Path, old: str, new: str):
 def stage(site: Path, media_zip: Path):
     for name in subprocess.check_output(['git', 'ls-files', '-z'], cwd=ROOT).decode().split('\0'):
         path = Path(name)
-        if not name or SKIP & set(path.parts) or path.name.startswith('.env') or 'lovable' in path.parts[:-1] or path.name in {'roadmap.md', 'AGENTS.md', 'bun.lock'}:
+        if not name or path.parts[0] in SKIP or path.name == 'previewAuthStorage.ts' or path.name.startswith('.env') or 'lovable' in path.parts[:-1] or path.name in {'roadmap.md', 'AGENTS.md', 'bun.lock'}:
             continue
         if re.search(r'\.test\.tsx?$', path.name) or 'email-templates' in path.parts or not (ROOT / path).is_file():
             continue
@@ -59,6 +59,8 @@ function hubPublicKey() {
     replace(licence, '''  if (host.endsWith(".lovableproject.com")) return true;
   if (host.endsWith(".lovable.app") && host.startsWith("id-preview--")) return true;
 ''', '')
+    # The report needs an outside connection; without one it says it is not connected.
+    replace(lib / 'search-console.server.ts', 'https://connector-gateway.lovable.dev/google_search_console', '')
     server = site / 'src/server.ts'
     replace(server, 'export default {', '''/** Hosting proxies speak plain HTTP to Node; restore the address the visitor really used. */
 function visitorRequest(request: Request): Request {
@@ -91,6 +93,7 @@ export default {''')
     for name in ['@electric-sql/pglite', 'drizzle-kit', 'drizzle-orm', 'postgres']:
         package['devDependencies'].pop(name, None)
     (site / 'package.json').write_text(json.dumps(package, indent=2) + '\n')
+    (site / '.npmrc').write_text('legacy-peer-deps=true\n')
     for name in ['app.cjs', 'env.example', 'build-package.mjs', 'SETUP-BANGLA.md']:
         shutil.copyfile(CPANEL / name, site / name)
     (site / 'drizzle.config.ts').unlink(missing_ok=True)
@@ -142,4 +145,8 @@ if __name__ == '__main__':
     subprocess.run(['bun', 'install'], cwd=source, env=clean, check=True)
     subprocess.run(['bun', 'run', 'build'], cwd=source, env=clean, check=True)
     shutil.move(source / 'website', args.destination / 'website')
+    # Pictures uploaded in the panel and used by the exported settings.
+    for name in set(re.findall(r'/api/public/branding/([\w.-]+)', (source / 'database/2_data.sql').read_text())):
+        subprocess.run(['curl', '-fsS', '-o', args.destination / 'website/storage/site-branding' / name,
+                        f'https://paperpilot-task-runner.lovable.app/api/public/branding/{name}'], check=True)
     check(args.destination / 'website')

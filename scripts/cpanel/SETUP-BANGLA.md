@@ -37,3 +37,7 @@ SSL চালু থাকা **বাধ্যতামূলক**; https ছ�
 - Google লগইন, SMS দিয়ে পাসওয়ার্ড উদ্ধার, ইমেইল ও Search Console রিপোর্ট এই সংস্করণে নেই।
 - পেমেন্ট গেটওয়ের কী নিরাপত্তার জন্য বাদ; অ্যাডমিন প্যানেল থেকে নতুন করে দিন এবং গেটওয়েতে নতুন কলব্যাক ঠিকানা বসান।
 - API গেমের win/loss সেটেলমেন্ট আগের মতোই বন্ধ, প্রদানকারীর যাচাইকৃত তথ্য লাগবে।
+
+## সোর্স কোড (VS Code) — ঐচ্ছিক
+আলাদা `source` ZIP-এ সম্পূর্ণ কোড আছে। Node.js 22 দিয়ে: `npm install`, তারপর `npm run build`। তৈরি `website` ফোল্ডারটি উপরের নিয়মে আপলোড করুন (নিজের `.env` ও `storage` রেখে)।
+কলব্যাক কোড: `src/routes/Callback.php.ts`, `lgwebhook.php.ts`, `gopay_notify.php.ts`, `kimiwebhook.php.ts` এবং `src/routes/api/public/`।

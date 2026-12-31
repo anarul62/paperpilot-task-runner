@@ -7,7 +7,7 @@ import { columnOf, decodeRow, encode, RuleError, tableOf } from "./values.mjs";
 const OPERATORS = { eq: "=", neq: "<>", gt: ">", gte: ">=", lt: "<", lte: "<=" };
 const OWNER = "user_id=?";
 /** The method `await` calls: a query runs when it is awaited. */
-const AWAITED = "then";
+const AWAITED = Promise.prototype.then.name;
 
 /** What a signed-in member may read, matching the hosted access policies. */
 const MEMBER_READ = {
@@ -74,7 +74,7 @@ function failure(error) {
 }
 
 class Query {
-  #db; #member; #table; #action = "select"; #rows = []; #filters = []; #orders = []; #limit = null; #offset = 0;
+  #db; #member; #table; #action = "select"; #rows = []; #filters = []; #orders = []; #limit = Infinity; #offset = 0;
   #columns = null; #count = false; #head = false; #single = null; #conflict = null; #ignore = false;
 
   constructor(db, member, table) { this.#db = db; this.#member = member; this.#table = table; }
@@ -153,7 +153,7 @@ class Query {
     if (this.#head) return { rows: null, count };
     const names = !this.#columns || this.#columns.includes("*") ? "*" : this.#columns.map((name) => `\`${name}\``).join(",");
     const order = this.#orders.length ? ` ORDER BY ${this.#orders.join(",")}` : "";
-    const page = this.#limit === null ? "" : ` LIMIT ${Number(this.#limit)} OFFSET ${Number(this.#offset)}`;
+    const page = !Number.isFinite(this.#limit) ? "" : ` LIMIT ${this.#limit} OFFSET ${this.#offset}`;
     const rows = await this.#db.read(`SELECT ${names} FROM \`${this.#table}\` WHERE ${where.sql}${order}${page}`, where.values);
     return { rows: rows.map((row) => decodeRow(this.#table, row)), count };
   }
