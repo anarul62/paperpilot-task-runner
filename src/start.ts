@@ -4,6 +4,7 @@ import { renderErrorPage } from "./lib/error-page";
 import { attachSupabaseAuth } from "@/integrations/supabase/auth-attacher";
 
 const licenseMiddleware = createMiddleware().server(async ({ next, request }) => {
+  if (new URL(request.url).pathname.startsWith("/lovable/")) return next();
   const { checkDomainLicenseRequest } = await import("./lib/license.server");
   const denied = await checkDomainLicenseRequest(request);
   return denied ?? next();
